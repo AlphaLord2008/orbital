@@ -289,6 +289,17 @@ function AltitudeStrip({ height, descId }: { height: number; descId: string }) {
   const jNow = Math.min(cols - 1, Math.floor(p.frac * cols));
   const ticks = p.bound ? [...p.starts].slice(1).map((s) => ((s * p.dt) / p.tEnd) * w) : [];
   const s = alts?.scale;
+  // Paths change only when the playhead enters another 2 px column, not every frame.
+  const paths = useMemo(
+    () =>
+      env && s
+        ? {
+            future: envelopePath(env, s, w, h, jNow, cols),
+            past: envelopePath(env, s, w, h, 0, jNow + 1),
+          }
+        : null,
+    [env, s, w, h, jNow, cols],
+  );
   return (
     <>
       <div className="strip__scale" aria-hidden="true">
@@ -302,8 +313,8 @@ function AltitudeStrip({ height, descId }: { height: number; descId: string }) {
               <line key={i} className="strip__tick" x1={x} x2={x} y1={0} y2={height} />
             ))}
             <g transform={`translate(0 ${String(pad)})`}>
-              <path className="strip__future" d={envelopePath(env, s, w, h, jNow, cols)} />
-              <path className="strip__past" d={envelopePath(env, s, w, h, 0, jNow + 1)} />
+              <path className="strip__future" d={paths?.future} />
+              <path className="strip__past" d={paths?.past} />
             </g>
             <line className="strip__head" x1={p.frac * w} x2={p.frac * w} y1={0} y2={height} />
           </svg>

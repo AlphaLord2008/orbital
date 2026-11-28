@@ -13,11 +13,11 @@
  * texture is disposed at once, so GPU memory holds one Earth texture.
  */
 import {
-  BackSide,
   Color,
   LinearFilter,
   LinearMipmapLinearFilter,
   Mesh,
+  RingGeometry,
   ShaderMaterial,
   SphereGeometry,
   SRGBColorSpace,
@@ -86,17 +86,24 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-// A thin shell 1.2 % above the surface, drawn from inside (back faces), so only a soft band
-// just outside the limb shows: the restrained atmospheric rim. Illustrative, not a model.
+// The restrained atmospheric rim: what a thin shell 1.2 % above the surface, seen from inside
+// (back faces, alpha = 0.6·(1 − |n·v|)⁵), shows just outside the limb. It is drawn as a
+// camera-facing ring around the Earth's silhouette, so only the band of pixels it covers is
+// shaded (a full shell shades the whole disc behind the Earth: −20 % frame rate in software
+// rendering). Illustrative, not a model of an atmosphere.
+const ATM_SHELL = 1.012;
 const atmosphereVertex = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_vertex>
-varying vec3 vN;
-varying vec3 vV;
+uniform float shellRadius;
+varying vec2 vR;
 void main() {
-  vN = normalize(normalMatrix * normal);
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vV = mv.xyz;
+  vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  float d = length(c.xyz);
+  // Silhouette radius of the shell sphere, measured in the plane through its centre.
+  float rho = shellRadius * d / sqrt(max(d * d - shellRadius * shellRadius, 1.0));
+  vR = position.xy;
+  vec4 mv = vec4(c.xyz + vec3(position.xy * rho, 0.0), 1.0);
   gl_Position = projectionMatrix * mv;
   #include <logdepthbuf_vertex>
 }`;
@@ -104,11 +111,11 @@ const atmosphereFragment = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_fragment>
 uniform vec3 color;
-varying vec3 vN;
-varying vec3 vV;
+varying vec2 vR;
 void main() {
   #include <logdepthbuf_fragment>
-  float f = pow(1.0 - abs(dot(normalize(vN), normalize(-vV))), 5.0);
+  float r = min(length(vR), 1.0);
+  float f = pow(1.0 - sqrt(1.0 - r * r), 5.0);
   // Written without the sRGB encode, exactly as in the approved renders (a deeper blue).
   gl_FragColor = vec4(color, f * 0.6);
 }`;
@@ -274,16 +281,21 @@ export function createEarth(
   });
   const mesh = new Mesh(geometry, material);
   mesh.visible = false; // until the first texture arrives: never an untextured sphere
-  const atmGeometry = new SphereGeometry(EARTH_RADIUS_KM * 1.012, 96, 48);
+  // Unit ring; the vertex shader scales it to the shell's silhouette. Its inner part lies
+  // behind the Earth's limb and is hidden by the depth test.
+  const atmGeometry = new RingGeometry(0.96, 1, 256, 1);
   const atmMaterial = new ShaderMaterial({
-    uniforms: { color: { value: new Color('#7fa6d8') } },
+    uniforms: {
+      color: { value: new Color('#7fa6d8') },
+      shellRadius: { value: EARTH_RADIUS_KM * ATM_SHELL },
+    },
     vertexShader: atmosphereVertex,
     fragmentShader: atmosphereFragment,
     transparent: true,
     depthWrite: false,
-    side: BackSide,
   });
   const atmosphere = new Mesh(atmGeometry, atmMaterial);
+  atmosphere.frustumCulled = false; // its true extent is set in the shader
   mesh.add(atmosphere); // turns and hides with the Earth
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   let limit = maxTier({

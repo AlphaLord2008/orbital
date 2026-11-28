@@ -35,7 +35,50 @@ export function Figures({ ev }: { ev: Evidence }) {
   const w = Math.max(1, W - GL - GR);
   const cols = Math.max(1, Math.floor(w / 2));
   const env = useMemo(() => (alts ? envelope(alts.a, cols) : null), [alts, cols]);
-  if (!r || !alts || !env)
+  const jNow = Math.min(cols - 1, Math.floor(p.frac * cols));
+  // Fig. 2 paths change when the playhead enters another 2 px column; Fig. 3's band and the
+  // running maximum up to the last whole bucket change once per bucket. Not every frame.
+  const f2 = useMemo(
+    () =>
+      env && alts
+        ? {
+            future: envelopePath(env, alts.scale, w, F2.h, jNow, cols),
+            past: envelopePath(env, alts.scale, w, F2.h, 0, jNow + 1),
+          }
+        : null,
+    [env, alts, w, jNow, cols],
+  );
+  const d = r?.diag;
+  const B = d?.eMax.length ?? 1;
+  const kb = bucketOf(p.k, p.n, B);
+  const f3 = useMemo(() => {
+    if (!d) return null;
+    let runMax = 0;
+    for (let b = 0; b < B; b++) runMax = Math.max(runMax, d.eMax[b] as number);
+    const limit = ev.gates.energy;
+    const showLimit = limit !== null && limit <= 4 * runMax;
+    const top = niceCeil(Math.max(runMax, showLimit ? limit : 0) * 1.05 || 1);
+    const Y3 = (v: number) => F3.top + F3.h - (Math.min(v, top) / top) * F3.h;
+    const xB = (b: number) => GL + ((b + 0.5) / B) * w;
+    const up: string[] = [];
+    const lo: string[] = [];
+    for (let b = 0; b < kb; b++) {
+      up.push(`${xB(b).toFixed(1)},${Y3(d.eMax[b] as number).toFixed(1)}`);
+      lo.push(`${xB(b).toFixed(1)},${Y3(d.eMin[b] as number).toFixed(1)}`);
+    }
+    const pts = runningMaxPoints(d.eMax, kb, 0);
+    let prefix = `M${String(GL)},${Y3(0).toFixed(1)}`;
+    for (const pt of pts.slice(0, -1)) prefix += ` H${xB(pt.b).toFixed(1)} V${Y3(pt.v).toFixed(1)}`;
+    return {
+      top,
+      limit: showLimit ? limit : null,
+      Y3,
+      band: up.length ? [...up, ...lo.reverse()].join(' ') : '',
+      prefix,
+      prefixMax: pts.at(-1)?.v ?? 0,
+    };
+  }, [d, B, kb, w, ev.gates.energy]);
+  if (!r || !alts || !env || !f2 || !f3 || !d)
     return (
       <Scrubber className="figs" inset={[GL, GR]}>
         <div ref={ref} className="figs__frame">
@@ -47,7 +90,6 @@ export function Figures({ ev }: { ev: Evidence }) {
   const ex = r.exact;
   const X = (t: number) => GL + (t / p.tEnd) * w;
   const xNow = GL + p.frac * w;
-  const jNow = Math.min(cols - 1, Math.floor(p.frac * cols));
   const Y2 = (v: number) => F2.top + F2.h - ((v - s.lo) / (s.hi - s.lo)) * F2.h;
 
   // Exact references (closed form), cyan: apsides of a bound orbit, periapsis of an escape.
@@ -62,32 +104,12 @@ export function Figures({ ev }: { ev: Evidence }) {
     }
   }
 
-  // Fig. 3: energy drift.
-  const d = r.diag;
-  const B = d.eMax.length;
-  const kb = bucketOf(p.k, p.n, B);
-  let runMax = 0;
-  for (let b = 0; b < B; b++) runMax = Math.max(runMax, d.eMax[b] as number);
-  const limit = ev.gates.energy;
-  const showLimit = limit !== null && limit <= 4 * runMax;
-  const top = niceCeil(Math.max(runMax, showLimit ? limit : 0) * 1.05 || 1);
-  const Y3 = (v: number) => F3.top + F3.h - (Math.min(v, top) / top) * F3.h;
-  const xB = (b: number) => GL + ((b + 0.5) / B) * w;
-  const up: string[] = [];
-  const lo: string[] = [];
-  for (let b = 0; b < kb; b++) {
-    up.push(`${xB(b).toFixed(1)},${Y3(d.eMax[b] as number).toFixed(1)}`);
-    lo.push(`${xB(b).toFixed(1)},${Y3(d.eMin[b] as number).toFixed(1)}`);
-  }
-  const band = up.length ? [...up, ...lo.reverse()].join(' ') : '';
+  // Fig. 3: energy drift. The line ends exactly at the dot, the running maximum at sample k.
+  const { top, limit, Y3, band } = f3;
   const current = d.eMaxSoFar[p.k] as number;
-  const rm = runningMaxPoints(d.eMax, kb, current);
-  let path = `M${String(GL)},${Y3(0).toFixed(1)}`;
-  for (const pt of rm) {
-    const x = pt.b === kb ? xNow : xB(pt.b);
-    path += ` H${x.toFixed(1)} V${Y3(pt.v).toFixed(1)}`;
-  }
-  const dotY = Y3(rm.at(-1)?.v ?? current);
+  const endV = Math.max(f3.prefixMax, current);
+  const path = `${f3.prefix} H${xNow.toFixed(1)} V${Y3(endV).toFixed(1)}`;
+  const dotY = Y3(endV);
   const eName = d.energyScale === 'eps0' ? 'Energy drift |Δε/ε₀|' : 'Energy drift |Δε|/(μ/r₀)';
 
   // Shared time axis.
@@ -150,12 +172,12 @@ export function Figures({ ev }: { ev: Evidence }) {
             <g>
               <path
                 className="fig__future"
-                d={envelopePath(env, s, w, F2.h, jNow, cols)}
+                d={f2.future}
                 transform={`translate(${String(GL)} ${String(F2.top)})`}
               />
               <path
                 className="fig__past"
-                d={envelopePath(env, s, w, F2.h, 0, jNow + 1)}
+                d={f2.past}
                 transform={`translate(${String(GL)} ${String(F2.top)})`}
               />
             </g>
@@ -188,7 +210,7 @@ export function Figures({ ev }: { ev: Evidence }) {
             <text className="fig__ylabel" x={GL - 8} y={F3.top + F3.h + 4}>
               0
             </text>
-            {showLimit ? (
+            {limit !== null ? (
               <g>
                 <line className="fig__limit" x1={GL} x2={GL + w} y1={Y3(limit)} y2={Y3(limit)} />
                 <text className="fig__limitlabel" x={GL + w - 4} y={Y3(limit) - 5}>
@@ -223,7 +245,7 @@ export function Figures({ ev }: { ev: Evidence }) {
           ? `; exact ${refs.map((q) => `${q.label} ${group(q.v, 3)} km`).join(', ')}`
           : ''}
         {`. Fig. 3: ${eName}, self-consistency, running maximum ${sci(current)} up to sample ${String(p.k)}, scale 0 to ${tick(top)}`}
-        {showLimit ? `; ${String(ev.id)} limit ${sci(limit)}` : ''}.
+        {limit !== null ? `; ${String(ev.id)} limit ${sci(limit)}` : ''}.
       </span>
     </Scrubber>
   );
