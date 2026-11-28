@@ -4,6 +4,7 @@
  * input. Plus WA-F18 (mode switch keeps the run and playback) and the phone layouts (WA-A12).
  */
 import { expect, test, type Page } from '@playwright/test';
+import { openScenario, pickPreset } from './ui';
 
 const OMEGA_EARTH = 7.292115e-5;
 
@@ -20,7 +21,8 @@ async function settled(page: Page, before: string | null) {
 
 const seq = (page: Page) => page.locator('main').getAttribute('data-run-seq');
 const tier = (page: Page) => page.locator('.hud-panel--right .diag-tier .orb-tier').first();
-const kv = (page: Page, label: string) =>
+/** A row of the drawer's tables: its label, then its run/exact tag. */
+const kv = (page: Page, label: RegExp) =>
   page
     .locator('.hud-panel--right dt', { hasText: label })
     .first()
@@ -33,22 +35,23 @@ test('J2: GEO has a sidereal-day period, and dragging altitude changes the perio
 }) => {
   await ready(page, '/?v=1&h=400000&k=1&dt=1&d=10o&m=a');
   const s0 = await seq(page);
-  await page.getByLabel('Preset').selectOption('P1');
+  await pickPreset(page, 'P1');
   await settled(page, s0);
-  const exact = num(await kv(page, 'First period, exact').textContent());
+  const exact = num(await kv(page, /First period\s+exact/).textContent());
   expect(
     Math.abs(exact - (2 * Math.PI) / OMEGA_EARTH) / ((2 * Math.PI) / OMEGA_EARTH),
   ).toBeLessThan(1e-5);
 
-  await page.getByLabel('Preset').selectOption('V0');
+  await pickPreset(page, 'V0');
   await expect(tier(page)).toHaveAttribute('data-tier', '1', { timeout: 15_000 });
+  await openScenario(page);
   const slider = page.getByRole('slider', { name: 'Altitude slider' });
   let last = 0;
   for (let i = 0; i < 3; i++) {
     const before = await seq(page);
     await slider.press('ArrowRight');
     await settled(page, before);
-    const p = num(await kv(page, 'First period, exact').textContent());
+    const p = num(await kv(page, /First period\s+exact/).textContent());
     expect(p).toBeGreaterThan(last);
     last = p;
   }
@@ -61,7 +64,7 @@ test('J3: E1 is Tier 2, k = 1.11 is Unvalidated, I1 and X1 are Tier 2', async ({
   await ready(page, '/?v=1&h=400000&k=1&dt=1&d=10o&m=a');
   const pick = async (id: string) => {
     const before = await seq(page);
-    await page.getByLabel('Preset').selectOption(id);
+    await pickPreset(page, id);
     await settled(page, before);
   };
   await pick('E1');
@@ -83,7 +86,9 @@ test('J3: E1 is Tier 2, k = 1.11 is Unvalidated, I1 and X1 are Tier 2', async ({
   await expect(page.locator('.orb-gates')).toHaveCount(0); // no measured values for an unvalidated run
   await pick('I1');
   await expect(tier(page)).toContainText('I1');
-  await expect(kv(page, 'Surface crossing, exact')).toContainText('exact');
+  // The exact crossing time is tagged exact (dt) and drawn as an exact value (dd).
+  await expect(kv(page, /Surface crossing\s+exact/)).toHaveClass(/is-exact/);
+  await expect(kv(page, /Surface crossing\s+exact/)).toContainText(/\d\s*s$/);
   await pick('X1');
   await expect(tier(page)).toContainText('X1');
 });
@@ -96,7 +101,7 @@ test('J4: V0 is Tier 1, P2 is Tier 2 with its measured errors, and drift grows w
   await expect(page.locator('.orb-gates')).toContainText('8.66 × 10⁻¹⁵');
   await expect(page.getByText('Completed · v0.1.0 · 2026-11-23')).toBeVisible();
   const before = await seq(page);
-  await page.getByLabel('Preset').selectOption('P2');
+  await pickPreset(page, 'P2');
   await settled(page, before);
   await expect(tier(page)).toContainText('P2');
   // P2-r1, read from the registered results.
@@ -106,6 +111,7 @@ test('J4: V0 is Tier 1, P2 is Tier 2 with its measured errors, and drift grows w
   const pause = page.getByRole('button', { name: 'Pause' });
   if (await pause.isVisible()) await pause.click();
   const track = page.getByRole('slider', { name: 'Playback time' });
+  await page.getByRole('tab', { name: 'Evidence' }).click(); // the drift plots in full
   const plot = page.locator('.orb-plot').first();
   const points = async () =>
     ((await plot.locator('polygon').getAttribute('points')) ?? '').split(' ').length;
@@ -130,7 +136,7 @@ test('J5: a copied link reopens the identical run, tier and mode; presentation m
   await ready(page, '/');
   await page.getByRole('radio', { name: 'Analyze' }).click();
   const before = await seq(page);
-  await page.getByLabel('Preset').selectOption('E1');
+  await pickPreset(page, 'E1');
   await settled(page, before);
   await expect(page).toHaveURL(/\?v=1&h=400000&k=1\.1&dt=1&d=2o&m=a$/);
   const url = page.url();
@@ -170,7 +176,7 @@ test('J6: invalid input never crashes or shows NaN; the error is announced and t
     await expect(page.getByRole('alert').first()).toContainText('Enter 100 to 100 000 km.');
     await expect(page.locator('main')).toHaveClass(/app--invalid/);
     await expect(
-      page.getByText(/Showing the last valid run · fix the altitude in Setup/),
+      page.getByText(/Showing the last valid run · fix the altitude in the scenario/),
     ).toBeVisible();
     await expect(page.getByText('Input needs attention')).toBeVisible();
     expect(await page.locator('body').innerText()).not.toMatch(/NaN|Infinity|undefined/);
@@ -230,7 +236,7 @@ for (const [w, h] of [
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
-    const controls = page.getByRole('button', { name: 'Controls' });
+    const controls = page.getByRole('button', { name: /Scenario$/ });
     await expect(controls).toBeVisible();
     expect((await controls.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     const play = page.getByRole('button', { name: /Play|Pause/ });
@@ -261,6 +267,13 @@ test('no automatically detectable accessibility violations in Analyze, its dialo
   };
   await ready(page, '/?v=1&h=400000&k=1.1&dt=1&d=2o&m=a');
   await scan();
+  for (const tab of ['Evidence', 'Setup', 'Diagnostics']) {
+    await page.getByRole('tab', { name: tab }).click();
+    await scan();
+  }
+  await openScenario(page);
+  await scan(); // the scenario popover
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Data view' }).click();
   await expect(page.getByRole('dialog', { name: 'Data view' })).toBeVisible();
   await scan();
@@ -272,6 +285,45 @@ test('no automatically detectable accessibility violations in Analyze, its dialo
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Diagnostics' }).click();
   await scan();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await openScenario(page);
+  await scan(); // the phone scenario sheet
+});
+
+test('keyboard: the scenario popover opens, edits and closes from the keyboard; Analyze tabs follow the arrow keys', async ({
+  page,
+}) => {
+  await ready(page, '/');
+  const chip = page.getByRole('button', { name: /Scenario$/ });
+  await chip.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Scenario' })).toBeVisible();
+  // Focus moves into the popover, to the first input of the sentence.
+  await expect(page.getByLabel('Altitude', { exact: true })).toBeFocused();
+  const before = await seq(page);
+  await page.keyboard.press('Tab'); // to the speed factor
+  await expect(page.getByLabel('Speed factor', { exact: true })).toBeFocused();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('1.05');
+  await page.keyboard.press('Enter');
+  await settled(page, before);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Scenario' })).toHaveCount(0);
+  await expect(chip).toBeFocused(); // focus returns to the chip
+
+  await page.getByRole('radio', { name: 'Analyze' }).click();
+  const diag = page.getByRole('tab', { name: 'Diagnostics' });
+  await diag.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('tab', { name: 'Evidence' })).toBeFocused();
+  await expect(page.getByRole('tab', { name: 'Evidence' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('tab', { name: 'Setup' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByLabel('Preset')).toBeVisible(); // every control is still reachable
 });
 
 test('CSV export holds every sample at full precision, from the exact initial state (WA-F15)', async ({

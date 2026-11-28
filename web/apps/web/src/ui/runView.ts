@@ -81,3 +81,21 @@ export function formatE(e: number): string {
   const d = Math.min(12, Math.max(3, Math.ceil(-Math.log10(Math.max(Math.abs(1 - e), 1e-15))) + 3));
   return e.toFixed(d);
 }
+
+/**
+ * One plain sentence for the readout block (Explore, presentation). Built only from the exact
+ * (closed-form) solution, so it is true of the scenario, not of a sample.
+ */
+export function headline(r: RunResult): string {
+  const ex = r.exact;
+  const alt = (m: number) => `${groupKm(m - R_EARTH)} km`;
+  if (!ex.available) return 'At the escape threshold: no closed-form orbit';
+  if (ex.classification === 'escape')
+    return `Leaves Earth on a hyperbola from ${alt(ex.periapsisRadius)}`;
+  if (ex.timeToSurface !== null) return `Reaches the surface after ${duration(ex.timeToSurface)}`;
+  const p = ex.period === null ? '' : `One orbit every ${duration(ex.period)}`;
+  if (ex.e < 1e-9) return `${p} at ${alt(ex.periapsisRadius)}`;
+  return `${p}, between ${alt(ex.periapsisRadius)} and ${ex.apoapsisRadius === null ? '—' : alt(ex.apoapsisRadius)}`;
+}
+
+const groupKm = (m: number) => String(Math.round(m / 1000)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');

@@ -1,26 +1,40 @@
-import { CONFORMS_TO_PYTHON, ENGINE_VERSION } from '@orbital/engine';
+/**
+ * WA-6B layout: the approved hybrid. Concept B's observatory (full-bleed Explore, contextual
+ * scenario chip, floating playback capsule, presentation mode), Concept C's linked figures and
+ * scenario sentence in Analyze, and Concept A's altitude-strip timeline, T+ clock and telemetry
+ * hierarchy. Every HUD block that would cover the orbit is marked `data-occludes`, so the scene
+ * frames the orbit in the space left free (Scene.tsx) and telemetry never sits on the Earth.
+ */
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { TierBadge } from './evidence/TierBadge';
 import { Overlay } from './scene/Overlay';
 import { Scene } from './scene/Scene';
-import { PRESETS } from './sim/scenario';
-import { type CameraPreset, type Mode, useStore } from './state/store';
+import { type CameraPreset, type Mode, type Tab, useStore } from './state/store';
 import { Dialogs } from './ui/Dialogs';
 import {
-  DiagnosticsBody,
-  EvidenceCard,
+  BuildMeta,
+  DiagnosticsTab,
+  EvidenceTab,
   PrimaryReadouts,
   StaleNotice,
   useStale,
 } from './ui/Diagnostics';
+import { Figures } from './ui/Figures';
 import * as I from './ui/icons';
-import { classification, formatE, useEvidence } from './ui/runView';
+import { classification, formatE, headline, useEvidence } from './ui/runView';
+import {
+  PresetPills,
+  ScenarioChip,
+  ScenarioSentence,
+  ScenarioSliders,
+  useScenarioName,
+} from './ui/Scenario';
 import { PresetSelect, ScenarioFields } from './ui/ScenarioControls';
-import { Transport } from './ui/Transport';
+import { Capsule, RateSeg, StepButtons, TimeReadout } from './ui/Transport';
 
 // Phones in portrait, any short landscape screen where the desktop panels cannot fit (WA-A12),
-// and portrait tablets up to 900 px wide, where two side panels would cover the orbit: they get
-// the bottom sheet (the design system's drawer layout for tablets).
+// and portrait tablets up to 900 px wide, where the drawer would cover the orbit: they get the
+// bottom sheet (the design system's drawer layout for tablets).
 const PHONE =
   '(max-width: 760px), (max-height: 500px), (max-width: 900px) and (orientation: portrait)';
 function usePhone(): boolean {
@@ -36,30 +50,68 @@ function usePhone(): boolean {
   );
 }
 
+/** The mark: Earth, an orbit tilted −24° and the spacecraft on it. */
+function Mark({ size = 30 }: { size?: number }) {
+  return (
+    <svg className="wm__mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
+      <circle cx="16" cy="16" r="7.2" fill="currentColor" />
+      <ellipse
+        cx="16"
+        cy="16"
+        rx="14.2"
+        ry="6.2"
+        transform="rotate(-24 16 16)"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+      <circle
+        cx="28.4"
+        cy="10.6"
+        r="2.9"
+        fill="var(--accent-spacecraft)"
+        stroke="var(--bg-space)"
+        strokeWidth="1.4"
+      />
+    </svg>
+  );
+}
+
+function Wordmark({ tagline }: { tagline: boolean }) {
+  return (
+    <div className="wm">
+      <Mark />
+      <h1 className="wm__name hud-brand__name">ORBITAL</h1>
+      {tagline ? (
+        <span className="wm__tag">Every computed orbit is integrated step by step.</span>
+      ) : null}
+    </div>
+  );
+}
+
 function ModeSwitch({ touch }: { touch?: boolean }) {
   const mode = useStore((s) => s.mode);
   const setMode = useStore.getState().setMode;
-  const item = (m: Mode, label: string, Icon: () => React.JSX.Element) => (
+  const item = (m: Mode, label: string) => (
     <button
-      className="orb-mode__item"
+      className="modes__item"
       role="radio"
       aria-checked={mode === m}
       onClick={() => {
         setMode(m);
       }}
     >
-      {touch ? null : <Icon />}
       {label}
     </button>
   );
   return (
     <div
-      className={`orb-mode${touch ? ' orb-mode--touch' : ''}`}
+      className={`modes${touch ? ' modes--touch' : ''}`}
       role="radiogroup"
       aria-label="Interface mode"
     >
-      {item('explore', 'Explore', I.Explore)}
-      {item('analyze', 'Analyze', I.Analyze)}
+      {item('explore', 'Explore')}
+      {item('analyze', 'Analyze')}
     </div>
   );
 }
@@ -69,7 +121,7 @@ function CopyLink() {
   const announce = useStore.getState().announce;
   return (
     <button
-      className="orb-btn orb-btn--secondary orb-btn--sm"
+      className="navbtn navbtn--pill"
       onClick={() => {
         void navigator.clipboard.writeText(location.href).then(
           () => {
@@ -95,11 +147,11 @@ function Header({ phone }: { phone: boolean }) {
   const { setDialog, setPresentation } = useStore.getState();
   if (phone)
     return (
-      <header className="hud-header hud-header--phone" data-occludes="top">
-        <h1 className="hud-brand__name">ORBITAL</h1>
+      <header className="hud-header hud-header--phone hud-layer" data-occludes="top">
+        <Wordmark tagline={false} />
         <ModeSwitch touch />
         <a
-          className="orb-iconbtn orb-iconbtn--touch"
+          className="navbtn navbtn--icon navbtn--touch"
           href="methodology.html"
           aria-label="How this works"
         >
@@ -108,20 +160,15 @@ function Header({ phone }: { phone: boolean }) {
       </header>
     );
   return (
-    <header className="hud-header" data-occludes="top">
-      <div className="hud-brand">
-        <h1 className="hud-brand__name">ORBITAL</h1>
-        <span className="hud-brand__tag">
-          Every computed orbit is integrated step by step, not drawn.
-        </span>
-      </div>
+    <header className="hud-header hud-layer" data-occludes="top">
+      <Wordmark tagline />
       <ModeSwitch />
       <nav className="hud-nav" aria-label="Site">
-        <a className="orb-btn orb-btn--quiet orb-btn--sm" href="methodology.html">
+        <a className="navbtn" href="methodology.html">
           How this works
         </a>
         <button
-          className="orb-iconbtn"
+          className="navbtn navbtn--icon"
           aria-label="Data view"
           title="Data view"
           onClick={() => {
@@ -131,7 +178,7 @@ function Header({ phone }: { phone: boolean }) {
           <I.Table />
         </button>
         <button
-          className="orb-iconbtn"
+          className="navbtn navbtn--icon"
           aria-label="Keyboard shortcuts"
           title="Keyboard shortcuts (?)"
           onClick={() => {
@@ -141,7 +188,7 @@ function Header({ phone }: { phone: boolean }) {
           <I.Keyboard />
         </button>
         <button
-          className="orb-iconbtn"
+          className="navbtn navbtn--icon"
           aria-label="Presentation mode"
           title="Presentation mode (P)"
           onClick={() => {
@@ -161,7 +208,7 @@ function CameraSeg({ touch }: { touch?: boolean | undefined }) {
   const request = useStore.getState().requestCamera;
   const item = (p: CameraPreset, label: string) => (
     <button
-      className="orb-seg__item"
+      className="camseg__item"
       aria-pressed={req.seq > 0 && req.preset === p}
       onClick={() => {
         request(p);
@@ -171,11 +218,7 @@ function CameraSeg({ touch }: { touch?: boolean | undefined }) {
     </button>
   );
   return (
-    <div
-      className={`orb-seg${touch ? ' orb-seg--touch' : ''} cam-seg`}
-      role="group"
-      aria-label="Camera"
-    >
+    <div className={`camseg${touch ? ' camseg--touch' : ''}`} role="group" aria-label="Camera">
       {item('top', 'Top-down')}
       {item('oblique', 'Oblique')}
       {item('fit', 'Fit orbit')}
@@ -194,14 +237,14 @@ function Switch(p: { on: boolean; label: string; onToggle: () => void }) {
   );
 }
 
-function ViewInspection({ touch }: { touch?: boolean | undefined }) {
+function ViewInspection({ touch, camera }: { touch?: boolean | undefined; camera?: boolean }) {
   const showExact = useStore((s) => s.showExact);
   const showVelocity = useStore((s) => s.showVelocity);
   const { toggleExact, toggleVelocity } = useStore.getState();
   return (
-    <div className="orb-panel__section setup-view">
+    <div className="setup-view">
       <p className="orb-section-label">View and inspection</p>
-      <CameraSeg touch={touch} />
+      {camera ? <CameraSeg touch={touch} /> : null}
       <div className="setup-switches">
         <Switch on={showVelocity} label="Velocity direction" onToggle={toggleVelocity} />
         <Switch on={showExact} label="Exact solution" onToggle={toggleExact} />
@@ -210,103 +253,173 @@ function ViewInspection({ touch }: { touch?: boolean | undefined }) {
   );
 }
 
+/** Analyze · Setup: every input with its slider, the preset list, and the scene's switches. */
+function SetupTab({ touch }: { touch?: boolean }) {
+  return (
+    <div className="setup">
+      <div className="setup__preset">
+        <span className="orb-section-label">Preset</span>
+        <PresetSelect touch={touch ?? false} />
+      </div>
+      <ScenarioFields full touch={touch} />
+      <ViewInspection touch={touch} camera={touch ?? false} />
+    </div>
+  );
+}
+
+const TABS: readonly (readonly [Tab, string])[] = [
+  ['diagnostics', 'Diagnostics'],
+  ['evidence', 'Evidence'],
+  ['setup', 'Setup'],
+];
+
 /*
- * App regions, dialogs and the phone tab panel are named with aria-label holding the visible
+ * App regions, dialogs and the tab panels are named with aria-label holding the visible
  * heading's exact text, not aria-labelledby: in CI, Playwright's Firefox content process segfaults
  * when axe computes the app's region name through aria-labelledby
  * (docs/validation/wa5-firefox-axe-crash.md). The accessible names are unchanged.
  */
-function Panel(p: {
-  id: string;
-  title: string;
-  side: 'left' | 'right';
-  children: React.ReactNode;
-}) {
-  const [collapsed, setCollapsed] = useState(false);
+function Tabs({ touch }: { touch?: boolean }) {
+  const tab = useStore((s) => s.tab);
+  const setTab = useStore.getState().setTab;
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
   return (
-    <section
-      id={p.id}
-      className={`orb-panel hud-panel hud-panel--${p.side}${collapsed ? ' orb-panel--collapsed' : ''}`}
-      aria-label={p.title}
-      data-occludes={p.side}
+    <div
+      className={`tabs${touch ? ' tabs--touch' : ''}`}
+      role="tablist"
+      aria-label="Analyze"
+      onKeyDown={(e) => {
+        const i = TABS.findIndex(([id]) => id === tab);
+        const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        const j = (i + d + TABS.length) % TABS.length;
+        setTab(TABS[j]?.[0] ?? 'diagnostics');
+        refs.current[j]?.focus();
+      }}
     >
-      <header className="orb-panel__header">
-        <h2 className="orb-panel__title" id={`${p.id}-t`}>
-          {p.title}
-        </h2>
+      {TABS.map(([id, label], i) => (
         <button
-          className={`orb-iconbtn panel-collapse panel-collapse--${p.side}`}
-          aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${p.title.toLowerCase()}`}
-          aria-expanded={!collapsed}
+          key={id}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          className="tabs__item"
+          role="tab"
+          id={`tab-${id}`}
+          aria-selected={tab === id}
+          aria-controls="tabpanel"
+          tabIndex={tab === id ? 0 : -1}
           onClick={() => {
-            setCollapsed(!collapsed);
+            setTab(id);
           }}
         >
-          <I.Collapse />
+          {label}
         </button>
-      </header>
-      <div className="orb-panel__body">{p.children}</div>
+      ))}
+    </div>
+  );
+}
+
+function TabPanel({ touch }: { touch?: boolean }) {
+  const tab = useStore((s) => s.tab);
+  return (
+    <div
+      className="tabpanel"
+      role="tabpanel"
+      id="tabpanel"
+      aria-label={TABS.find(([id]) => id === tab)?.[1]}
+      tabIndex={0}
+    >
+      {tab === 'diagnostics' ? (
+        <DiagnosticsTab touch={touch ?? false} />
+      ) : tab === 'evidence' ? (
+        <EvidenceTab />
+      ) : (
+        <SetupTab touch={touch ?? false} />
+      )}
+    </div>
+  );
+}
+
+/** Analyze (desktop): the right-hand drawer. */
+function Drawer() {
+  return (
+    <section
+      className="drawer hud-panel hud-panel--right hud-layer"
+      aria-label="Analyze"
+      data-occludes="right"
+    >
+      <Tabs />
+      <TabPanel />
+      <BuildMeta className="drawer__meta" />
     </section>
   );
 }
 
-function SetupPanel() {
+/** Analyze (desktop): transport and the linked figures under the scene. */
+function Dock() {
+  const ev = useEvidence();
   return (
-    <Panel id="controls" title="Setup" side="left">
-      <div className="orb-panel__section">
-        <PresetSelect />
+    <section
+      className="dock hud-panel hud-layer"
+      aria-label="Playback and figures"
+      data-occludes="bottom"
+    >
+      <div className="dock__transport" role="group" aria-label="Playback">
+        <div className="dock__buttons">
+          <StepButtons samples />
+        </div>
+        <TimeReadout />
+        <RateSeg all />
       </div>
-      <div className="orb-panel__section">
-        <ScenarioFields full />
-      </div>
-      <ViewInspection />
-    </Panel>
-  );
-}
-
-/** Explore: the essentials only, so the orbit stays the subject. */
-function ExploreCard() {
-  return (
-    <section id="controls" className="orb-card hud-scenario" aria-label="Scenario">
-      <h2 className="orb-card__title" id="sc-t">
-        Scenario
-      </h2>
-      <PresetSelect />
-      <ScenarioFields full={false} />
-      <CameraSeg />
+      {ev ? <Figures ev={ev} /> : <div className="figs" />}
     </section>
   );
 }
 
-function ExploreReadouts() {
+/** Explore readouts: tier, a closed-form headline, the class, three sample readouts. */
+function Readouts({ variant }: { variant: 'hero' | 'present' | 'phone' }) {
   const r = useStore((s) => s.result);
   const ev = useEvidence();
   const stale = useStale();
   const computing = useStore((s) => s.computing);
+  const cls =
+    variant === 'present'
+      ? 'pres-readouts'
+      : variant === 'phone'
+        ? 'phone-readouts'
+        : 'hud-readouts';
   if (!r || !ev)
     return (
-      <section className="orb-card hud-readouts" aria-label="Readouts">
+      <section className={`${cls} hud-layer`} aria-label="Readouts">
         <p className="orb-caption">{computing ? 'Computing the first orbit…' : 'No result yet.'}</p>
       </section>
     );
   return (
-    <section className={`orb-card hud-readouts`} aria-label="Readouts">
-      <h2 className="visually-hidden" id="ro-t">
-        Readouts
-      </h2>
-      <StaleNotice />
-      <div className={`hud-readouts__values${stale ? ' is-stale' : ''}`}>
-        <div className="hud-readouts__head">
+    <section
+      className={`${cls} hud-layer`}
+      aria-label="Readouts"
+      data-occludes={variant === 'hero' ? 'left' : 'bottom'}
+    >
+      {variant === 'phone' ? null : <StaleNotice />}
+      <div className={`readouts__body${stale ? ' is-stale' : ''}`}>
+        <div className="readouts__head">
           <TierBadge ev={ev} />
-          <span className="hud-kind">
-            {classification(r)} · e = {formatE(r.exact.e)}
-          </span>
         </div>
-        <PrimaryReadouts r={r} />
-        {!r.exact.available && r.exact.unavailableReason ? (
+        {variant === 'phone' ? null : (
+          <>
+            <p className="readouts__title">{headline(r)}</p>
+            <p className="readouts__kind hud-kind">
+              {classification(r)} · e = {formatE(r.exact.e)}
+            </p>
+          </>
+        )}
+        <PrimaryReadouts r={r} variant={variant} stamp={variant !== 'present'} />
+        {variant === 'hero' && !r.exact.available && r.exact.unavailableReason ? (
           <p className="orb-caption">{r.exact.unavailableReason}</p>
         ) : null}
-        {r.status === 'impact' ? (
+        {variant === 'hero' && r.status === 'impact' ? (
           <p className="orb-caption">
             The run stopped at the first sample with |r| ≤ R<sub>E</sub>. It is never extrapolated
             to the surface.
@@ -321,44 +434,51 @@ function Legend() {
   const showExact = useStore((s) => s.showExact);
   const showVelocity = useStore((s) => s.showVelocity);
   return (
-    <div className="orb-legend hud-legend" aria-hidden="true" data-occludes="top">
-      <span className="orb-legend__item">
-        <span className="orb-legend__past" />
+    <div className="legend hud-legend hud-layer" aria-hidden="true">
+      <span className="legend__item">
         Computed past
+        <span className="orb-legend__past" />
       </span>
-      <span className="orb-legend__item">
-        <span className="orb-legend__future" />
+      <span className="legend__item">
         Computed future
+        <span className="orb-legend__future" />
       </span>
-      <span className="orb-legend__item">
-        <span className="orb-mk-craft" />
-        Spacecraft
-      </span>
-      {showVelocity ? (
-        <span className="orb-legend__item">
-          <span className="orb-mk-velocity" />
-          Velocity direction
-        </span>
-      ) : null}
       {showExact ? (
         <>
-          <span className="orb-legend__item">
-            <span className="orb-legend__analytic" />
+          <span className="legend__item">
             Exact solution
+            <span className="orb-legend__analytic" />
           </span>
-          <span className="orb-legend__item">
-            <span className="orb-legend__ghost" />
+          <span className="legend__item">
             Exact position now
+            <span className="orb-legend__ghost" />
           </span>
         </>
+      ) : null}
+      {showVelocity ? (
+        <span className="legend__item">
+          Velocity direction
+          <span className="orb-mk-velocity" />
+        </span>
       ) : null}
     </div>
   );
 }
 
+/** What the Earth image is and is not: credited, and its lighting labelled as illustrative. */
+function EarthCaption() {
+  return (
+    <p className="earth-caption hud-layer">
+      <span>
+        <strong>Earth:</strong> NASA Blue Marble
+      </span>
+      <span>Illustrative lighting, not the Sun</span>
+    </p>
+  );
+}
+
 function SceneBanner() {
   const fieldError = useStore((s) => s.fieldError);
-  const mode = useStore((s) => s.mode);
   const linkError = useStore((s) => s.linkError);
   if (linkError)
     return (
@@ -384,8 +504,7 @@ function SceneBanner() {
     <div className="orb-banner orb-banner--warning scene-banner" role="status">
       <div className="orb-banner__body">
         <p className="orb-banner__text">
-          Showing the last valid run · fix the {fieldError.label.toLowerCase()} in{' '}
-          {mode === 'analyze' ? 'Setup' : 'Scenario'}
+          Showing the last valid run · fix the {fieldError.label.toLowerCase()} in the scenario
         </p>
       </div>
     </div>
@@ -393,35 +512,25 @@ function SceneBanner() {
 }
 
 function Presentation() {
-  const r = useStore((s) => s.result);
-  const presetId = useStore((s) => s.presetId);
-  const ev = useEvidence();
   const setPresentation = useStore.getState().setPresentation;
   return (
     <>
-      <header className="hud-header hud-header--pres" data-occludes="top">
-        <h1 className="hud-brand__name">ORBITAL</h1>
+      <header className="hud-header hud-header--pres hud-layer" data-occludes="top">
+        <Wordmark tagline />
         <button
-          className="orb-btn orb-btn--secondary"
+          className="navbtn"
           onClick={() => {
             setPresentation(false);
           }}
         >
-          Exit presentation <span className="orb-kbd">Esc</span>
+          Presentation · <span className="orb-kbd">Esc</span> to leave
         </button>
       </header>
-      <Legend />
-      {r && ev ? (
-        <div className="orb-panel pres-readouts" data-occludes="bottom">
-          <div className="pres-readouts__id">
-            <TierBadge ev={ev} />
-            <span className="pres-readouts__name">
-              {presetId ? PRESETS[presetId].label : 'Custom scenario'}
-            </span>
-          </div>
-          <PrimaryReadouts r={r} />
-        </div>
-      ) : null}
+      <Readouts variant="present" />
+      <div className="hud-bottom hud-bottom--pres hud-layer" data-occludes="bottom">
+        <Capsule variant="present" />
+      </div>
+      <EarthCaption />
     </>
   );
 }
@@ -452,24 +561,21 @@ function PhoneSheet() {
   const sheetRef = useSheetHeight();
   const sheet = useStore((s) => s.sheet);
   const mode = useStore((s) => s.mode);
-  const presetId = useStore((s) => s.presetId);
-  const r = useStore((s) => s.result);
-  const ev = useEvidence();
-  const { setSheet, setMode } = useStore.getState();
-  const [tab, setTab] = useState<'controls' | 'diagnostics' | 'evidence'>('diagnostics');
-  if (sheet === 'controls' && mode === 'explore')
+  const { setSheet, setMode, setTab } = useStore.getState();
+  const { id, name } = useScenarioName();
+  if (sheet === 'controls')
     return (
       <section
-        className="orb-sheet phone-sheet phone-sheet--tall"
+        className="orb-sheet phone-sheet phone-sheet--tall hud-layer"
         aria-label="Scenario"
         id="controls"
         ref={sheetRef}
       >
         <span className="orb-sheet__handle" aria-hidden="true" />
         <div className="phone-sheet__head">
-          <h2 id="ps-t">Scenario</h2>
+          <h2>Scenario</h2>
           <button
-            className="orb-btn orb-btn--quiet orb-btn--sm phone-touch"
+            className="navbtn navbtn--touch"
             onClick={() => {
               setSheet('none');
             }}
@@ -478,14 +584,15 @@ function PhoneSheet() {
           </button>
         </div>
         <div className="phone-sheet__body">
-          <PresetSelect touch />
-          <ScenarioFields full={false} touch />
+          <ScenarioSentence full={false} touch />
+          <ScenarioSliders touch />
+          <PresetPills touch />
           <button
-            className="orb-btn orb-btn--secondary phone-touch"
+            className="wide-btn"
             onClick={() => {
               setMode('analyze');
+              setTab('setup');
               setSheet('diagnostics');
-              setTab('controls');
             }}
           >
             <I.Sliders />
@@ -495,40 +602,19 @@ function PhoneSheet() {
         </div>
       </section>
     );
-  if (sheet !== 'none' && mode === 'analyze') {
-    const tabs = [
-      ['controls', 'Controls'],
-      ['diagnostics', 'Diagnostics'],
-      ['evidence', 'Evidence'],
-    ] as const;
+  if (sheet === 'diagnostics' && mode === 'analyze')
     return (
       <section
-        className="orb-sheet phone-sheet phone-sheet--tall"
+        className="orb-sheet phone-sheet phone-sheet--tall hud-layer"
         aria-label="Analyze"
         id="controls"
         ref={sheetRef}
       >
         <span className="orb-sheet__handle" aria-hidden="true" />
         <div className="phone-sheet__tabs">
-          <div className="orb-tabs" role="tablist">
-            {tabs.map(([id, label]) => (
-              <button
-                key={id}
-                className="orb-tab"
-                role="tab"
-                id={`tab-${id}`}
-                aria-selected={tab === id}
-                aria-controls="phone-tabpanel"
-                onClick={() => {
-                  setTab(id);
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <Tabs touch />
           <button
-            className="orb-btn orb-btn--quiet orb-btn--sm phone-touch"
+            className="navbtn navbtn--touch"
             onClick={() => {
               setSheet('none');
             }}
@@ -536,47 +622,41 @@ function PhoneSheet() {
             Done
           </button>
         </div>
-        <div
-          className="phone-sheet__body"
-          role="tabpanel"
-          id="phone-tabpanel"
-          aria-label={tabs.find(([id]) => id === tab)?.[1]}
-        >
-          {tab === 'controls' ? (
-            <>
-              <PresetSelect touch />
-              <ScenarioFields full touch />
-              <ViewInspection touch />
-            </>
-          ) : tab === 'diagnostics' ? (
-            <DiagnosticsBody touch />
-          ) : ev ? (
-            <EvidenceCard ev={ev} />
-          ) : null}
+        <div className="phone-sheet__body">
+          <TabPanel touch />
+          <BuildMeta />
         </div>
       </section>
     );
-  }
   return (
-    <section className="orb-sheet phone-sheet" aria-label="Run" ref={sheetRef}>
+    <section className="orb-sheet phone-sheet hud-layer" aria-label="Run" ref={sheetRef}>
       <span className="orb-sheet__handle" aria-hidden="true" />
-      <div className="phone-sheet__head">
-        <span className="phone-sheet__name">
-          {presetId ? PRESETS[presetId].label : 'Custom scenario'}
-        </span>
+      <Capsule variant="phone" />
+      <div className="phone-sheet__row">
         <button
-          className="orb-btn orb-btn--secondary orb-btn--sm phone-touch"
+          className="chip chip--phone"
           onClick={() => {
-            setSheet(mode === 'analyze' ? 'diagnostics' : 'controls');
+            setSheet('controls');
           }}
         >
+          {id ? <span className="chip__id">{id}</span> : null}
+          <span className="chip__name">{name}</span>
           <I.Sliders />
-          {mode === 'analyze' ? 'Diagnostics' : 'Controls'}
+          <span className="visually-hidden">Scenario</span>
         </button>
+        {mode === 'analyze' ? (
+          <button
+            className="ratepill"
+            onClick={() => {
+              setSheet('diagnostics');
+            }}
+          >
+            Diagnostics
+          </button>
+        ) : (
+          <RateSeg cycle />
+        )}
       </div>
-      <StaleNotice />
-      {r ? <PrimaryReadouts r={r} /> : <p className="orb-caption">Computing the first orbit…</p>}
-      <Transport phone />
     </section>
   );
 }
@@ -647,6 +727,7 @@ export function App() {
   const runR0 = useStore((s) => s.result?.run.r0[0]);
   const presentation = useStore((s) => s.presentation);
   const fieldError = useStore((s) => s.fieldError);
+  const sheet = useStore((s) => s.sheet);
   const phone = usePhone();
   useShortcuts();
   useEffect(() => {
@@ -654,6 +735,11 @@ export function App() {
     s.initFromUrl(location.search);
     if (!location.search) s.setRate(60);
   }, []);
+  const toAnalyzeSetup = () => {
+    const s = useStore.getState();
+    s.setMode('analyze');
+    s.setTab('setup');
+  };
   return (
     <main
       className={`orb app app--${mode}${presentation ? ' app--presentation' : ''}${phone ? ' app--phone' : ''}${
@@ -676,58 +762,36 @@ export function App() {
       ) : phone ? (
         <>
           <Header phone />
-          <PhoneTier />
+          {sheet === 'none' ? <Readouts variant="phone" /> : null}
           <PhoneSheet />
         </>
       ) : (
         <>
           <Header phone={false} />
+          <ScenarioChip onAnalyze={toAnalyzeSetup} />
+          <div className="scene-tools hud-layer">
+            <CameraSeg />
+            <Legend />
+          </div>
           {mode === 'analyze' ? (
             <>
-              <SetupPanel />
-              <Panel id="diagnostics" title="Diagnostics" side="right">
-                <DiagnosticsBody />
-              </Panel>
+              <Drawer />
+              <Dock />
             </>
           ) : (
             <>
-              <div className="hud-left" data-occludes="left">
-                <ExploreCard />
+              <Readouts variant="hero" />
+              <div className="hud-bottom hud-layer" data-occludes="bottom">
+                <Capsule variant="explore" />
               </div>
-              <div className="hud-right" data-occludes="right">
-                <ExploreReadouts />
-              </div>
+              <BuildMeta className="page-meta hud-layer" />
             </>
           )}
-          <Legend />
+          <EarthCaption />
         </>
-      )}
-      {phone && !presentation ? null : (
-        <div className="hud-bottom" data-occludes="bottom">
-          <Transport />
-          {presentation ? null : (
-            <p className="hud-meta">
-              Web Alpha · build {__ORBITAL_COMMIT__} · engine {ENGINE_VERSION} · browser engine
-              conformance:{' '}
-              {CONFORMS_TO_PYTHON === null ? 'Pending' : `Python orbital ${CONFORMS_TO_PYTHON}`} ·
-              Earth imagery: NASA Earth Observatory
-            </p>
-          )}
-        </div>
       )}
       <Dialogs />
       <LiveRegion />
     </main>
-  );
-}
-
-function PhoneTier() {
-  const ev = useEvidence();
-  const sheet = useStore((s) => s.sheet);
-  if (!ev || sheet !== 'none') return null;
-  return (
-    <div className="phone-tier" data-occludes="top">
-      <TierBadge ev={ev} />
-    </div>
   );
 }

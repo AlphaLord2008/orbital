@@ -13,6 +13,7 @@
  *   ORBITAL_BASE_URL=https://orbital-web.harshuvaibhav.workers.dev pnpm exec playwright test perf --project=chromium --headed
  * and compare the printed report with the class budgets.
  */
+import { pickPreset } from './ui';
 import { expect, type Page, test } from '@playwright/test';
 
 /**
@@ -22,7 +23,7 @@ import { expect, type Page, test } from '@playwright/test';
 async function canvasChange(page: Page, ms: number): Promise<number> {
   await page.evaluate(() => {
     for (const el of document.querySelectorAll<HTMLElement>(
-      '.scene-overlay,.scene-inset,header,.hud-left,.hud-right,.hud-legend,.hud-bottom,.hud-panel,.scene-banner',
+      '.scene-overlay,.scene-inset,header,.hud-layer,.hud-legend,.hud-bottom,.hud-panel,.scene-banner',
     )) {
       el.style.visibility = 'hidden';
     }
@@ -33,7 +34,7 @@ async function canvasChange(page: Page, ms: number): Promise<number> {
   const b = (await canvas.screenshot({ scale: 'css' })).toString('base64');
   await page.evaluate(() => {
     for (const el of document.querySelectorAll<HTMLElement>(
-      '.scene-overlay,.scene-inset,header,.hud-left,.hud-right,.hud-legend,.hud-bottom,.hud-panel,.scene-banner',
+      '.scene-overlay,.scene-inset,header,.hud-layer,.hud-legend,.hud-bottom,.hud-panel,.scene-banner',
     )) {
       el.style.visibility = '';
     }
@@ -130,7 +131,7 @@ test('playback: frame rate, pacing, long tasks and input latency', async ({ page
   const track = page.getByRole('slider', { name: 'Playback time' });
   for (let i = 0; i < 5; i++) await track.press('ArrowRight');
   await page.getByRole('button', { name: '600×' }).click();
-  await page.getByLabel('Preset').selectOption('E1');
+  await pickPreset(page, 'E1');
   await expect(page.locator('.hud-kind').getByText(/Bound · ellipse/)).toBeVisible({
     timeout: 15_000,
   });

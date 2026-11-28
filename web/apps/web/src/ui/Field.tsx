@@ -19,6 +19,16 @@ export interface FieldProps {
   slider?: boolean;
   touch?: boolean | undefined;
   label?: string;
+  /**
+   * 'both' (default): labelled input and slider. 'input': the input alone, inline in a scenario
+   * sentence (its label is visually hidden; the sentence shows errors through `describedBy`).
+   * 'slider': the slider alone, for a sentence's input elsewhere on the same card.
+   */
+  parts?: 'both' | 'input' | 'slider';
+  /** Id of the sentence-level message element ('input' parts). */
+  describedBy?: string | undefined;
+  /** Labels under the slider's ends, e.g. its range. */
+  ends?: readonly [string, string] | undefined;
 }
 
 export function Field(p: FieldProps) {
@@ -45,14 +55,16 @@ export function Field(p: FieldProps) {
   const fmt = p.format ?? ((v: number) => v.toFixed(f.digits));
   const shown = draft ?? fmt(p.value);
 
+  const parts = p.parts ?? 'both';
+  const reports = parts !== 'slider'; // a bare slider never holds a typed draft
   useEffect(() => {
-    setFieldError(err ? { field: p.field, label, message: err } : null);
-  }, [err, p.field, label, setFieldError]);
+    if (reports) setFieldError(err ? { field: p.field, label, message: err } : null);
+  }, [err, p.field, label, setFieldError, reports]);
   useEffect(
     () => () => {
-      if (useStore.getState().fieldError?.field === p.field) setFieldError(null);
+      if (reports && useStore.getState().fieldError?.field === p.field) setFieldError(null);
     },
-    [p.field, setFieldError],
+    [p.field, setFieldError, reports],
   );
 
   const commit = () => {
@@ -76,81 +88,118 @@ export function Field(p: FieldProps) {
     return v;
   };
   const pct = `${(100 * u).toFixed(2)}%`;
-  const msgId = `${id}-m`;
+  const msgId = p.describedBy ?? `${id}-m`;
+  const input = (
+    <span
+      className={`orb-num${p.touch ? ' orb-num--touch' : ''}${err ? ' orb-num--error' : ''}${
+        parts === 'input' ? ' orb-num--inline' : ''
+      }`}
+    >
+      <input
+        id={id}
+        value={shown}
+        inputMode="decimal"
+        autoComplete="off"
+        spellCheck={false}
+        aria-invalid={!!err}
+        aria-describedby={err || p.help || p.describedBy ? msgId : undefined}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          if (err) setErr(parseField(p.field, e.target.value).ok ? null : err);
+        }}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit();
+          if (e.key === 'Escape' && (draft !== null || err)) {
+            e.stopPropagation(); // the first Esc abandons the edit, not the popover
+            setDraft(null);
+            setErr(null);
+          }
+        }}
+      />
+      <span className="orb-num__unit">{f.unit}</span>
+    </span>
+  );
+  const slider = (
+    <div
+      className={`orb-slider${p.touch ? ' orb-slider--touch' : ''}${active ? ' is-active' : ''}`}
+    >
+      <span className="orb-slider__rail" />
+      <span className="orb-slider__fill" style={{ width: pct }} />
+      {(p.marks ?? []).map((m) => (
+        <span
+          key={m.label}
+          className="orb-slider__mark"
+          style={{ left: `${(100 * toSlider(p.field, m.value)).toFixed(2)}%` }}
+        />
+      ))}
+      <span className="orb-slider__thumb" style={{ left: pct }} />
+      <input
+        type="range"
+        className="orb-slider__input"
+        aria-label={`${label} slider`}
+        min={0}
+        max={steps}
+        step={1}
+        value={Math.round(u * steps)}
+        aria-valuetext={`${fmt(p.value)} ${f.unit === '×' ? 'times circular speed' : f.unit}`}
+        onPointerDown={() => {
+          setActive(true);
+        }}
+        onPointerUp={() => {
+          setActive(false);
+        }}
+        onBlur={() => {
+          setActive(false);
+        }}
+        onChange={(e) => {
+          const v = fromStep(Number(e.target.value));
+          setErr(null);
+          setDraft(null);
+          if (v !== p.value) p.onCommit(v);
+        }}
+      />
+    </div>
+  );
+  if (parts === 'input')
+    return (
+      <span className="sent-field">
+        <label className="visually-hidden" htmlFor={id}>
+          {label}
+        </label>
+        {input}
+      </span>
+    );
+  if (parts === 'slider')
+    return (
+      <div className="orb-field orb-field--slider-only">
+        {slider}
+        {p.ends ? (
+          <div className="orb-slider__ends" aria-hidden="true">
+            <span>{p.ends[0]}</span>
+            {(p.marks ?? []).map((m) => (
+              <span
+                key={m.label}
+                className="orb-slider__mark-label"
+                style={{ left: `${(100 * toSlider(p.field, m.value)).toFixed(2)}%` }}
+              >
+                {m.label}
+              </span>
+            ))}
+            <span>{p.ends[1]}</span>
+          </div>
+        ) : null}
+      </div>
+    );
   return (
     <div className={`orb-field${err ? ' orb-field--error' : ''}`}>
       <div className="orb-field__top">
         <label className="orb-field__label" htmlFor={id}>
           {label}
         </label>
-        <span
-          className={`orb-num${p.touch ? ' orb-num--touch' : ''}${err ? ' orb-num--error' : ''}`}
-        >
-          <input
-            id={id}
-            value={shown}
-            inputMode="decimal"
-            autoComplete="off"
-            spellCheck={false}
-            aria-invalid={!!err}
-            aria-describedby={err || p.help ? msgId : undefined}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              if (err) setErr(parseField(p.field, e.target.value).ok ? null : err);
-            }}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') commit();
-              if (e.key === 'Escape') {
-                setDraft(null);
-                setErr(null);
-              }
-            }}
-          />
-          <span className="orb-num__unit">{f.unit}</span>
-        </span>
+        {input}
       </div>
-      {p.slider === false ? null : (
-        <div
-          className={`orb-slider${p.touch ? ' orb-slider--touch' : ''}${active ? ' is-active' : ''}`}
-        >
-          <span className="orb-slider__rail" />
-          <span className="orb-slider__fill" style={{ width: pct }} />
-          {(p.marks ?? []).map((m) => (
-            <span
-              key={m.label}
-              className="orb-slider__mark"
-              style={{ left: `${(100 * toSlider(p.field, m.value)).toFixed(2)}%` }}
-            />
-          ))}
-          <span className="orb-slider__thumb" style={{ left: pct }} />
-          <input
-            type="range"
-            className="orb-slider__input"
-            aria-label={`${label} slider`}
-            min={0}
-            max={steps}
-            step={1}
-            value={Math.round(u * steps)}
-            aria-valuetext={`${fmt(p.value)} ${f.unit === '×' ? 'times circular speed' : f.unit}`}
-            onPointerDown={() => {
-              setActive(true);
-            }}
-            onPointerUp={() => {
-              setActive(false);
-            }}
-            onBlur={() => {
-              setActive(false);
-            }}
-            onChange={(e) => {
-              const v = fromStep(Number(e.target.value));
-              setErr(null);
-              setDraft(null);
-              if (v !== p.value) p.onCommit(v);
-            }}
-          />
-        </div>
-      )}
+      {p.slider === false ? null : slider}
       {err ? (
         <p className="orb-field__msg" id={msgId} role="alert">
           {err}

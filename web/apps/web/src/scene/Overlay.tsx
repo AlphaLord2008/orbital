@@ -113,6 +113,14 @@ const placeSvg = (el: SVGElement | null | undefined, x: number, y: number, rot =
   );
 };
 
+/** A mark's label goes right of the mark, else left of it, else slides in: never off the view. */
+const sideX = (el: HTMLElement, x: number, free: OverlayFrame['free']): number => {
+  const w = el.offsetWidth;
+  if (x + 14 + w <= free.x1 - 4) return x + 14;
+  if (x - 14 - w >= free.x0) return x - 14 - w;
+  return Math.max(free.x0 + 4, free.x1 - 4 - w); // neither side fits: slide it in, under the mark
+};
+
 /** Called by the scene driver once per frame. */
 export function updateOverlay(f: OverlayFrame): void {
   const m = f.marker;
@@ -164,7 +172,7 @@ export function updateOverlay(f: OverlayFrame): void {
     placeSvg(els.impact, f.impact.x, f.impact.y);
     if (els.impactLabel) {
       if (els.impactLabel.lastChild) els.impactLabel.lastChild.textContent = f.impact.label;
-      place(els.impactLabel, f.impact.x + 14, f.impact.y + 10);
+      place(els.impactLabel, sideX(els.impactLabel, f.impact.x, f.free), f.impact.y + 10);
     }
   }
   show(els.crossing, !!f.crossing);
@@ -173,7 +181,7 @@ export function updateOverlay(f: OverlayFrame): void {
     placeSvg(els.crossing, f.crossing.x, f.crossing.y, 45);
     if (els.crossingLabel) {
       if (els.crossingLabel.lastChild) els.crossingLabel.lastChild.textContent = f.crossing.label;
-      place(els.crossingLabel, f.crossing.x + 14, f.crossing.y - 32);
+      place(els.crossingLabel, sideX(els.crossingLabel, f.crossing.x, f.free), f.crossing.y - 32);
     }
   }
   const ins = f.inset;

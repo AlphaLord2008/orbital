@@ -28,7 +28,7 @@
 | Texture | NASA Blue Marble Next Generation, downloaded from NASA, credited "NASA Earth Observatory". Class A gets 8K; B and C 4K; D 2K (KTX2 if profiling demands) | Public imagery; memory budgets (requirements §6) |
 | Rotation | θ(t) = θ₀ + ω_E·t, ω_E = 7.292115 × 10⁻⁵ rad/s (WGS 84), θ₀ = 0 | In an inertial frame the Earth does rotate; a static globe would be less truthful |
 | Orientation | Arbitrary: no epoch, so no longitude is meaningful. Stated on the methodology page | Avoids implying a real date or ground track |
-| Lighting | Camera-attached (headlight): shade = 0.42 + 0.58·(n·v)^0.55 in the WA-0 renders. No terminator, no Sun direction | No Sun is modelled (WA-D6) |
+| Lighting | Camera-attached. WA-0 to WA-6A: headlight, shade = 0.42 + 0.58·(n·v)^0.55. From WA-6B: illustrative key light fixed 52° left of and 16° above the line of sight (soft terminator, night floor 5 %, exposure 1.15) and a thin atmospheric shell at 1.012 R_E; labelled "Illustrative lighting, not the Sun". No Sun direction | No Sun is modelled (WA-D6, amended at WA-6B) |
 | Limb | A 1.6 px inner rim at 25% opacity; nothing outside the disc | Makes the true-scale edge legible without a decorative glow |
 | Stars | None | A random starfield implies a sky the model does not contain |
 

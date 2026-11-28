@@ -1,6 +1,9 @@
 /**
  * True-scale Earth (ADR-0004 §2): radius from R_EARTH, WGS 84 rotation from an arbitrary
- * θ₀ = 0, camera-attached headlight (no Sun, no terminator), a 1.6 px inner limb at 25%.
+ * θ₀ = 0, and illustrative lighting (WA-6B amendment of WA-D6 / ADR-0005 R9): a key light fixed
+ * to the camera, up and to the left of the view, with a soft terminator, plus a restrained
+ * atmospheric rim. Because the light turns with the camera it never stands for the Sun; the app
+ * labels it "Illustrative lighting, not the Sun". No Sun, date, eclipse or atmosphere is modelled.
  *
  * Texture: NASA Blue Marble Next Generation (topography and bathymetry, December 2004),
  * derived from the NASA original by `scripts/design/derive_earth_textures.py`
@@ -10,6 +13,7 @@
  * texture is disposed at once, so GPU memory holds one Earth texture.
  */
 import {
+  BackSide,
   Color,
   LinearFilter,
   LinearMipmapLinearFilter,
@@ -18,6 +22,7 @@ import {
   SphereGeometry,
   SRGBColorSpace,
   Texture,
+  Vector3,
   type WebGLRenderer,
 } from 'three';
 import earth2k from '../assets/earth-2k.webp?url';
@@ -40,28 +45,72 @@ void main() {
   #include <logdepthbuf_vertex>
 }`;
 
-// The approved WA-0 shading (scripts/design/render.py, render_earth): in linear light,
-// colour × (0.42 + 0.58·(n·v)^0.55) × 1.18, clipped by the sRGB encode; then a 1.6 px rim
-// mixed at 25 % toward a cool grey-blue. Nothing is drawn outside the disc.
+/**
+ * The key light's direction in view space (x right, y up, z toward the viewer): 52° left of the
+ * line of sight and 16° up, as in the approved WA-6B hybrid renders. Fixed to the camera.
+ */
+export const KEY_LIGHT_VIEW: readonly [number, number, number] = (() => {
+  const az = (-52 * Math.PI) / 180;
+  const el = (16 * Math.PI) / 180;
+  return [Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)];
+})();
+
+// Illustrative key light (approved WA-6B hybrid, scripts in docs/validation/wa6b): in linear
+// light, colour × (night + (1 − night)·smoothstep(−0.18, 0.55, n·l)) × exposure, a faint ocean
+// glint, then the 1.6 px inner limb and a fresnel rim mixed at 8 % toward a cool blue.
 const fragmentShader = /* glsl */ `
 #include <common>
 #include <logdepthbuf_pars_fragment>
 uniform sampler2D map;
 uniform vec3 rimColor;
+uniform vec3 keyDir;
 varying vec2 vUv;
 varying vec3 vNormalView;
 varying vec3 vViewPos;
 void main() {
   #include <logdepthbuf_fragment>
   vec3 n = normalize(vNormalView);
-  float ndv = clamp(dot(n, normalize(-vViewPos)), 0.0, 1.0);
-  float shade = 0.42 + 0.58 * pow(ndv, 0.55);
-  vec3 color = min(texture2D(map, vUv).rgb * shade * 1.18, vec3(1.0));
+  vec3 v = normalize(-vViewPos);
+  float ndv = clamp(dot(n, v), 0.0, 1.0);
+  vec3 tex = texture2D(map, vUv).rgb;
+  float lit = smoothstep(-0.18, 0.55, dot(n, keyDir));
+  float lum = dot(tex, vec3(0.2126, 0.7152, 0.0722));
+  float water = clamp((tex.b - max(tex.r, tex.g) * 0.92) * 7.0, 0.0, 1.0) * (1.0 - smoothstep(0.25, 0.5, lum));
+  float glint = pow(clamp(dot(n, normalize(keyDir + v)), 0.0, 1.0), 60.0) * 0.25 * water * lit;
+  vec3 color = min(tex * (0.05 + 0.95 * lit) * 1.15 + vec3(0.75, 0.82, 0.95) * glint, vec3(1.0));
   float w = max(fwidth(ndv) * 1.6, 1e-4);
-  float rim = 1.0 - smoothstep(0.0, w, ndv);
-  color = mix(color, rimColor, 0.25 * rim);
+  float limb = 1.0 - smoothstep(0.0, w, ndv);
+  float fres = pow(1.0 - ndv, 3.0);
+  color = mix(color, rimColor, 0.08 * max(limb, fres * 0.55));
   gl_FragColor = vec4(color, 1.0);
   #include <colorspace_fragment>
+}`;
+
+// A thin shell 1.2 % above the surface, drawn from inside (back faces), so only a soft band
+// just outside the limb shows: the restrained atmospheric rim. Illustrative, not a model.
+const atmosphereVertex = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_vertex>
+varying vec3 vN;
+varying vec3 vV;
+void main() {
+  vN = normalize(normalMatrix * normal);
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vV = mv.xyz;
+  gl_Position = projectionMatrix * mv;
+  #include <logdepthbuf_vertex>
+}`;
+const atmosphereFragment = /* glsl */ `
+#include <common>
+#include <logdepthbuf_pars_fragment>
+uniform vec3 color;
+varying vec3 vN;
+varying vec3 vV;
+void main() {
+  #include <logdepthbuf_fragment>
+  float f = pow(1.0 - abs(dot(normalize(vN), normalize(-vV))), 5.0);
+  // Written without the sRGB encode, exactly as in the approved renders (a deeper blue).
+  gl_FragColor = vec4(color, f * 0.6);
 }`;
 
 export type EarthTier = '2k' | '4k' | '8k';
@@ -217,14 +266,25 @@ export function createEarth(
   const material = new ShaderMaterial({
     uniforms: {
       map: { value: null },
-      // (0.55, 0.68, 0.82) in display space, as in the approved renders.
-      rimColor: { value: new Color().setRGB(0.55, 0.68, 0.82).convertSRGBToLinear() },
+      rimColor: { value: new Color('#a9c3e6') },
+      keyDir: { value: new Vector3(...KEY_LIGHT_VIEW) },
     },
     vertexShader,
     fragmentShader,
   });
   const mesh = new Mesh(geometry, material);
   mesh.visible = false; // until the first texture arrives: never an untextured sphere
+  const atmGeometry = new SphereGeometry(EARTH_RADIUS_KM * 1.012, 96, 48);
+  const atmMaterial = new ShaderMaterial({
+    uniforms: { color: { value: new Color('#7fa6d8') } },
+    vertexShader: atmosphereVertex,
+    fragmentShader: atmosphereFragment,
+    transparent: true,
+    depthWrite: false,
+    side: BackSide,
+  });
+  const atmosphere = new Mesh(atmGeometry, atmMaterial);
+  mesh.add(atmosphere); // turns and hides with the Earth
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   let limit = maxTier({
     maxTextureSize: renderer.capabilities.maxTextureSize,
@@ -317,6 +377,8 @@ export function createEarth(
       }
       geometry.dispose();
       material.dispose();
+      atmGeometry.dispose();
+      atmMaterial.dispose();
     },
   };
 }

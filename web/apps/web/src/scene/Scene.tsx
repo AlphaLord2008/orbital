@@ -256,8 +256,18 @@ function createView(host: HTMLElement, onContext: (lost: boolean) => void): View
   };
 
   // Camera presets (Top-down north, Oblique, Fit orbit).
+  // A request is handled on the next frame, after React has laid out the HUD for the run it
+  // came with (a new run resizes the readouts that bound the free region): the fit then frames
+  // the orbit in the space those readouts actually leave.
+  let pendingCamera = 0;
   const unsubscribe = useStore.subscribe((s, prev) => {
     if (s.cameraRequest.seq === prev.cameraRequest.seq) return;
+    cancelAnimationFrame(pendingCamera);
+    pendingCamera = requestAnimationFrame(() => {
+      flyTo(useStore.getState());
+    });
+  });
+  const flyTo = (s: ReturnType<typeof useStore.getState>) => {
     sync(s.result);
     const extent = prepared.current ? prepared.current.extentKm : EARTH_RADIUS_KM + 2000;
     const r = prepared.current?.result;
@@ -282,7 +292,7 @@ function createView(host: HTMLElement, onContext: (lost: boolean) => void): View
       r1,
       start: performance.now(),
     };
-  });
+  };
 
   // WA-E5: keep the page alive on context loss; three restores on webglcontextrestored.
   const onLost = (e: Event) => {
@@ -644,6 +654,7 @@ function createView(host: HTMLElement, onContext: (lost: boolean) => void): View
   return {
     dispose() {
       cancelAnimationFrame(raf);
+      cancelAnimationFrame(pendingCamera);
       unsubscribe();
       ro.disconnect();
       controls.removeEventListener('start', cancelFlight);

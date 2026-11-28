@@ -10,6 +10,8 @@ export type CameraPreset = 'top' | 'oblique' | 'fit';
 export type Mode = 'explore' | 'analyze';
 export type Sheet = 'none' | 'controls' | 'diagnostics';
 export type Dialog = 'none' | 'data' | 'shortcuts';
+/** Analyze drawer (desktop) and Analyze sheet (phone) tab. */
+export type Tab = 'diagnostics' | 'evidence' | 'setup';
 export type FieldError = { field: string; label: string; message: string } | null;
 
 interface State {
@@ -40,6 +42,7 @@ interface State {
   linkError: string | null;
   /** Phone layout: which bottom sheet is expanded. */
   sheet: Sheet;
+  tab: Tab;
   dialog: Dialog;
   /** Polite live-region text (WA-A3). */
   announcement: { text: string; seq: number };
@@ -59,6 +62,7 @@ interface State {
   cancelRun: () => void;
   setPresentation: (on: boolean) => void;
   setSheet: (s: Sheet) => void;
+  setTab: (t: Tab) => void;
   setDialog: (d: Dialog) => void;
   announce: (text: string) => void;
   /** Read the share link from the address bar (WA-F12); falls back to V0. */
@@ -89,6 +93,7 @@ export const useStore = create<State>()((set, get) => ({
   presentation: false,
   linkError: null,
   sheet: 'none',
+  tab: 'diagnostics',
   dialog: 'none',
   announcement: { text: '', seq: 0 },
 
@@ -191,6 +196,9 @@ export const useStore = create<State>()((set, get) => ({
   },
   setSheet(sheet) {
     set({ sheet });
+  },
+  setTab(tab) {
+    set({ tab });
   },
   setDialog(dialog) {
     set({ dialog });
