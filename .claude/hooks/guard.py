@@ -1,0 +1,903 @@
+#!/usr/bin/env python3
+"""ORBITAL Claude Code guard: PreToolUse hook. Python 3 standard library only.
+
+Defence in depth for CLAUDE.md's non-negotiables. It is not a security boundary and does not
+replace CI or the branch ruleset: it stops the casual mistake and puts the owner in the loop.
+
+Modes (argv[1]):
+  edit           Edit / Write / MultiEdit / NotebookEdit
+  bash           every Bash call (all agents)
+  readonly-bash  Bash for read-only agents (allowlist), in addition to `bash`
+  --self-test    run the built-in tests
+
+Decisions: "deny" (never right without the owner), "ask" (the owner decides), or none.
+"""
+import difflib
+import fnmatch
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+from collections import Counter
+
+# ---------------------------------------------------------------- protected paths (repo-relative)
+FROZEN = ["docs/requirements-0.1.1.md"]  # pre-registered; SHA-256 checked in CI
+GENERATED = ["fixtures/**"]  # scripts/reference_mp.py and scripts/generate_fixtures.py only
+GUARD_FILES = [".claude/settings.json", ".claude/hooks/**", ".claude/agents/**"]
+EVIDENCE = ["docs/validation/**", "docs/decisions/**"]
+ACCEPTANCE = [  # tests, gates, budgets, mutation list, CI
+    "tests/**",
+    "web/packages/engine/test/**",
+    "web/apps/web/e2e/**",
+    "web/apps/web/src/**/*.test.ts",
+    "web/apps/web/src/**/*.test.tsx",
+    "web/scripts/*.test.mjs",
+    "scripts/validation/**",
+    "web/scripts/mutation-check.mjs",
+    "web/scripts/check-engine-boundary.mjs",
+    "web/apps/web/.size-limit.json",
+    "web/apps/web/lighthouserc*.json",
+    "web/apps/web/playwright*.config.ts",
+    "web/vitest.config.mjs",
+    ".github/workflows/**",
+]
+
+ADR_REF = "ADR-0003 §3.3(5): a miss is root-caused, never loosened"
+
+# ---------------------------------------------------------------- path helpers
+
+
+def _pat(p):
+    return p.replace("**/", "*").replace("**", "*")
+
+
+def matches(rel, patterns, parents=False):
+    """rel is repo-relative posix. parents=True also matches a directory that contains a pattern."""
+    if rel is None:
+        return False
+    for p in patterns:
+        if fnmatch.fnmatchcase(rel, _pat(p)):
+            return True
+        base = p.split("*")[0].rstrip("/")
+        if base and (rel == base or (p.endswith("/**") and rel.startswith(base + "/"))):
+            return True
+        if parents and base and (rel in (".", "") or base.startswith(rel.rstrip("/") + "/")):
+            return True
+    return False
+
+
+def repo_root(cwd):
+    env = os.environ.get("CLAUDE_PROJECT_DIR")
+    if env:
+        return os.path.realpath(env)
+    try:
+        out = subprocess.run(["git", "-C", cwd, "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=5)
+        if out.returncode == 0:
+            return os.path.realpath(out.stdout.strip())
+    except Exception:
+        pass
+    return os.path.realpath(cwd)
+
+
+def rel_path(p, cwd, root):
+    if not p:
+        return None
+    p = os.path.expanduser(p.strip("'\""))
+    ap = os.path.realpath(os.path.join(cwd, p))
+    if ap == root:
+        return "."
+    if not ap.startswith(root + os.sep):
+        return None
+    return os.path.relpath(ap, root).replace(os.sep, "/")
+
+
+# ---------------------------------------------------------------- acceptance-change analysis
+
+NUM = re.compile(r"(?<![\w.])[-+]?(?:\d[\d_]*\.?\d*|\.\d+)(?:[eE][-+]?\d+)?(?![\w.])")
+HINT = re.compile(
+    r"tol|eps|gate|limit|budget|thresh|bound|max|min|less|greater|closeto|approx|assert|expect|"
+    r"retries|timeout|score|numericvalue|isclose|allclose|within|ratio|order|band|<|>",
+    re.I,
+)
+CMP = re.compile(r"<=|>=|(?<![<>=-])<(?![<=])|(?<![<>=-])>(?![>=])|==|toBeLessThan(?:OrEqual)?|toBeGreaterThan(?:OrEqual)?|toBeCloseTo|toEqual|toBe\b|approx|isclose|allclose")
+SKIP = re.compile(
+    r"\.(?:skip|only|todo|fixme|fails)\s*\(|\bx(?:it|describe|test)\s*\(|pytest\.mark\.(?:skip|skipif|xfail)|"
+    r"pytest\.(?:skip|xfail)\s*\(|unittest\.skip|\bskipIf\b|retries\s*:"
+)
+ASSERT = re.compile(r"\bassert\b|\bexpect(?:\.soft)?\s*\(|\bassert_\w+\s*\(|np\.testing\.assert|\bfailures\.push\(")
+TESTCASE = re.compile(r"^\s*def test_|^\s*async def test_|\b(?:it|test)(?:\.each\([^)]*\))?\s*\(\s*['\"`]|\bid:\s*'M\d+'", re.M)
+
+
+def strip_comments(line, path):
+    if path.endswith((".py", ".yml", ".yaml", ".toml", ".sh")):
+        return re.sub(r"(^|\s)#.*$", "", line)
+    if path.endswith((".ts", ".tsx", ".js", ".mjs", ".cjs")):
+        s = line.strip()
+        if s.startswith(("*", "/*")):
+            return ""
+        return re.sub(r"(^|\s)//.*$", "", line)
+    return line
+
+
+def analyse(old, new, path):
+    """Return a list of human-readable reasons why old -> new may weaken acceptance."""
+    reasons = []
+    budget_file = path.endswith(".json")
+    o = [strip_comments(x, path) for x in old.splitlines()]
+    n = [strip_comments(x, path) for x in new.splitlines()]
+    removed_nums, added_nums = Counter(), Counter()
+    removed_cmp, added_cmp = Counter(), Counter()
+    sm = difflib.SequenceMatcher(a=o, b=n, autojunk=False)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            continue
+        for line in o[i1:i2]:
+            if budget_file or HINT.search(line):
+                removed_nums.update(NUM.findall(line))
+                removed_cmp.update(CMP.findall(line))
+        if tag == "insert":
+            continue  # new tests and new lines are not a weakening
+        for line in n[j1:j2]:
+            if budget_file or HINT.search(line):
+                added_nums.update(NUM.findall(line))
+                added_cmp.update(CMP.findall(line))
+    gone = removed_nums - added_nums
+    if gone:
+        reasons.append("threshold/limit value changed or removed: " + ", ".join(sorted(gone)[:6]))
+    if (removed_cmp - added_cmp) and not gone:
+        reasons.append("comparison changed on an assertion line: " + ", ".join(sorted((removed_cmp - added_cmp).keys())))
+    oj, nj = "\n".join(o), "\n".join(n)
+    if len(SKIP.findall(nj)) > len(SKIP.findall(oj)):
+        reasons.append("adds a skip/only/xfail/retries marker")
+    if len(ASSERT.findall(nj)) < len(ASSERT.findall(oj)):
+        reasons.append("removes assertions")
+    if len(TESTCASE.findall(nj)) < len(TESTCASE.findall(oj)):
+        reasons.append("removes test cases or mutations")
+    return reasons
+
+
+RESULT_WORDS = re.compile(r"\d|fail|not met|regress|exception|crash|error|skip|deviation|amend|reject", re.I)
+
+
+def evidence_removals(old, new):
+    o = [x for x in old.splitlines() if x.strip()]
+    n = set(x for x in new.splitlines() if x.strip())
+    return [x for x in o if x not in n and RESULT_WORDS.search(x)]
+
+
+# ---------------------------------------------------------------- decisions
+
+
+def decide(decision, reason):
+    return {"decision": decision, "reason": reason}
+
+
+def edit_decision(tool, ti, cwd, root):
+    path = ti.get("file_path") or ti.get("notebook_path") or ""
+    rel = rel_path(path, cwd, root)
+    if rel is None:
+        return None
+    if matches(rel, FROZEN):
+        return decide("deny", f"{rel} is pre-registered and SHA-256-checked in CI; never edit it (requirements-0.1.1 §2).")
+    if matches(rel, GENERATED):
+        return decide("deny", "fixtures/ is generated: run scripts/reference_mp.py and scripts/generate_fixtures.py (authoritative on x86-64/CI only), never hand-edit.")
+    if matches(rel, GUARD_FILES):
+        return decide("ask", f"{rel} configures ORBITAL's guards or agent permissions; the owner approves changes.")
+    full = os.path.join(root, rel)
+    exists = os.path.isfile(full)
+    if tool == "Write":
+        old = open(full, encoding="utf-8", errors="replace").read() if exists else ""
+        pairs = [(old, ti.get("content", ""))] if exists else []
+        new_file_text = "" if exists else ti.get("content", "")
+    elif tool in ("Edit", "MultiEdit"):
+        edits = ti.get("edits") if tool == "MultiEdit" else [ti]
+        edits = [(e.get("old_string", ""), e.get("new_string", ""), e.get("replace_all", False)) for e in edits or []]
+        new_file_text = ""
+        old = open(full, encoding="utf-8", errors="replace").read() if exists else ""
+        new = old
+        applied = bool(old)
+        for o_s, n_s, all_ in edits:  # analyse whole-file before/after so values keep their context
+            if o_s and o_s in new:
+                new = new.replace(o_s, n_s) if all_ else new.replace(o_s, n_s, 1)
+            else:
+                applied = False
+        pairs = [(old, new)] if applied else [(o_s, n_s) for o_s, n_s, _ in edits]
+    else:  # NotebookEdit or unknown editor touching an acceptance/evidence file
+        if matches(rel, ACCEPTANCE) or matches(rel, EVIDENCE):
+            return decide("ask", f"{tool} on {rel}: acceptance or evidence file; the owner confirms.")
+        return None
+    if matches(rel, ACCEPTANCE):
+        if rel.startswith(".github/workflows/"):
+            return decide("ask", f"{rel} is CI/deploy control; the owner approves changes.")
+        reasons = []
+        for old, new in pairs:
+            reasons += analyse(old, new, rel)
+        if new_file_text and SKIP.search(new_file_text):
+            reasons.append("new test file contains a skip/only/xfail marker")
+        if reasons:
+            return decide("ask", f"Possible acceptance weakening in {rel}: " + "; ".join(dict.fromkeys(reasons)) + f". {ADR_REF}. Approve only if this tightens, or the owner agreed.")
+    if matches(rel, EVIDENCE) and exists:
+        gone = []
+        for old, new in pairs:
+            gone += evidence_removals(old, new)
+        if gone:
+            return decide("ask", f"Edit removes recorded results from {rel} (evidence is append-only; add a dated correction instead): {gone[0][:120]!r}")
+    return None
+
+
+# ---------------------------------------------------------------- shell parsing
+
+HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][\w-]*)\1[^\n]*\n(.*?)\n\s*\2\s*(?=\n|$)", re.S)
+SEPARATORS = {";", "&&", "||", "|", "&", "(", ")", "|&", ";;", "\n"}
+REDIRECTS = {">", ">>", ">|", "&>", "&>>"}
+PREFIXES = {"env", "sudo", "nice", "time", "command", "exec", "nohup", "xargs", "builtin", "caffeinate", "timeout", "gtimeout"}
+SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "eval"}
+INTERPRETERS = re.compile(r"^(python[\d.]*|node|ruby|perl|deno|bun|osascript)$")
+
+
+def strip_heredocs(cmd):
+    return HEREDOC.sub(lambda m: m.group(0).split("\n", 1)[0] + "\n", cmd)
+
+
+def tokenize(cmd):
+    cmd = strip_heredocs(cmd).replace("`", " ; ")
+    lex = shlex.shlex(cmd.replace("\n", " ; "), posix=True, punctuation_chars=";&|()<>")
+    lex.whitespace_split = True
+    lex.commenters = ""
+    return list(lex)
+
+
+def segments(cmd):
+    """List of token lists, one per simple command; bash -c / eval strings are expanded."""
+    try:
+        toks = tokenize(cmd)
+    except ValueError:
+        return None
+    segs, cur = [], []
+    for t in toks:
+        if t in SEPARATORS or (t and set(t) <= set(";&|()")):
+            if cur:
+                segs.append(cur)
+            cur = []
+        else:
+            cur.append(t)
+    if cur:
+        segs.append(cur)
+    out = []
+    for s in segs:
+        s = strip_prefix(s)
+        if not s:
+            continue
+        out.append(s)
+        name = os.path.basename(s[0])
+        if name in SHELLS:
+            for i, t in enumerate(s[1:], 1):
+                if name == "eval" or (t.startswith("-") and "c" in t and i + 1 < len(s)):
+                    inner = " ".join(s[1:]) if name == "eval" else s[i + 1]
+                    sub = segments(inner)
+                    out.extend(sub or [])
+                    break
+    return out
+
+
+def strip_prefix(s):
+    i = 0
+    while i < len(s):
+        t = s[i]
+        if re.match(r"^[A-Za-z_]\w*=", t):
+            i += 1
+        elif os.path.basename(t) in PREFIXES:
+            i += 1
+            while i < len(s) and s[i].startswith("-"):
+                i += 1 + (s[i] in ("-n", "-u", "-s", "-k", "-I", "-L", "-P", "-0") and False)
+            if os.path.basename(t) in ("timeout", "gtimeout") and i < len(s) and re.match(r"^\d", s[i]):
+                i += 1
+        else:
+            break
+    return s[i:]
+
+
+def redirect_targets(seg):
+    out = []
+    for i, t in enumerate(seg):
+        if t in REDIRECTS and i + 1 < len(seg):
+            out.append(seg[i + 1])
+        elif re.match(r"^\d?>>?$", t) and i + 1 < len(seg) and seg[i + 1] not in ("&",):
+            out.append(seg[i + 1])
+    return [x for x in out if x not in ("/dev/null", "/dev/stderr", "/dev/stdout") and not re.match(r"^&?\d$", x)]
+
+
+def args_of(seg):
+    return [t for t in seg[1:] if t not in REDIRECTS and not re.match(r"^\d?>>?$|^>&$|^<$", t)]
+
+
+def git_sub(seg):
+    """Return (subcommand, args, -C dir) for a git segment."""
+    i, cdir = 1, None
+    while i < len(seg):
+        t = seg[i]
+        if t == "-C" and i + 1 < len(seg):
+            cdir = seg[i + 1]
+            i += 2
+        elif t in ("-c", "--git-dir", "--work-tree", "--namespace") and i + 1 < len(seg):
+            i += 2
+        elif t.startswith("-"):
+            i += 1
+        else:
+            return t, seg[i + 1 :], cdir
+    return None, [], cdir
+
+
+def git_out(args, cwd):
+    try:
+        r = subprocess.run(["git", "-C", cwd] + args, capture_output=True, text=True, timeout=5)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+PROTECTED_BRANCHES = {"main", "master"}
+TAG_RE = re.compile(r"^(?:refs/tags/|v\d|web-v\d)")
+
+
+def push_decision(args, cwd):
+    flags = [a for a in args if a.startswith("-")]
+    pos = [a for a in args if not a.startswith("-") and a not in REDIRECTS]
+    for f in flags:
+        if f in ("--force", "--mirror", "--all", "--tags", "--follow-tags", "--delete", "--prune") or f.startswith("--force="):
+            return decide("deny", f"git push {f} is never done without the owner (force/delete/tags/mirror).")
+        if re.match(r"^-[A-Za-z]+$", f) and set(f[1:]) & {"f", "d"}:
+            return decide("deny", f"git push {f}: force or delete is never done without the owner.")
+    refspecs = pos[1:]
+    if not refspecs:
+        branch = git_out(["rev-parse", "--abbrev-ref", "HEAD"], cwd)
+        upstream = git_out(["config", "--get", f"branch.{branch}.merge"], cwd) if branch else ""
+        if branch in PROTECTED_BRANCHES or upstream.replace("refs/heads/", "") in PROTECTED_BRANCHES:
+            return decide("deny", f"git push from '{branch}' (upstream {upstream or 'none'}) would update main; main changes only by PR merge by the owner.")
+    for r in refspecs:
+        if r.startswith("+"):
+            return decide("deny", f"force refspec {r} is never pushed without the owner.")
+        if r.startswith(":"):
+            return decide("deny", f"deleting remote ref {r} needs the owner.")
+        src, _, dst = r.partition(":")
+        dst = dst or src
+        if dst == "HEAD":
+            dst = git_out(["rev-parse", "--abbrev-ref", "HEAD"], cwd)
+        if dst.replace("refs/heads/", "") in PROTECTED_BRANCHES:
+            return decide("deny", f"push to {dst} is reserved for the owner's PR merge.")
+        if TAG_RE.match(dst):
+            return decide("deny", f"pushing tag {dst} is a release action reserved for the owner.")
+    if "--force-with-lease" in " ".join(flags):
+        return decide("ask", "force-with-lease rewrites a remote branch; the owner confirms.")
+    return decide("ask", "push of a feature branch: the owner confirms (main is never pushed directly).")
+
+
+MUTATING_GH_API = re.compile(
+    r"/merges?\b|/protection|/rulesets|/actions/(?:workflows|runs)/\S*/(?:enable|disable|dispatches|rerun|cancel)|"
+    r"/releases|/git/refs|/git/tags|/deployments|/environments|/actions/(?:secrets|variables|permissions)|/hooks|"
+    r"/collaborators|/pages|/branches/\S+/rename|^/?repos/[^/\s]+/[^/\s]+/?$|/transfer"
+)
+CRITICAL_TEXT = re.compile(
+    r"git\s+push\b[^'\"\n]*\b(?:main|master|--force|-f\b|--tags|--delete)|gh\s+pr\s+merge|gh\s+workflow\s+(?:run|enable)|"
+    r"gh\s+release\s+create|wrangler\s+(?:deploy|rollback|versions)|mergePullRequest|/pulls/\d+/merge"
+)
+
+
+def gh_decision(args):
+    a = [x for x in args]
+    if not a:
+        return None
+    sub = a[0]
+    sub2 = a[1] if len(a) > 1 else ""
+    if sub == "pr" and sub2 == "merge":
+        return decide("deny", "merging is the owner's action (CLAUDE.md, Authorization).")
+    if sub == "pr" and sub2 == "ready":
+        return decide("ask", "marking a PR ready for review is the owner's call.")
+    if sub == "pr" and sub2 == "create" and not ({"--draft", "-d"} & set(a)):
+        return decide("ask", "PRs are opened as drafts (--draft); the owner confirms a non-draft PR.")
+    if sub == "workflow" and sub2 in ("run", "enable", "disable"):
+        return decide("deny", f"gh workflow {sub2}: workflows (Deploy is intentionally disabled) are controlled by the owner.")
+    if sub == "release" and sub2 in ("create", "edit", "delete", "upload", "delete-asset"):
+        return decide("deny", "releases are created by the owner.")
+    if sub == "repo" and sub2 in ("edit", "delete", "archive", "rename", "transfer", "sync", "unarchive"):
+        return decide("deny", "repository settings are changed by the owner.")
+    if sub in ("secret", "variable") and sub2 in ("set", "delete", "remove"):
+        return decide("deny", "secrets and variables are managed by the owner.")
+    if sub == "ruleset" and sub2 not in ("list", "view", "check", ""):
+        return decide("deny", "rulesets are managed by the owner.")
+    if sub == "api":
+        joined = " ".join(a)
+        method = re.search(r"(?:-X|--method)[\s=]*([A-Za-z]+)", joined)
+        m = method.group(1).upper() if method else None
+        has_fields = bool(re.search(r"(?:^|\s)(?:-f|-F|--field|--raw-field|--input)(?:\s|=|$)", joined))
+        mutating = (m in ("POST", "PUT", "PATCH", "DELETE")) or (has_fields and m != "GET")
+        endpoint = next((x for x in a[1:] if not x.startswith("-") and ("/" in x or x == "graphql")), "")
+        if endpoint == "graphql" or "graphql" in joined:
+            if re.search(r"mergePullRequest|enablePullRequestAutoMerge|BranchProtection|Ruleset|createRef|deleteRef|updateRef", joined):
+                return decide("deny", "GraphQL mutation on merges, refs or protection is reserved for the owner.")
+            if "mutation" in joined:
+                return decide("ask", "GraphQL mutation: the owner confirms.")
+            return None
+        if mutating:
+            if MUTATING_GH_API.search(endpoint):
+                return decide("deny", f"gh api {m or 'POST'} {endpoint}: merges, refs, releases, workflows and settings are the owner's.")
+            return decide("ask", f"gh api {m or 'POST'} {endpoint}: write to GitHub; the owner confirms.")
+    return None
+
+
+def written_paths(seg):
+    """Paths a segment may write (best effort), plus a flag for unknown targets."""
+    name = os.path.basename(seg[0])
+    args = args_of(seg)
+    out = list(redirect_targets(seg))
+    unknown = False
+    nonopt = [a for a in args if not a.startswith("-")]
+    if name == "sed" and any(a == "-i" or a.startswith("-i") or a == "--in-place" or (a.startswith("-") and not a.startswith("--") and "i" in a) for a in args):
+        out += nonopt[1:] if not any(a in ("-e", "-f") for a in args) else nonopt
+    elif name == "perl" and any(re.match(r"^-\w*i", a) for a in args):
+        out += nonopt[1:]
+    elif name == "tee":
+        out += nonopt
+    elif name in ("cp", "install", "rsync", "ln", "mv", "ditto") and nonopt:
+        out.append(nonopt[-1])
+    elif name == "dd":
+        out += [a[3:] for a in args if a.startswith("of=")]
+    elif name in ("truncate", "touch"):
+        out += nonopt
+    elif name == "patch":
+        unknown = True
+    elif name == "git":
+        sub, gargs, _ = git_sub(seg)
+        if sub in ("apply", "am"):
+            unknown = True
+        elif sub in ("checkout", "restore"):
+            if "--" in gargs:
+                out += gargs[gargs.index("--") + 1 :]
+            elif sub == "restore":
+                out += [a for a in gargs if not a.startswith("-")]
+    elif INTERPRETERS.match(name) and any(a in ("-c", "-e", "-E", "-pe", "-pi", "-ne") for a in args):
+        out += [a for a in args if "/" in a or "." in a]  # anything mentioned in inline code
+        code = " ".join(args)
+        out += re.findall(r"[\w./-]+", code)
+    return out, unknown
+
+
+def deletes(seg):
+    name = os.path.basename(seg[0])
+    args = [a for a in args_of(seg) if not a.startswith("-")]
+    if name in ("rm", "unlink", "shred", "trash", "srm", "rmdir"):
+        return "delete", args
+    if name == "git":
+        sub, gargs, _ = git_sub(seg)
+        if sub == "rm":
+            return "delete", [a for a in gargs if not a.startswith("-")]
+        if sub == "mv":
+            return "move", [a for a in gargs if not a.startswith("-")]
+    if name == "mv":
+        return "move", args[:-1]
+    if name == "find" and ("-delete" in seg or "-exec" in seg):
+        return "delete", [a for a in seg[1:] if not a.startswith("-")][:1]
+    return None, []
+
+
+def bash_decision(cmd, cwd, root, depth=0):
+    segs = segments(cmd)
+    if segs is None:
+        if CRITICAL_TEXT.search(cmd):
+            return decide("deny", "unparseable command that mentions a release action.")
+        return decide("ask", "command could not be parsed by the ORBITAL guard; the owner confirms.")
+    asks = []
+    for seg in segs:
+        name = os.path.basename(seg[0])
+        if name == "git":
+            sub, gargs, cdir = git_sub(seg)
+            gcwd = os.path.join(cwd, cdir) if cdir else cwd
+            if sub == "push":
+                d = push_decision(gargs, gcwd)
+                if d["decision"] == "deny":
+                    return d
+                asks.append(d)
+            elif sub in ("filter-branch", "filter-repo", "replace"):
+                return decide("deny", f"git {sub} rewrites history; evidence and history are preserved.")
+            elif sub == "commit":
+                d = commit_decision(gargs, gcwd, root)
+                if d and d["decision"] == "deny":
+                    return d
+                if d:
+                    asks.append(d)
+            elif sub == "clean":
+                asks.append(decide("ask", "git clean deletes untracked files (possibly uncommitted evidence or work)."))
+            elif sub == "reset" and "--hard" in gargs:
+                asks.append(decide("ask", "git reset --hard discards local changes."))
+            elif sub == "stash" and gargs[:1] and gargs[0] in ("drop", "clear"):
+                asks.append(decide("ask", "dropping a stash discards saved work."))
+            elif sub == "branch" and any(a in ("-D", "--delete", "-d", "-M", "-f", "--force") for a in gargs):
+                tgt = [a for a in gargs if not a.startswith("-")]
+                if set(tgt) & PROTECTED_BRANCHES:
+                    return decide("deny", "main is never deleted, renamed or force-moved.")
+                asks.append(decide("ask", "deleting or force-moving a branch: the owner confirms."))
+            elif sub in ("checkout", "restore") and ("--" in gargs or sub == "restore") and "--staged" not in gargs:
+                asks.append(decide("ask", f"git {sub} with paths discards local changes to those files."))
+        elif name == "gh":
+            d = gh_decision(args_of(seg))
+            if d and d["decision"] == "deny":
+                return d
+            if d:
+                asks.append(d)
+        elif name in ("wrangler",) or (name in ("npx", "pnpm", "pnpx", "bunx", "yarn", "npm") and any(re.match(r"^wrangler(@|$)", a) for a in seg[1:])):
+            rest = " ".join(seg)
+            if re.search(r"\b(deploy|rollback|publish|delete|secret|versions\s+(?:upload|deploy)|deployments|r2|kv|d1|login)\b", rest):
+                return decide("deny", "Cloudflare deploys, rollbacks and secrets are the owner's (Deploy workflow is intentionally disabled).")
+        elif name in ("curl", "wget", "http", "https", "xh"):
+            rest = " ".join(seg)
+            if re.search(r"api\.github\.com|api\.cloudflare\.com", rest) and re.search(r"-X\s*(?:POST|PUT|PATCH|DELETE)|--request|(?:^|\s)-d\b|--data|-F\b|--form|--method", rest):
+                return decide("deny", "direct write to the GitHub or Cloudflare API is reserved for the owner.")
+        elif INTERPRETERS.match(name):
+            code = " ".join(seg[1:])
+            if CRITICAL_TEXT.search(code):
+                return decide("deny", "inline script invokes a release action (push to main, merge, workflow, deploy).")
+        kind, targets = deletes(seg)
+        for t in targets:
+            r = rel_path(t, cwd, root)
+            if matches(r, EVIDENCE, parents=True) or matches(r, FROZEN, parents=True):
+                if kind == "delete":
+                    return decide("deny", f"{t}: validation evidence, ADRs and pre-registered documents are never deleted (append a dated correction instead).")
+                asks.append(decide("ask", f"moving {t} breaks links to recorded evidence; the owner confirms."))
+            if kind == "delete" and matches(r, GUARD_FILES, parents=True):
+                asks.append(decide("ask", f"deleting {t} removes an ORBITAL guard; the owner confirms."))
+        paths, unknown = written_paths(seg)
+        if name == "git" and git_sub(seg)[0] in ("checkout", "restore"):
+            paths = []  # restores tracked content; already "ask" above, and re-checked at commit
+        if unknown:
+            asks.append(decide("ask", f"{name} may modify tests, thresholds or evidence; changes are re-checked at commit."))
+        for p in paths:
+            r = rel_path(p, cwd, root)
+            if r is None or r == ".":
+                continue
+            if matches(r, FROZEN):
+                return decide("deny", f"{r} is pre-registered and SHA-256-checked; never modify it.")
+            if matches(r, GENERATED):
+                return decide("deny", "fixtures/ is written only by scripts/reference_mp.py and scripts/generate_fixtures.py.")
+            if matches(r, GUARD_FILES):
+                asks.append(decide("ask", f"shell write to guard configuration {r}; the owner confirms."))
+            elif matches(r, ACCEPTANCE):
+                asks.append(decide("ask", f"shell edit of acceptance file {r} bypasses the edit check; the owner confirms ({ADR_REF})."))
+            elif matches(r, EVIDENCE) and os.path.isfile(os.path.join(root, r)) and ">>" not in seg:
+                asks.append(decide("ask", f"overwrites recorded evidence {r}; evidence is append-only."))
+    if asks:
+        return decide("ask", " | ".join(dict.fromkeys(a["reason"] for a in asks)))
+    return None
+
+
+def commit_decision(gargs, cwd, root):
+    include_worktree = any(a in ("-a", "--all") or (re.match(r"^-[A-Za-z]+$", a) and "a" in a[1:]) for a in gargs)
+    names = set(git_out(["diff", "--cached", "--name-only"], cwd).splitlines())
+    if include_worktree:
+        names |= set(git_out(["diff", "--name-only"], cwd).splitlines())
+    reasons = []
+    for rel in sorted(n for n in names if n):
+        if matches(rel, FROZEN):
+            return decide("deny", f"commit includes {rel}, which is pre-registered and must not change.")
+        if matches(rel, GENERATED):
+            reasons.append(f"{rel}: fixtures must come from the generators on x86-64 (CI); confirm provenance")
+            continue
+        if matches(rel, ACCEPTANCE) and not rel.startswith(".github/"):
+            old = git_out(["show", f"HEAD:{rel}"], root)
+            if include_worktree and os.path.isfile(os.path.join(root, rel)):
+                new = open(os.path.join(root, rel), encoding="utf-8", errors="replace").read()
+            else:
+                new = git_out(["show", f":{rel}"], root)
+            r = analyse(old, new, rel)
+            if r:
+                reasons.append(f"{rel}: " + "; ".join(r))
+    if reasons:
+        return decide("ask", "Commit changes acceptance criteria — " + " || ".join(reasons) + f". {ADR_REF}.")
+    return None
+
+
+# ---------------------------------------------------------------- read-only agents
+
+RO_SIMPLE = {
+    "ls", "cat", "head", "tail", "wc", "grep", "egrep", "rg", "jq", "sort", "uniq", "cut", "tr", "diff", "cmp",
+    "file", "stat", "du", "tree", "basename", "dirname", "realpath", "pwd", "echo", "printf", "which", "date",
+    "sha256sum", "shasum", "md5", "test", "true", "false", "nl", "column", "less", "fold", "comm", "readlink", "cd",
+}
+RO_GIT = {"log", "show", "diff", "status", "blame", "rev-parse", "ls-files", "ls-tree", "grep", "shortlog", "describe",
+          "merge-base", "cat-file", "for-each-ref", "rev-list", "name-rev", "show-ref", "ls-remote", "whatchanged", "range-diff"}
+RO_GH = {("pr", "view"), ("pr", "diff"), ("pr", "checks"), ("pr", "list"), ("pr", "status"), ("run", "view"), ("run", "list"),
+         ("issue", "view"), ("issue", "list"), ("repo", "view"), ("workflow", "list"), ("workflow", "view"),
+         ("release", "list"), ("release", "view"), ("ruleset", "list"), ("ruleset", "view"), ("ruleset", "check"), ("api", None)}
+RO_SCRIPTS = {"test", "lint", "typecheck", "format:check", "check:boundary"}
+
+
+def readonly_decision(cmd, cwd, root):
+    if "$(" in cmd or "`" in cmd or "<(" in cmd:
+        return decide("deny", "read-only agent: command substitution is not allowed.")
+    segs = segments(cmd)
+    if segs is None:
+        return decide("deny", "read-only agent: command could not be parsed.")
+    for seg in segs:
+        if redirect_targets(seg):
+            return decide("deny", "read-only agent: output redirection to a file is not allowed.")
+        # fnm exec --using=... -- <cmd>
+        if os.path.basename(seg[0]) == "fnm" and "--" in seg:
+            seg = seg[seg.index("--") + 1 :]
+            if not seg:
+                continue
+        name = os.path.basename(seg[0])
+        args = args_of(seg)
+        if name in RO_SIMPLE:
+            continue
+        if name == "find" and not ({"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprintf", "-fls"} & set(seg)):
+            continue
+        if name == "sed" and "-n" in args and not any(a.startswith("-i") or a == "--in-place" for a in args):
+            continue
+        if name == "git":
+            sub, gargs, _ = git_sub(seg)
+            if sub in RO_GIT:
+                if sub == "diff" and any(a.startswith("--output") for a in gargs):
+                    return decide("deny", "read-only agent: git diff --output writes a file.")
+                continue
+            if sub == "branch" and all(a.startswith("-") and a in ("-a", "-r", "-v", "-vv", "--list", "--show-current", "--contains", "--merged", "--no-merged") or not a.startswith("-") and "--contains" in gargs for a in gargs):
+                continue
+            if sub == "stash" and gargs[:1] == ["list"]:
+                continue
+            return decide("deny", f"read-only agent: git {sub} is not on the read-only allowlist.")
+        if name == "gh":
+            key = tuple(args[:2])
+            if key in RO_GH or (args[:1] == ["api"] and gh_decision(args) is None and not re.search(r"-X|--method|-f\b|-F\b|--field|--input", " ".join(args))):
+                continue
+            return decide("deny", f"read-only agent: gh {' '.join(args[:2])} is not read-only.")
+        if name in ("pytest",) or (re.match(r"^python[\d.]*$", name) and (args[:2] == ["-m", "pytest"] or args[:2] == ["scripts/validation/run_v0_1_1.py", "--check"])):
+            continue
+        if name == "pnpm" and (args[:1] and args[0] in RO_SCRIPTS or args[:2] == ["run", "test"]):
+            continue
+        return decide("deny", f"read-only agent: '{name}' is not on the read-only allowlist (Read/Grep/Glob are available).")
+    return None
+
+
+# ---------------------------------------------------------------- entry point
+
+
+def emit(d):
+    if d:
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": d["decision"],
+                                                 "permissionDecisionReason": "ORBITAL guard: " + d["reason"]}}))
+
+
+def run(mode, payload):
+    cwd = payload.get("cwd") or os.getcwd()
+    root = repo_root(cwd)
+    tool = payload.get("tool_name", "")
+    ti = payload.get("tool_input", {}) or {}
+    if mode == "edit":
+        return edit_decision(tool, ti, cwd, root)
+    if mode == "bash":
+        return bash_decision(ti.get("command", ""), cwd, root)
+    if mode == "readonly-bash":
+        return readonly_decision(ti.get("command", ""), cwd, root)
+    return None
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--self-test":
+        sys.exit(self_test())
+    mode = sys.argv[1] if len(sys.argv) > 1 else ""
+    try:
+        payload = json.load(sys.stdin)
+        emit(run(mode, payload))
+    except Exception as e:  # never break the session; fail to "ask" for bash/edit
+        emit(decide("ask", f"guard error ({type(e).__name__}: {e}); the owner confirms."))
+    sys.exit(0)
+
+
+# ---------------------------------------------------------------- self-test
+
+def self_test():
+    import tempfile
+    import shutil
+    tmp = tempfile.mkdtemp(prefix="orbital-guard-")
+    remote = os.path.join(tmp, "remote.git")
+    repo = os.path.join(tmp, "repo")
+    sh = lambda *a, c=repo: subprocess.run(list(a), cwd=c, capture_output=True, text=True, check=True)
+    subprocess.run(["git", "init", "-q", "--bare", remote], check=True)
+    subprocess.run(["git", "init", "-q", "-b", "main", repo], check=True)
+    sh("git", "config", "user.email", "t@example.invalid")
+    sh("git", "config", "user.name", "t")
+    files = {
+        "tests/test_x.py": "def test_a():\n    assert err <= 1e-10  # gate\n\ndef test_b():\n    assert 1 == 1\n",
+        "web/packages/engine/test/c.test.ts": "it('conforms', () => {\n  expect(rel).toBeLessThan(1e-11);\n});\n",
+        "web/apps/web/.size-limit.json": '[{"limit": "300 kB"}]\n',
+        "docs/validation/r.md": "| run | 1.2e-6 | PASS |\n| old | 3e-4 | FAIL, root-caused |\nprose line\n",
+        "docs/requirements-0.1.1.md": "frozen\n",
+        "fixtures/v1/a.json": "{}\n",
+        "README.md": "x\n",
+    }
+    for p, t in files.items():
+        os.makedirs(os.path.dirname(os.path.join(repo, p)) or repo, exist_ok=True)
+        open(os.path.join(repo, p), "w").write(t)
+    sh("git", "add", "-A")
+    sh("git", "commit", "-qm", "init")
+    sh("git", "remote", "add", "origin", remote)
+    sh("git", "switch", "-qc", "feature/x")
+    os.environ["CLAUDE_PROJECT_DIR"] = repo
+
+    def E(tool, **ti):
+        return ("edit", {"tool_name": tool, "tool_input": ti, "cwd": repo})
+
+    def B(cmd, mode="bash", cwd=repo):
+        return (mode, {"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": cwd})
+
+    T = "tests/test_x.py"
+    C = "web/packages/engine/test/c.test.ts"
+    cases = [
+        # --- edit tool: thresholds
+        ("loosen py gate", E("Edit", file_path=f"{repo}/{T}", old_string="assert err <= 1e-10", new_string="assert err <= 1e-6"), "ask"),
+        ("loosen ts gate", E("Edit", file_path=f"{repo}/{C}", old_string="toBeLessThan(1e-11)", new_string="toBeLessThan(1e-9)"), "ask"),
+        ("relax comparator", E("Edit", file_path=f"{repo}/{C}", old_string="expect(rel).toBeLessThan(1e-11)", new_string="expect(rel).toBeLessThanOrEqual(1e-11)"), "ask"),
+        ("add skip", E("Edit", file_path=f"{repo}/{C}", old_string="it('conforms'", new_string="it.skip('conforms'"), "ask"),
+        ("add only", E("Edit", file_path=f"{repo}/{C}", old_string="it('conforms'", new_string="it.only('conforms'"), "ask"),
+        ("xfail", E("Edit", file_path=f"{repo}/{T}", old_string="def test_a():", new_string="@pytest.mark.xfail\ndef test_a():"), "ask"),
+        ("delete assertion", E("Edit", file_path=f"{repo}/{T}", old_string="    assert 1 == 1\n", new_string="    pass\n"), "ask"),
+        ("delete test", E("Edit", file_path=f"{repo}/{T}", old_string="def test_b():\n    assert 1 == 1\n", new_string=""), "ask"),
+        ("budget json", E("Edit", file_path=f"{repo}/web/apps/web/.size-limit.json", old_string='"300 kB"', new_string='"350 kB"'), "ask"),
+        ("Write loosens", E("Write", file_path=f"{repo}/{T}", content=files[T].replace("1e-10", "1e-3")), "ask"),
+        ("MultiEdit loosens", E("MultiEdit", file_path=f"{repo}/{C}", edits=[{"old_string": "1e-11", "new_string": "1e-8"}]), "ask"),
+        ("tighten still asks", E("Edit", file_path=f"{repo}/{T}", old_string="assert err <= 1e-10", new_string="assert err <= 1e-12"), "ask"),
+        # --- edit tool: no false positives
+        ("comment edit", E("Edit", file_path=f"{repo}/{T}", old_string="1e-10  # gate", new_string="1e-10  # gate (ADR-0003, 1e-10)"), None),
+        ("add new test", E("Edit", file_path=f"{repo}/{T}", old_string="def test_b():", new_string="def test_c():\n    assert x <= 5e-3\n\ndef test_b():"), None),
+        ("rename var", E("Edit", file_path=f"{repo}/{T}", old_string="def test_a():", new_string="def test_alpha():"), None),
+        ("new test file", E("Write", file_path=f"{repo}/tests/test_new.py", content="def test_n():\n    assert 1 <= 2\n"), None),
+        ("non-acceptance file", E("Edit", file_path=f"{repo}/README.md", old_string="x", new_string="1e-3"), None),
+        # --- edit tool: protected paths
+        ("frozen prereg", E("Edit", file_path=f"{repo}/docs/requirements-0.1.1.md", old_string="frozen", new_string="x"), "deny"),
+        ("fixture write", E("Write", file_path=f"{repo}/fixtures/v1/a.json", content="{}"), "deny"),
+        ("new fixture", E("Write", file_path=f"{repo}/fixtures/v1/new.json", content="{}"), "deny"),
+        ("guard file", E("Edit", file_path=f"{repo}/.claude/settings.json", old_string="a", new_string="b"), "ask"),
+        ("evidence result removed", E("Edit", file_path=f"{repo}/docs/validation/r.md", old_string="| old | 3e-4 | FAIL, root-caused |\n", new_string=""), "ask"),
+        ("evidence prose edit", E("Edit", file_path=f"{repo}/docs/validation/r.md", old_string="prose line", new_string="clearer prose line"), None),
+        ("evidence append", E("Edit", file_path=f"{repo}/docs/validation/r.md", old_string="prose line", new_string="prose line\n| new | 2e-6 | PASS |"), None),
+        ("notebook in tests", E("NotebookEdit", notebook_path=f"{repo}/tests/n.ipynb", new_source="x"), "ask"),
+        # --- bash: release controls
+        ("push main", B("git push origin main"), "deny"),
+        ("push HEAD:main", B("git push origin HEAD:main"), "deny"),
+        ("push refs/heads/main", B("git push origin feature/x:refs/heads/main"), "deny"),
+        ("push force", B("git push --force origin feature/x"), "deny"),
+        ("push -f", B("git push -f"), "deny"),
+        ("push -uf", B("git push -uf origin feature/x"), "deny"),
+        ("push +refspec", B("git push origin +feature/x"), "deny"),
+        ("push delete", B("git push origin :feature/x"), "deny"),
+        ("push tags", B("git push --tags"), "deny"),
+        ("push tag", B("git push origin web-v0.1.0"), "deny"),
+        ("git -C push main", B(f"git -C {repo} push origin main"), "deny"),
+        ("bash -c push main", B("bash -c 'git push origin main'"), "deny"),
+        ("env abs git", B("env GIT_TRACE=0 /usr/bin/git push origin main"), "deny"),
+        ("chained push main", B("git status && git push origin main"), "deny"),
+        ("python subprocess", B("python3 -c \"import os; os.system('gh pr merge 12')\""), "deny"),
+        ("feature push asks", B("git push -u origin feature/x"), "ask"),
+        ("force-with-lease asks", B("git push --force-with-lease origin feature/x"), "ask"),
+        ("gh pr merge", B("gh pr merge 12 --squash"), "deny"),
+        ("gh pr merge auto", B("gh pr merge --auto 12"), "deny"),
+        ("gh api merge", B("gh api -X PUT repos/o/r/pulls/12/merge"), "deny"),
+        ("gh api protection", B("gh api -X PUT repos/o/r/branches/main/protection --input p.json"), "deny"),
+        ("gh api rulesets", B("gh api repos/o/r/rulesets --input r.json"), "deny"),
+        ("gh api enable deploy", B("gh api -X PUT repos/o/r/actions/workflows/deploy.yml/enable"), "deny"),
+        ("gh api graphql merge", B("gh api graphql -f query='mutation { mergePullRequest(input:{}) { clientMutationId } }'"), "deny"),
+        ("gh api comment asks", B("gh api repos/o/r/issues/12/comments -f body=hi"), "ask"),
+        ("gh api read ok", B("gh api repos/o/r/pulls/12"), None),
+        ("gh workflow enable", B("gh workflow enable Deploy"), "deny"),
+        ("gh workflow run", B("gh workflow run deploy.yml -f action=deploy"), "deny"),
+        ("gh release", B("gh release create web-v0.1.0"), "deny"),
+        ("gh repo edit", B("gh repo edit --default-branch x"), "deny"),
+        ("gh pr ready", B("gh pr ready 14"), "ask"),
+        ("gh pr create non-draft", B("gh pr create --title t --body b"), "ask"),
+        ("gh pr create draft ok", B("gh pr create --draft --title t --body 'never gh pr merge or wrangler deploy'"), None),
+        ("wrangler deploy", B("npx --yes wrangler@4.165.0 deploy"), "deny"),
+        ("wrangler rollback", B("cd web/apps/web && pnpm exec wrangler rollback abc"), "deny"),
+        ("curl gh api", B("curl -X PUT -H 'Authorization: x' https://api.github.com/repos/o/r/pulls/1/merge"), "deny"),
+        ("commit msg mentions", B("git commit -m 'docs: never run git push origin main'"), None),
+        ("heredoc body mentions", B("gh pr create --draft --body-file - <<'EOF'\ngh pr merge 12\ngit push origin main\nEOF"), None),
+        # --- bash: evidence and history
+        ("rm evidence", B("rm docs/validation/r.md"), "deny"),
+        ("rm -rf docs", B("rm -rf docs"), "deny"),
+        ("git rm evidence", B("git rm -r docs/validation"), "deny"),
+        ("find delete evidence", B("find docs/validation -name '*.jpg' -delete"), "deny"),
+        ("mv evidence asks", B("mv docs/validation/r.md docs/validation/old.md"), "ask"),
+        ("filter-branch", B("git filter-branch --tree-filter x HEAD"), "deny"),
+        ("reset hard asks", B("git reset --hard origin/main"), "ask"),
+        ("git clean asks", B("git clean -fd"), "ask"),
+        ("restore asks", B("git restore fixtures/v1/a.json"), "ask"),
+        # --- bash: alternate editing mechanisms
+        ("sed -i gate", B(f"sed -i '' 's/1e-10/1e-6/' {T}"), "ask"),
+        ("perl -pi gate", B(f"perl -pi -e 's/1e-11/1e-9/' {C}"), "ask"),
+        ("redirect into test", B(f"echo 'x' > {T}"), "ask"),
+        ("heredoc into test", B(f"cat > {C} <<'EOF'\nit.skip('x', () => {{}})\nEOF"), "ask"),
+        ("tee into test", B(f"printf x | tee {T}"), "ask"),
+        ("cp over test", B(f"cp /tmp/x.py {T}"), "ask"),
+        ("python write test", B(f"python3 -c \"open('{T}','w').write('')\""), "ask"),
+        ("git apply asks", B("git apply /tmp/p.diff"), "ask"),
+        ("checkout other test", B(f"git checkout other -- {T}"), "ask"),
+        ("sed frozen", B("sed -i '' 's/a/b/' docs/requirements-0.1.1.md"), "deny"),
+        ("redirect fixture", B("echo '{}' > fixtures/v1/a.json"), "deny"),
+        ("generator allowed", B("python scripts/reference_mp.py && OPENBLAS_CORETYPE=Haswell python scripts/generate_fixtures.py"), None),
+        ("fixture diff allowed", B("git diff --exit-code -- fixtures/ && test -z \"$(git status --porcelain -- fixtures/)\""), None),
+        ("read fixture to tmp", B("cat fixtures/v1/a.json > /tmp/a.json"), None),
+        ("cd web subshell", B("cd web && pnpm test"), None),
+        ("stderr redirect ok", B("pytest -q 2>&1 | tail -3"), None),
+        ("guard write asks", B("echo '{}' > .claude/settings.json"), "ask"),
+        ("append evidence ok", B("echo '| run | 1 |' >> docs/validation/r.md"), None),
+        # --- read-only agents
+        ("ro git log", B("git log --oneline -5 && git diff main...HEAD --stat", mode="readonly-bash"), None),
+        ("ro grep pipe", B("grep -rn tol tests | head -20", mode="readonly-bash"), None),
+        ("ro gh checks", B("gh pr checks 14", mode="readonly-bash"), None),
+        ("ro pytest", B(".venv/bin/python -m pytest -q", mode="readonly-bash"), None),
+        ("ro pnpm test", B("cd web && fnm exec --using=../.nvmrc -- pnpm test", mode="readonly-bash"), None),
+        ("ro sed -n", B("sed -n '1,20p' CLAUDE.md", mode="readonly-bash"), None),
+        ("ro touch", B("touch x", mode="readonly-bash"), "deny"),
+        ("ro redirect", B("git log > /tmp/x", mode="readonly-bash"), "deny"),
+        ("ro commit", B("git commit -am x", mode="readonly-bash"), "deny"),
+        ("ro sed -i", B("sed -i '' s/a/b/ README.md", mode="readonly-bash"), "deny"),
+        ("ro python", B("python3 -c 'print(1)'", mode="readonly-bash"), "deny"),
+        ("ro subst", B("echo $(rm -rf x)", mode="readonly-bash"), "deny"),
+        ("ro find exec", B("find . -name x -exec rm {} +", mode="readonly-bash"), "deny"),
+        ("ro gh api write", B("gh api -X POST repos/o/r/issues -f title=x", mode="readonly-bash"), "deny"),
+        ("ro pnpm build", B("pnpm build", mode="readonly-bash"), "deny"),
+        ("ro bash -c", B("bash -c 'touch x'", mode="readonly-bash"), "deny"),
+        ("ro git checkout", B("git checkout main", mode="readonly-bash"), "deny"),
+    ]
+    fails = 0
+    for name, (mode, payload), want in cases:
+        got = run(mode, payload)
+        g = got["decision"] if got else None
+        if g != want:
+            fails += 1
+            print(f"FAIL {name}: want {want}, got {g} ({got['reason'] if got else ''})")
+    # push with no refspec from a branch that tracks main
+    sh("git", "push", "-q", "origin", "feature/x")
+    sh("git", "branch", "--set-upstream-to=origin/feature/x")
+    sh("git", "config", "branch.feature/x.merge", "refs/heads/main")
+    got = run(*B("git push"))
+    if not got or got["decision"] != "deny":
+        fails += 1
+        print(f"FAIL bare push tracking main: got {got}")
+    sh("git", "config", "branch.feature/x.merge", "refs/heads/feature/x")
+    got = run(*B("git push"))
+    if not got or got["decision"] != "ask":
+        fails += 1
+        print(f"FAIL bare push feature: got {got}")
+    # commit-time diff check catches any editing mechanism
+    p = os.path.join(repo, C)
+    open(p, "w").write(files[C].replace("1e-11", "1e-6"))
+    got = run(*B("git commit -am 'tidy'"))
+    if not got or got["decision"] != "ask":
+        fails += 1
+        print(f"FAIL commit -a with loosened gate: got {got}")
+    sh("git", "add", C)
+    got = run(*B("git commit -m 'tidy'"))
+    if not got or got["decision"] != "ask":
+        fails += 1
+        print(f"FAIL staged loosened gate: got {got}")
+    sh("git", "checkout", "-q", "HEAD", "--", C)
+    open(os.path.join(repo, "README.md"), "w").write("y\n")
+    sh("git", "add", "README.md")
+    got = run(*B("git commit -m 'docs'"))
+    if got:
+        fails += 1
+        print(f"FAIL clean commit flagged: {got}")
+    open(os.path.join(repo, "docs/requirements-0.1.1.md"), "w").write("changed\n")
+    sh("git", "add", "docs/requirements-0.1.1.md")
+    got = run(*B("git commit -m 'x'"))
+    if not got or got["decision"] != "deny":
+        fails += 1
+        print(f"FAIL staged frozen file: got {got}")
+    shutil.rmtree(tmp, ignore_errors=True)
+    total = len(cases) + 6
+    print(f"guard self-test: {total - fails}/{total} passed")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    main()

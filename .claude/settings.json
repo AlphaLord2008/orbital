@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(git status)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr diff *)",
+      "Bash(gh run view *)",
+      "Bash(gh run list *)",
+      "Bash(.venv/bin/python -m pytest *)",
+      "Bash(.venv/bin/python scripts/validation/run_v0_1_1.py --check)",
+      "Bash(python3 .claude/hooks/guard.py --self-test)"
+    ],
+    "ask": [
+      "Edit(**/.github/workflows/**)"
+    ],
+    "deny": [
+      "Edit(**/docs/requirements-0.1.1.md)",
+      "Edit(**/fixtures/v1/**)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git push origin main)",
+      "Bash(git push origin main *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh workflow run *)",
+      "Bash(gh workflow enable *)",
+      "Bash(gh release create *)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/.dev.vars)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\" bash",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\" edit",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "enabledPlugins": {
+    "ecc@ecc": false,
+    "superpowers@anthropic-plugin-directory": false,
+    "superpowers@synced": false,
+    "frontend-design@synced": false,
+    "figma@synced": false,
+    "vibe-wise@vibe-wise": false,
+    "taste-skill@taste-skill": false,
+    "frontend-design@claude-plugins-official": false,
+    "figma@claude-plugins-official": false,
+    "reverse-engineering@anthropic-plugin-directory": false,
+    "claude-code-setup@anthropic-plugin-directory": false,
+    "github@claude-plugins-official": false,
+    "productivity@synced": false,
+    "unotes@synced": false,
+    "learning-tutor@synced": false
+  }
+}
