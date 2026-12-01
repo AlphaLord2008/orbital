@@ -71,9 +71,21 @@ async function canvasChange(page: Page, ms: number): Promise<number> {
 /** Liveness thresholds: renderer-independent, far below any performance budget. */
 const LIVE = { changedPixels: 50, windowMs: 2000, maxFrameGapMs: 1000 } as const;
 
+/** One Event Timing entry, kept with its phases so a slow interaction can be attributed. */
+interface PerfEvent {
+  name: string;
+  duration: number;
+  start: number;
+  /** Input delay, handler time and time to the next paint [ms]. */
+  delay: number;
+  processing: number;
+  presentation: number;
+  target: string;
+}
+
 declare global {
   interface Window {
-    __perf: { frames: number[]; long: number[]; events: { name: string; duration: number }[] };
+    __perf: { frames: number[]; long: number[]; events: PerfEvent[] };
   }
 }
 
@@ -88,7 +100,7 @@ test('playback: frame rate, pacing, long tasks and input latency', async ({ page
     const perf = {
       frames: [] as number[],
       long: [] as number[],
-      events: [] as { name: string; duration: number }[],
+      events: [] as PerfEvent[],
     };
     window.__perf = perf;
     new PerformanceObserver((l) => {
@@ -96,7 +108,17 @@ test('playback: frame rate, pacing, long tasks and input latency', async ({ page
     }).observe({ type: 'longtask', buffered: true });
     new PerformanceObserver((l) => {
       for (const e of l.getEntries() as PerformanceEventTiming[]) {
-        if (e.interactionId) perf.events.push({ name: e.name, duration: e.duration });
+        if (!e.interactionId) continue;
+        const el = e.target as HTMLElement | null;
+        perf.events.push({
+          name: e.name,
+          duration: e.duration,
+          start: e.startTime,
+          delay: e.processingStart - e.startTime,
+          processing: e.processingEnd - e.processingStart,
+          presentation: e.startTime + e.duration - e.processingEnd,
+          target: el ? (el.getAttribute('aria-label') ?? el.textContent).slice(0, 40) : '',
+        });
       }
     }).observe({ type: 'event', durationThreshold: 16, buffered: true } as PerformanceObserverInit);
   });
@@ -126,6 +148,10 @@ test('playback: frame rate, pacing, long tasks and input latency', async ({ page
   }));
 
   // Interactions during playback: pause/play, scrub by keyboard, change rate, change preset.
+  const t0 = await page.evaluate(() => performance.now());
+  const textureBefore = await page
+    .locator('[data-earth-texture]')
+    .getAttribute('data-earth-texture');
   await page.getByRole('button', { name: 'Pause' }).click();
   await page.getByRole('button', { name: 'Play' }).click();
   const track = page.getByRole('slider', { name: 'Playback time' });
@@ -137,6 +163,22 @@ test('playback: frame rate, pacing, long tasks and input latency', async ({ page
   });
   await page.waitForTimeout(500);
   const events = await page.evaluate(() => window.__perf.events);
+  // Diagnostics for a slow interaction (recorded, never gated): which one, its phases, and
+  // whether an Earth texture was downloaded or swapped around the interactions.
+  const worstEvent = [...events].sort((a, b) => b.duration - a.duration)[0];
+  const textures = await page.evaluate(
+    (t) =>
+      performance
+        .getEntriesByType('resource')
+        .map((e) => e as PerformanceResourceTiming)
+        .filter((e) => /earth-\dk/.test(e.name))
+        .map((e) => ({
+          file: /earth-\dk/.exec(e.name)?.[0] ?? '',
+          startMs: Math.round(e.startTime - t),
+          endMs: Math.round(e.responseEnd - t),
+        })),
+    t0,
+  );
 
   const q = (a: number[], p: number) => {
     const s = [...a].sort((x, y) => x - y);
@@ -166,6 +208,22 @@ test('playback: frame rate, pacing, long tasks and input latency', async ({ page
     inputLatencyMs: {
       worst: Math.max(0, ...events.map((e) => e.duration)),
       interactions: events.length,
+      worstInteraction: worstEvent
+        ? {
+            event: worstEvent.name,
+            target: worstEvent.target,
+            atMs: Math.round(worstEvent.start - t0),
+            inputDelay: Math.round(worstEvent.delay),
+            processing: Math.round(worstEvent.processing),
+            presentation: Math.round(worstEvent.presentation),
+          }
+        : null,
+    },
+    // Times relative to the first interaction; negative = before it.
+    earthTexture: {
+      beforeInteractions: textureBefore,
+      after: await page.locator('[data-earth-texture]').getAttribute('data-earth-texture'),
+      downloads: textures,
     },
   };
   const text = JSON.stringify(report);

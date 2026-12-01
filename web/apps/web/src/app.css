@@ -1524,7 +1524,7 @@ select.orb-select {
 .pres-readouts .orb-primary__item .unit {
   font-size: 26px;
 }
-.hud-bottom--pres {
+.app--presentation .hud-bottom--pres {
   left: 64px;
   right: 64px;
   width: auto;
@@ -1540,9 +1540,12 @@ select.orb-select {
 .app--presentation .earth-caption span + span::before {
   content: none;
 }
+/* Under the caption, top-right: the readout row spans the full width and must stay clear. */
 .app--presentation .scene-overlay__scale {
+  left: auto;
   right: 64px;
-  bottom: 196px;
+  top: 152px;
+  bottom: auto;
 }
 .app--presentation .scene-overlay__label {
   font-size: 16px;
@@ -1887,4 +1890,25 @@ select.orb-select {
   position: absolute;
   top: 0;
   transform: translateX(-50%);
+}
+
+/* Presentation on small projectors and laptops (1024×768, 1280×800): smaller readouts, so the
+   view above keeps room for the orbit. Still 1.2× the Explore size. */
+@media (max-width: 1279px), (max-height: 820px) {
+  .pres-readouts {
+    bottom: 120px;
+  }
+  .pres-readouts .readouts__title {
+    font-size: 30px;
+  }
+  .pres-readouts .orb-primary__item dd {
+    font-size: 56px;
+    line-height: 62px;
+  }
+  .pres-readouts .orb-primary__item .unit {
+    font-size: 20px;
+  }
+  .pres-readouts .readouts__body {
+    gap: 12px;
+  }
 }

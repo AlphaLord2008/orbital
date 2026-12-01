@@ -255,39 +255,54 @@ for (const [w, h] of [
   });
 }
 
+/**
+ * axe on a settled screen: entrance animations (150–200 ms opacity) are let finish first, so
+ * contrast is judged on the colours the user reads, not a frame of a fade-in.
+ */
+async function axeScan(page: Page): Promise<void> {
+  const { default: AxeBuilder } = await import('@axe-core/playwright');
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== 'running'),
+  );
+  const r = await new AxeBuilder({ page }).analyze();
+  expect(
+    r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+  ).toEqual([]);
+}
+
 test('no automatically detectable accessibility violations in Analyze, its dialogs and the phone sheets (axe)', async ({
   page,
 }) => {
-  const { default: AxeBuilder } = await import('@axe-core/playwright');
-  const scan = async () => {
-    const r = await new AxeBuilder({ page }).analyze();
-    expect(
-      r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
-    ).toEqual([]);
-  };
   await ready(page, '/?v=1&h=400000&k=1.1&dt=1&d=2o&m=a');
-  await scan();
-  for (const tab of ['Evidence', 'Setup', 'Diagnostics']) {
-    await page.getByRole('tab', { name: tab }).click();
-    await scan();
-  }
-  await openScenario(page);
-  await scan(); // the scenario popover
-  await page.keyboard.press('Escape');
+  await axeScan(page);
   await page.getByRole('button', { name: 'Data view' }).click();
   await expect(page.getByRole('dialog', { name: 'Data view' })).toBeVisible();
-  await scan();
+  await axeScan(page);
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Data view' })).toBeHidden();
   await page.keyboard.press('?');
   await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
-  await scan();
+  await axeScan(page);
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeHidden();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Diagnostics' }).click();
-  await scan();
+  await axeScan(page);
   await page.getByRole('button', { name: 'Done' }).click();
   await openScenario(page);
-  await scan(); // the phone scenario sheet
+  await axeScan(page); // the phone scenario sheet
+});
+
+test('no automatically detectable accessibility violations on every Analyze tab and the scenario popover (axe)', async ({
+  page,
+}) => {
+  await ready(page, '/?v=1&h=400000&k=1.1&dt=1&d=2o&m=a');
+  for (const tab of ['Evidence', 'Setup']) {
+    await page.getByRole('tab', { name: tab }).click();
+    await axeScan(page);
+  }
+  await openScenario(page);
+  await axeScan(page); // the scenario popover
 });
 
 test('keyboard: the scenario popover opens, edits and closes from the keyboard; Analyze tabs follow the arrow keys', async ({
