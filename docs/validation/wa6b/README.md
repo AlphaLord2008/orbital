@@ -49,6 +49,7 @@ In every run the worst interaction was a `pointerdown` whose time was almost all
 **Firefox and WebKit on the hardware (whole suite, once per build).**
 - Firefox: 25/25 (WA-6A) and 27/27 (WA-6B).
 - WebKit: 25/25 (WA-6A) and 26/27 (WA-6B). The failure was the keyboard test pressing Ctrl+A to select a field's text. On macOS, Ctrl+A moves to the line start, so "1.05" was typed in front of "1.000" and the app correctly rejected "1.051.000". The test now uses ControlOrMeta+A (Cmd+A on macOS). This was a test defect, not a product defect.
+- WebKit re-run after the fix (2026-12-01, same Mac, branch head e0217db, fresh build, `--retries=0`): 27 passed, 2 skipped (the two `perf.spec` tests). The keyboard test passed; input→orbit p95 19 ms over 12 runs.
 - The 2 skips per browser are both `perf.spec` tests, skipped on purpose: they rely on Event Timing and Long Tasks, which only Chromium has. No `render.spec` test skipped, so WebGL 2 was present in both.
 - GPU rendering was exercised. The render tests (3D fills the window, marker on the rendered orbit at DPR 1 and 2, context loss and restore) passed with hardware renderers: Firefox reports "Apple M1, or similar" and WebKit "Apple GPU". Both browsers mask the exact GPU name, but neither is a software renderer.
 
