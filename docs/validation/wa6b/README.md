@@ -31,25 +31,43 @@ Firefox and WebKit could not be installed here; they run in CI. CI and the `pr-1
 
 ## Performance
 
-### Real GPU (owner's run, MacBook Pro M3 Pro, Chromium via ANGLE Metal, `playwright.hw.config.ts`, 1 worker, 2026-11-30)
+### Real GPU: owner's runs, MacBook Pro M3 Pro (Mac15,6), macOS 26.6.2, AC power, Low Power Mode off
 
-| Run | FPS | p95 frame | Worst input | Input→orbit p95 | Long tasks | Tests |
-|---|---|---|---|---|---|---|
-| WA-6B 1 | 60.00 | 16.8 ms | **312 ms (gate ≤ 200: failed)** | 18 ms | 0 | 12/13 |
-| WA-6B 2 | 60.00 | 16.8 ms | 56 ms | 20 ms | 0 | 13/13 |
-| WA-6B 3 | 59.88 | 16.7 ms | 48 ms | 19 ms | 0 | 13/13 |
-| WA-6A ×3 | — | — | — | — | — | 13/13 each; detailed figures not yet collected |
-| WA-6A reference (WA-6 report) | 60 | 16.7 ms | 32 ms | 19 ms | — | — |
+**Validation run 2026-11-30 (`web/scripts/hw/wa6-validate.sh`, WA-6A 8353ead vs WA-6B 1e42566).** Chromium via ANGLE Metal ("Apple M3 Pro"). Five runs per build, alternating order; run 1 of each build directly after a fresh build (cold). No retries.
 
-**The 312 ms interaction is unexplained and stays open.** What is known:
+| | Runs | Tests | FPS | p95 frame | Worst input (median / max) | Input→orbit p95 (median) | Long tasks | Class A |
+|---|---|---|---|---|---|---|---|---|
+| WA-6A cold | 1 | 13/13 | 60.00 | 16.7 ms | 48 / 48 ms | 19 ms | 0 | pass |
+| WA-6A warm | 4 | 52/52 | 60.00 | 16.7–16.8 ms | 32 / 32 ms | 19 ms | 0 | pass |
+| WA-6B cold | 1 | 13/13 | 60.00 | 16.8 ms | 48 / 48 ms | 20 ms | 0 | pass |
+| WA-6B warm | 4 | 52/52 | 60.00 | 16.7 ms | 48 / 64 ms | 19 ms | 0 | pass |
 
-- It came from the `perf.spec` interaction sequence: pause, play, five arrow keys, the 600× rate, then E1. In WA-6B, E1 is chosen through the chip, a preset button and Esc; WA-6A uses a native select. Its INP gate (≤ 200 ms on hardware) did its job.
-- Steady playback was unaffected in the same run (60 fps, no long tasks), and input→orbit was 18 ms, so the run computed and drew normally.
-- Software-rendered Event Timing breakdown of every interaction, 3 runs per build, same sequence (session script, not committed): handler time ≤ 13 ms for every WA-6B interaction, including opening the popover and choosing a preset. The rest is input delay and time to the next frame, which software rendering inflates for both builds. No WA-6B handler is slow.
-- The 2 runs after it were 56 and 48 ms. A one-off cold-start cost on the first WA-6B run is consistent with that: first use of the new Metal shaders, the new Plex Serif and Sans Light fonts, and possibly the 4K texture, which the larger WA-6B Earth can need at 1280×720. It is a hypothesis, not a finding.
-- `perf.spec` now records, for diagnosis only, the worst interaction's event, target, time, input delay, handler time and presentation delay, and the Earth texture downloads relative to the interactions. Gates are unchanged.
+In every run the worst interaction was a `pointerdown` whose time was almost all paint (≤ 2 ms input delay, 0 ms handler), and only the 2K Earth texture loaded, ~9.9 s before the interactions.
 
-**To close it:** run the hardware suite again, alternating builds, at least five times each, with the first run of each build straight after a fresh `pnpm build`. Then read `worstInteraction` and `earthTexture` in each `[perf]` line. Any run over 200 ms fails the gate and blocks release.
+**The 312 ms failure is not reproduced, and not conclusively resolved.** It occurred once, in the first WA-6B run on 2026-11-30, before the diagnostics existed; the next two runs that day gave 56 and 48 ms. In the 10 runs above, including one cold run per build, the maximum was 64 ms. The cause was never observed. If it was a one-off first-use cost (shader compilation, font or texture first load), these cold runs did not trigger it: macOS keeps its shader cache across fresh builds, so the true first run on the machine cannot be repeated here. The INP gate stays at 200 ms, and perf.spec now records which interaction is slowest, so a recurrence will be attributed.
+
+**Firefox and WebKit on the hardware (whole suite, once per build).**
+- Firefox: 25/25 (WA-6A) and 27/27 (WA-6B).
+- WebKit: 25/25 (WA-6A) and 26/27 (WA-6B). The failure was the keyboard test pressing Ctrl+A to select a field's text. On macOS, Ctrl+A moves to the line start, so "1.05" was typed in front of "1.000" and the app correctly rejected "1.051.000". The test now uses ControlOrMeta+A (Cmd+A on macOS). This was a test defect, not a product defect.
+- The 2 skips per browser are both `perf.spec` tests, skipped on purpose: they rely on Event Timing and Long Tasks, which only Chromium has. No `render.spec` test skipped, so WebGL 2 was present in both.
+- GPU rendering was exercised. The render tests (3D fills the window, marker on the rendered orbit at DPR 1 and 2, context loss and restore) passed with hardware renderers: Firefox reports "Apple M1, or similar" and WebKit "Apple GPU". Both browsers mask the exact GPU name, but neither is a software renderer.
+
+**Lighthouse startup (desktop preset, simulated throttling, 3 runs per build).** All gates pass for both builds.
+
+| | FCP | LCP | CLS | Performance | Accessibility |
+|---|---|---|---|---|---|
+| WA-6A | 0.28 s | 0.28 s | 0.0003 | 1.00 | 1.00 |
+| WA-6B | 0.28 s | 1.46 s | 0.018 | 0.94–0.96 | 1.00 |
+| Gate | ≤ 1.8 s | ≤ 2.5 s | ≤ 0.1 | warning only | 100 |
+
+Why WA-6B is slower:
+- **LCP.** The largest element is now the serif headline, which appears only once the first run is computed. In WA-6A it was the build line, painted with the shell. Measured without throttling, LCP was 306 ms (WA-6A 95 ms); Lighthouse's simulation turns that into 1.46 s.
+- **CLS.** The readout block grows from its "Computing…" placeholder when the result arrives (0.0175).
+- **Fonts.** Sans Light (300) is requested only when the readouts first render.
+
+No optimisation was made, because every gate passes.
+
+**Earlier runs (2026-11-30, before the runner).** WA-6B: FPS 60.00 / 60.00 / 59.88; p95 frame 16.8 / 16.8 / 16.7 ms; worst input 312 (gate failed) / 56 / 48 ms; input→orbit p95 18 / 20 / 19 ms; no long tasks; tests 12/13, 13/13, 13/13. WA-6A: 13/13 three times (figures not collected).
 
 ### Same-machine A/B, software rendering (SwiftShader, 1440×900, 3 runs, 5 s playback; relative only)
 

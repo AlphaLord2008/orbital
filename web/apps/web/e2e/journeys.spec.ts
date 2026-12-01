@@ -318,7 +318,7 @@ test('keyboard: the scenario popover opens, edits and closes from the keyboard; 
   const before = await seq(page);
   await page.keyboard.press('Tab'); // to the speed factor
   await expect(page.getByLabel('Speed factor', { exact: true })).toBeFocused();
-  await page.keyboard.press('Control+A');
+  await page.keyboard.press('ControlOrMeta+A'); // select all: Cmd+A on macOS, where Ctrl+A moves to the line start
   await page.keyboard.type('1.05');
   await page.keyboard.press('Enter');
   await settled(page, before);
