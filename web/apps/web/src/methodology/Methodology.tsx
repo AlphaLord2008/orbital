@@ -508,6 +508,10 @@ export function Methodology() {
                     ],
                     ['Spacecraft size', 'Illustrative, not to scale'],
                     ['Earth texture and its rotation', 'Illustrative'],
+                    [
+                      'Earth lighting, terminator and atmospheric rim',
+                      'Illustrative: a light fixed to the camera, not the Sun',
+                    ],
                     ['Axis labels and scale bar', 'Drawn to the scene scale'],
                   ] as const
                 ).map(([el, kind]) => (

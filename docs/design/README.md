@@ -9,6 +9,18 @@ Status: **G1 passed, 2026-11-25.** Harshith Vaibhav approved, in writing, the de
 | Renders | `renders/rev2/` | 13 stills used by revision 2, plus `anchors.json` (screen positions) and `readouts.json` (engine values at each playhead, with osculating elements for reference only). `renders/` holds the rev-1 stills. |
 | Render tooling | `scripts/design/render_wa0_r2.py` | Reproduces every rev-2 still and both JSON files bit for bit from orbital v0.1.0 (verified 2026-11-24) |
 
+## WA-6B amendment (approved 2026-11-28)
+
+Harshith Vaibhav approved the consolidated WA-6B hybrid (six screens: Explore, Explore with the scenario popover, Analyze, Presentation, Mobile, Mobile scenario sheet) as the visual reference for the production UI. It supersedes the D1–D9 and M1–M5 layouts; tokens, components, colour semantics and the honesty rules are unchanged except as listed here.
+
+- **Lighting (principle 1 amended, option 1).** A fixed illustrative key light and a restrained atmospheric rim are permitted. The light is fixed to the camera (52° left of and 16° above the line of sight), so it can never stand for the Sun; the view always carries the caption "Illustrative lighting, not the Sun". No Sun direction, date, eclipse, day/night or atmosphere is modelled or implied. Starfields, ground tracks and real dates remain excluded. (WA-D6, ADR-0004, ADR-0005 R9.)
+- **Identity.** Wordmark: the mark (Earth, an orbit tilted −24°, the spacecraft) and ORBITAL in Plex Sans 600 at 0.28 em tracking; tagline in Plex Serif italic: "Every computed orbit is integrated step by step."
+- **Type.** IBM Plex Serif (400, 400 italic) joins Sans and Mono for the headline, the scenario sentence and the *exact* / *run* tags; Plex Sans 300 for the large Explore and presentation readouts. The 12 px floor and no condensed faces still apply.
+- **Composition.** Explore is full-bleed: scenario chip and popover top-left, camera and legend top-right, readouts bottom-left, the playback capsule bottom-centre. Analyze: a 452 px drawer (Diagnostics, Evidence, Setup) and a 248 px dock with the transport and linked figures (Fig. 2 altitude with exact apsides, Fig. 3 energy drift with its limit) on one time axis. Every HUD block that could cover the orbit is marked `data-occludes`, and the view frames the orbit in the space left free.
+- **Timeline.** The altitude strip plots computed altitude with revolution ticks and the playhead. Its scale spans at least 1 000 km (or 10 % of the altitude) on round bounds that are printed beside it and given in its accessible description, so the few-km oscillation of the stored state (see the finding below) is never drawn as a large wave.
+- **Tier marks.** Check in a circle (validated), ring and dot (tested), triangle (none), as in the design-system artifact.
+- **Motion.** Panels and popovers enter in 150–200 ms (ease-out); camera presets fly as before; nothing animates under `prefers-reduced-motion`.
+
 ## Screens (revision 2)
 
 | ID | Mode | Screen | What it proves |

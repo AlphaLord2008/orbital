@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { openScenario, pickPreset } from './ui';
 import { expect, test, type Page } from '@playwright/test';
 
 declare global {
@@ -83,7 +84,7 @@ test('the worker computes the ISS preset and the readouts show sample values (J1
   });
   // The 3D view itself is tested in render.spec.ts (it needs WebGL 2); this test needs only the worker.
   await expect(page.locator('main')).toHaveAttribute('data-run-steps', '55536');
-  await page.getByLabel('Preset').selectOption('I1');
+  await pickPreset(page, 'I1');
   await expect(page.locator('.hud-kind').getByText('Bound · reaches the surface')).toBeVisible({
     timeout: 10_000,
   });
@@ -102,6 +103,7 @@ test('rapid inputs: the last input wins and every run is timed (WA-F3, WA-N2)', 
   });
   const main = page.locator('main');
   const seq = async () => Number((await main.getAttribute('data-run-seq')) ?? 0);
+  await openScenario(page);
   const alt = page.getByLabel('Altitude', { exact: true });
   const times: number[] = [];
   for (let i = 0; i < 12; i++) {
@@ -153,7 +155,8 @@ test('near-escape inputs compute, and a failed input never passes the old run of
   });
   const k = page.getByLabel('Speed factor', { exact: true });
   const kind = page.locator('.hud-kind');
-  await page.getByLabel('Preset').selectOption('X1'); // 1-day run, so near-escape ellipses fit the budget
+  await pickPreset(page, 'X1');
+  await openScenario(page); // 1-day run, so near-escape ellipses fit the budget
   await expect(kind).toContainText('Escape', { timeout: 15_000 });
   for (const [value, shown, e] of [
     ['1.41', '1.410', '0.98810'],
@@ -171,8 +174,9 @@ test('near-escape inputs compute, and a failed input never passes the old run of
   await expect(kind).toContainText('Parabolic', { timeout: 15_000 });
   await expect(page.getByText(/outside the exact solution's domain/)).toBeVisible();
   // A failed input (over the step budget) keeps the old run visibly labelled as the old run.
-  await page.getByLabel('Preset').selectOption('V0');
+  await pickPreset(page, 'V0');
   await expect(kind).toContainText('circular', { timeout: 15_000 });
+  await openScenario(page);
   await k.fill('1.4142');
   await k.press('Enter');
   await expect(page.getByText('These inputs were not run')).toBeVisible();

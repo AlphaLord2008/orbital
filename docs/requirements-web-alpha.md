@@ -57,7 +57,7 @@ WA-F14 was added in rev 2. The WA-0 close-up render showed that on the V0 refere
 | WA-D3 | The trajectory line is a subset of computed samples chosen by Ramer–Douglas–Peucker with ε = 100 m (vertex cap 20,000; ε doubles if needed and the achieved ε is reported). |
 | WA-D4 | **Past and future.** For bound orbits: computed past is drawn solid from the start of the current revolution; computed future is dashed to its end. Revolutions are counted at crossings of the +x axis, the same rule as `first_period`. For escape and impact: past solid from t = 0, future dashed to t_end. |
 | WA-D5 | The line and the marker are hidden where the Earth occludes them. The only exception is the dashed, labelled behind-Earth indicator (ADR-0005 R12). |
-| WA-D6 | Lighting is camera-attached; there is no terminator, because no Sun is modelled. |
+| WA-D6 | Lighting is camera-attached, because no Sun is modelled. *Amended at WA-6B (owner approval, lighting option 1):* a fixed illustrative key light, up and to the left of the view and turning with the camera, may give a soft terminator, and a restrained atmospheric rim may be drawn; neither may imply a Sun direction, date, eclipse or modelled atmosphere, and the view is captioned "Illustrative lighting, not the Sun". |
 | WA-D7 | Orbit elements shown as properties of the orbit (eccentricity, apsides, period) are closed-form values for the configured initial state, tagged *exact*. Run-measured values are labelled *run* and live under Advanced. |
 | WA-D8 | The velocity arrow and every other per-sample mark use sample k, like the readouts. |
 | WA-D9 | Numerical impact (cross, red) and analytical crossing (open diamond, cyan) never share a shape or a colour. |

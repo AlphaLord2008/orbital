@@ -6,6 +6,7 @@
  * blocklists WebGL 2 on software rendering), they are reported as skipped with that reason:
  * 3D rendering is then NOT verified in that browser. The fallback test runs everywhere.
  */
+import { pickPreset } from './ui';
 import { expect, type Page, test } from '@playwright/test';
 
 async function webgl2Renderer(page: Page): Promise<string | null> {
@@ -23,7 +24,7 @@ async function accentPixelsNear(page: Page, x: number, y: number, r: number): Pr
   // (CSSOM, not a <style> tag: the production CSP forbids inline style elements.)
   await page.evaluate(() => {
     const sel =
-      '.scene-overlay,.scene-inset,header,.hud-left,.hud-right,.hud-legend,.hud-bottom,.hud-panel,.scene-banner';
+      '.scene-overlay,.scene-inset,header,.hud-layer,.hud-legend,.hud-bottom,.hud-panel,.scene-banner';
     for (const el of document.querySelectorAll<HTMLElement>(sel)) el.style.visibility = 'hidden';
   });
   await page.waitForTimeout(100);
@@ -213,7 +214,7 @@ test('without WebGL the app says so and every readout still works (WA-N4)', asyn
     timeout: 15_000,
   });
   await expect(page.locator('.orb-stamp')).toHaveText(/sample \d/);
-  await page.getByLabel('Preset').selectOption('I1');
+  await pickPreset(page, 'I1');
   await expect(page.locator('.hud-kind').getByText('Bound · reaches the surface')).toBeVisible({
     timeout: 15_000,
   });
