@@ -69,7 +69,7 @@ print(specific_energy(trajectory.r, trajectory.v)[-1])     # J/kg
 - [`docs/decisions/`](docs/decisions/): architecture decision records (ADRs).
 - [`docs/reference-values.md`](docs/reference-values.md): reference values for a 400 km circular orbit.
 - [`docs/validation/v0.1-circular-orbit.md`](docs/validation/v0.1-circular-orbit.md): validation report.
-- [`docs/releases/v0.1.0.md`](docs/releases/v0.1.0.md): release notes.
+- [`docs/releases/v0.1.0.md`](docs/releases/v0.1.0.md), [`docs/releases/v0.1.1.md`](docs/releases/v0.1.1.md): release notes.
 - [`docs/requirements-web-alpha.md`](docs/requirements-web-alpha.md), [`docs/roadmap-web-alpha.md`](docs/roadmap-web-alpha.md), [`docs/design/`](docs/design/), [`docs/deploy.md`](docs/deploy.md): Web Alpha.
 
 ## Repository layout
