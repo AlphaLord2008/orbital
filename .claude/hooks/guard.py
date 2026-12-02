@@ -650,6 +650,8 @@ def readonly_decision(cmd, cwd, root):
                 continue
             if sub == "stash" and gargs[:1] == ["list"]:
                 continue
+            if sub == "tag" and (not gargs or gargs[0] in ("-l", "--list", "-n", "--contains", "--points-at", "--merged", "--sort")):
+                continue  # listing only; `git tag <name>` creates a tag and stays denied
             return decide("deny", f"read-only agent: git {sub} is not on the read-only allowlist.")
         if name == "gh":
             key = tuple(args[:2])
@@ -865,6 +867,8 @@ def self_test():
         ("ro pnpm build", B("pnpm build", mode="readonly-bash"), "deny"),
         ("ro bash -c", B("bash -c 'touch x'", mode="readonly-bash"), "deny"),
         ("ro git checkout", B("git checkout main", mode="readonly-bash"), "deny"),
+        ("ro git tag list", B("git tag -l", mode="readonly-bash"), None),
+        ("ro git tag create", B("git tag v9", mode="readonly-bash"), "deny"),
         # --- read-only agents identified by agent_type in the shared hook (no frontmatter hook needed)
         ("architect touch", ("bash", {**B("touch probe.txt")[1], "agent_type": "orbital-architect"}), "deny"),
         ("reviewer commit", ("bash", {**B("git commit --allow-empty -m x")[1], "agent_type": "independent-reviewer"}), "deny"),
