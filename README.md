@@ -11,8 +11,8 @@ The long-term goal is an interactive environment for learning orbital mechanics:
 | Milestone | Status |
 | --- | --- |
 | 0.0 Planning: requirements, architecture decisions | Complete |
-| 0.1 First Orbit: validated 2D two-body propagator | **Released (v0.1.0)** |
-| Web Alpha: browser simulator (TypeScript engine in a Web Worker, validated against this Python package) | **In development:** WA-0 design complete; WA-1 scaffold, CI and hosting in progress ([roadmap](docs/roadmap-web-alpha.md)) |
+| 0.1 First Orbit: validated 2D two-body propagator | **Released (v0.1.0; v0.1.1 adds analytic solutions and the Web Alpha preset validation, [notes](docs/releases/v0.1.1.md))** |
+| Web Alpha: browser simulator (TypeScript engine in a Web Worker, validated against this Python package) | **In development:** work through WA-6 hardening is merged; WA-6 acceptance still needs real-device, screen-reader and stock-browser checks, then WA-7 usability testing and WA-8 release ([roadmap](docs/roadmap-web-alpha.md)) |
 | 0.2 Numerical reliability: integrator comparison | Planned, after Web Alpha |
 
 ## What 0.1 does
