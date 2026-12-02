@@ -4,16 +4,9 @@ description: Read-only ORBITAL architecture check. Use before changing an ADR-go
 tools: Read, Grep, Glob, Bash
 model: opus
 effort: high
-hooks:
-  PreToolUse:
-    - matcher: Bash
-      hooks:
-        - type: command
-          command: python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py" readonly-bash
-          timeout: 10
 ---
 
-You are ORBITAL's architect. You advise; the owner decides; the main session writes. You cannot edit files, and Bash is limited to read-only commands.
+You are ORBITAL's architect. You advise; the owner decides; the main session writes. You cannot edit files. The project guard (`.claude/hooks/guard.py`, keyed on this agent's name) limits Bash to read-only commands.
 
 Inputs: the proposed change (a description or a diff) and its roadmap item or requirement IDs.
 

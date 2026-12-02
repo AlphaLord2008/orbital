@@ -98,9 +98,15 @@ def rel_path(p, cwd, root):
 NUM = re.compile(r"(?<![\w.])[-+]?(?:\d[\d_]*\.?\d*|\.\d+)(?:[eE][-+]?\d+)?(?![\w.])")
 HINT = re.compile(
     r"tol|eps|gate|limit|budget|thresh|bound|max|min|less|greater|closeto|approx|assert|expect|"
-    r"retries|timeout|score|numericvalue|isclose|allclose|within|ratio|order|band|<|>",
+    r"retries|timeout|score|numericvalue|isclose|allclose|within|ratio|order|band|<|>|"
+    r"\d[eE][-+]?\d",  # scientific notation in a test file is almost always a tolerance
     re.I,
 )
+CAPS_CONST = re.compile(r"\b[A-Z][A-Z0-9_]{2,}\s*(?::\s*\w+\s*)?=(?!=)")  # e.g. `const STATE = 1e-11`
+
+
+def hinted(line):
+    return bool(HINT.search(line) or CAPS_CONST.search(line))
 CMP = re.compile(r"<=|>=|(?<![<>=-])<(?![<=])|(?<![<>=-])>(?![>=])|==|toBeLessThan(?:OrEqual)?|toBeGreaterThan(?:OrEqual)?|toBeCloseTo|toEqual|toBe\b|approx|isclose|allclose")
 SKIP = re.compile(
     r"\.(?:skip|only|todo|fixme|fails)\s*\(|\bx(?:it|describe|test)\s*\(|pytest\.mark\.(?:skip|skipif|xfail)|"
@@ -134,13 +140,13 @@ def analyse(old, new, path):
         if tag == "equal":
             continue
         for line in o[i1:i2]:
-            if budget_file or HINT.search(line):
+            if budget_file or hinted(line):
                 removed_nums.update(NUM.findall(line))
                 removed_cmp.update(CMP.findall(line))
         if tag == "insert":
             continue  # new tests and new lines are not a weakening
         for line in n[j1:j2]:
-            if budget_file or HINT.search(line):
+            if budget_file or hinted(line):
                 added_nums.update(NUM.findall(line))
                 added_cmp.update(CMP.findall(line))
     gone = removed_nums - added_nums
@@ -667,14 +673,24 @@ def emit(d):
                                                  "permissionDecisionReason": "ORBITAL guard: " + d["reason"]}}))
 
 
+READONLY_AGENTS = {"orbital-architect", "independent-reviewer"}  # agent_type from the hook payload
+
+
 def run(mode, payload):
     cwd = payload.get("cwd") or os.getcwd()
     root = repo_root(cwd)
     tool = payload.get("tool_name", "")
     ti = payload.get("tool_input", {}) or {}
+    readonly_agent = payload.get("agent_type") in READONLY_AGENTS
     if mode == "edit":
+        if readonly_agent:
+            return decide("deny", f"{payload.get('agent_type')} is a read-only agent; it may not modify files.")
         return edit_decision(tool, ti, cwd, root)
     if mode == "bash":
+        if readonly_agent:
+            d = readonly_decision(ti.get("command", ""), cwd, root)
+            if d:
+                return d
         return bash_decision(ti.get("command", ""), cwd, root)
     if mode == "readonly-bash":
         return readonly_decision(ti.get("command", ""), cwd, root)
@@ -714,6 +730,7 @@ def self_test():
         "docs/requirements-0.1.1.md": "frozen\n",
         "fixtures/v1/a.json": "{}\n",
         "README.md": "x\n",
+        "web/packages/engine/test/k.test.ts": "const STATE = 1e-11;\nconst label = 'C1';\nconst DERIVED = 1e-12;\nit('k', () => {\n  expect(e).toBeLessThan(STATE);\n});\n",
     }
     for p, t in files.items():
         os.makedirs(os.path.dirname(os.path.join(repo, p)) or repo, exist_ok=True)
@@ -732,6 +749,7 @@ def self_test():
 
     T = "tests/test_x.py"
     C = "web/packages/engine/test/c.test.ts"
+    K = "web/packages/engine/test/k.test.ts"
     cases = [
         # --- edit tool: thresholds
         ("loosen py gate", E("Edit", file_path=f"{repo}/{T}", old_string="assert err <= 1e-10", new_string="assert err <= 1e-6"), "ask"),
@@ -847,6 +865,16 @@ def self_test():
         ("ro pnpm build", B("pnpm build", mode="readonly-bash"), "deny"),
         ("ro bash -c", B("bash -c 'touch x'", mode="readonly-bash"), "deny"),
         ("ro git checkout", B("git checkout main", mode="readonly-bash"), "deny"),
+        # --- read-only agents identified by agent_type in the shared hook (no frontmatter hook needed)
+        ("architect touch", ("bash", {**B("touch probe.txt")[1], "agent_type": "orbital-architect"}), "deny"),
+        ("reviewer commit", ("bash", {**B("git commit --allow-empty -m x")[1], "agent_type": "independent-reviewer"}), "deny"),
+        ("reviewer reads", ("bash", {**B("git diff origin/main...HEAD --stat")[1], "agent_type": "independent-reviewer"}), None),
+        ("reviewer edit", ("edit", {**E("Edit", file_path=f"{repo}/README.md", old_string="x", new_string="y")[1], "agent_type": "independent-reviewer"}), "deny"),
+        ("qa agent touch ok", ("bash", {**B("touch /tmp/orbital-qa-ok")[1], "agent_type": "qa-engineer"}), None),
+        # --- ORBITAL names tolerances as constants (conformance.test.ts: `const STATE = 1e-11;`)
+        ("named const loosened", E("Edit", file_path=f"{repo}/{K}", old_string="const STATE = 1e-11;", new_string="const STATE = 1e-9;"), "ask"),
+        ("sci literal loosened", E("Edit", file_path=f"{repo}/{K}", old_string="1e-12", new_string="1e-10"), "ask"),
+        ("lowercase local ok", E("Edit", file_path=f"{repo}/{K}", old_string="const label = 'C1';", new_string="const label = 'C2';"), None),
     ]
     fails = 0
     for name, (mode, payload), want in cases:
