@@ -618,8 +618,8 @@ def bash_decision(cmd, cwd, root, depth=0):
                 f = os.path.join(cwd, os.path.expanduser(a))
                 if not a.startswith("-") and os.path.isfile(f) and os.path.getsize(f) < 262144:
                     r = rel_path(a, cwd, root)
-                    if r and tracked(r, root) and not git_out(["status", "--porcelain", "--", r], root):
-                        break
+                    if r and (matches(r, GUARD_FILES) or (tracked(r, root) and not git_out(["status", "--porcelain", "--", r], root))):
+                        break  # guard files are owner-gated on edit; committed scripts were reviewed
                     code.append(open(f, encoding="utf-8", errors="replace").read())
                     break
         if any(critical_in(c) for c in code):
