@@ -38,6 +38,7 @@ Gives one build an HTTPS address for device testing **without changing productio
 `SHA` is the full hash of the release-candidate commit on `main`, with CI green on exactly that commit. Run from your clone, in zsh, one line at a time, and stop if a line fails:
 
 ```sh
+setopt interactive_comments
 SHA=                                                # paste the full commit hash after "="
 PROD=https://orbital-web.harshuvaibhav.workers.dev
 curl -s $PROD/ | grep -Eo '/assets/index-[A-Za-z0-9_-]+\.js' | head -1   # production, before
