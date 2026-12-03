@@ -11,6 +11,11 @@ Modes (argv[1]):
   --self-test    run the built-in tests
 
 Decisions: "deny" (never right without the owner), "ask" (the owner decides), or none.
+
+Failure behaviour: an exception inside the guard yields "ask"; an unparseable command yields "ask"
+(or "deny" if it mentions a release action). settings.json turns a crash or a missing python3 into a
+block (exit 2). A hook timeout (10 s) is handled by Claude Code and lets the call through (fail-open);
+the commit-time diff check stops at a 6 s budget and asks instead.
 """
 import difflib
 import fnmatch
@@ -20,12 +25,13 @@ import re
 import shlex
 import subprocess
 import sys
+import time
 from collections import Counter
 
 # ---------------------------------------------------------------- protected paths (repo-relative)
 FROZEN = ["docs/requirements-0.1.1.md"]  # pre-registered; SHA-256 checked in CI
 GENERATED = ["fixtures/**"]  # scripts/reference_mp.py and scripts/generate_fixtures.py only
-GUARD_FILES = [".claude/settings.json", ".claude/hooks/**", ".claude/agents/**"]
+GUARD_FILES = [".claude/**", "CLAUDE.md", "CLAUDE.local.md"]  # includes settings.local.json, skills, rules
 EVIDENCE = ["docs/validation/**", "docs/decisions/**"]
 ACCEPTANCE = [  # tests, gates, budgets, mutation list, CI
     "tests/**",
@@ -186,7 +192,7 @@ def edit_decision(tool, ti, cwd, root):
     if rel is None:
         return None
     if matches(rel, FROZEN):
-        return decide("deny", f"{rel} is pre-registered and SHA-256-checked in CI; never edit it (requirements-0.1.1 §2).")
+        return decide("deny", f"{rel} is pre-registered and SHA-256-checked in CI; never edit it (requirements-0.1.1 §7, item 1).")
     if matches(rel, GENERATED):
         return decide("deny", "fixtures/ is generated: run scripts/reference_mp.py and scripts/generate_fixtures.py (authoritative on x86-64/CI only), never hand-edit.")
     if matches(rel, GUARD_FILES):
@@ -288,17 +294,37 @@ def segments(cmd):
     return out
 
 
+PREFIX_VALUE_OPTS = {  # options of wrapper commands that take a separate value
+    "env": {"-u", "--unset", "-C", "--chdir"},
+    "nice": {"-n", "--adjustment"},
+    "timeout": {"-k", "--kill-after", "-s", "--signal"},
+    "gtimeout": {"-k", "--kill-after", "-s", "--signal"},
+    "sudo": {"-u", "-g", "-h", "-p", "-C", "-D", "-r", "-t", "-U"},
+    "xargs": {"-n", "-I", "-P", "-L", "-s", "-d", "-E", "-a"},
+}
+
+
 def strip_prefix(s):
+    """Drop VAR=val assignments and wrappers (env, nice, timeout, sudo, xargs, fnm exec … --, corepack)."""
     i = 0
     while i < len(s):
         t = s[i]
+        b = os.path.basename(t)
         if re.match(r"^[A-Za-z_]\w*=", t):
             i += 1
-        elif os.path.basename(t) in PREFIXES:
+        elif b == "fnm" and "--" in s[i:]:
+            i += s[i:].index("--") + 1
+        elif b == "corepack":
+            i += 1
+        elif b in PREFIXES:
+            vals = PREFIX_VALUE_OPTS.get(b, set())
             i += 1
             while i < len(s) and s[i].startswith("-"):
-                i += 1 + (s[i] in ("-n", "-u", "-s", "-k", "-I", "-L", "-P", "-0") and False)
-            if os.path.basename(t) in ("timeout", "gtimeout") and i < len(s) and re.match(r"^\d", s[i]):
+                opt = s[i]
+                i += 1
+                if opt in vals and i < len(s):
+                    i += 1
+            if b in ("timeout", "gtimeout") and i < len(s) and re.match(r"^\d", s[i]):
                 i += 1
         else:
             break
@@ -386,9 +412,44 @@ MUTATING_GH_API = re.compile(
     r"/collaborators|/pages|/branches/\S+/rename|^/?repos/[^/\s]+/[^/\s]+/?$|/transfer"
 )
 CRITICAL_TEXT = re.compile(
-    r"git\s+push\b[^'\"\n]*\b(?:main|master|--force|-f\b|--tags|--delete)|gh\s+pr\s+merge|gh\s+workflow\s+(?:run|enable)|"
-    r"gh\s+release\s+create|wrangler\s+(?:deploy|rollback|versions)|mergePullRequest|/pulls/\d+/merge"
+    r"git\s+push\b[^\n;&|]*?(?:\bmain\b|\bmaster\b|--force|\s-f\b|--tags|--delete)|gh\s+pr\s+merge|gh\s+workflow\s+(?:run|enable)|"
+    r"gh\s+release\s+create|wrangler\s+(?:deploy|rollback|versions)|mergePullRequest|/pulls/\d+/merge|/actions/workflows/\S*/enable"
 )
+
+
+def critical_in(text):
+    """Release action named anywhere in text, including list-style argv (['gh', 'pr', 'merge'])."""
+    flat = re.sub(r"\s+", " ", re.sub(r"[\"'\[\](),]", " ", text))
+    return bool(CRITICAL_TEXT.search(text) or CRITICAL_TEXT.search(flat))
+
+
+GH_API_VALUE_FLAGS = {"-H", "--header", "-X", "--method", "-f", "-F", "--field", "--raw-field", "--input",
+                      "-q", "--jq", "-t", "--template", "--hostname", "-p", "--preview", "--cache"}
+
+
+def gh_api_parts(a):
+    """(method, has_fields, endpoint) for the arguments after `gh api`."""
+    i, method, fields, pos = 0, None, False, []
+    while i < len(a):
+        t = a[i]
+        if t in GH_API_VALUE_FLAGS:
+            v = a[i + 1] if i + 1 < len(a) else ""
+            if t in ("-X", "--method"):
+                method = v.upper()
+            if t in ("-f", "-F", "--field", "--raw-field", "--input"):
+                fields = True
+            i += 2
+            continue
+        if t.startswith("--") and "=" in t:
+            k, v = t.split("=", 1)
+            method = v.upper() if k == "--method" else method
+            fields = fields or k in ("--field", "--raw-field", "--input")
+        elif re.match(r"^-X[A-Za-z]+$", t):
+            method = t[2:].upper()
+        elif not t.startswith("-"):
+            pos.append(t)
+        i += 1
+    return method, fields, (pos[0] if pos else "")
 
 
 def gh_decision(args):
@@ -413,14 +474,13 @@ def gh_decision(args):
         return decide("deny", "secrets and variables are managed by the owner.")
     if sub == "ruleset" and sub2 not in ("list", "view", "check", ""):
         return decide("deny", "rulesets are managed by the owner.")
+    if sub == "run" and sub2 in ("rerun", "cancel", "delete"):
+        return decide("ask", f"gh run {sub2} acts on CI runs; the owner confirms.")
     if sub == "api":
         joined = " ".join(a)
-        method = re.search(r"(?:-X|--method)[\s=]*([A-Za-z]+)", joined)
-        m = method.group(1).upper() if method else None
-        has_fields = bool(re.search(r"(?:^|\s)(?:-f|-F|--field|--raw-field|--input)(?:\s|=|$)", joined))
+        m, has_fields, endpoint = gh_api_parts(a[1:])
         mutating = (m in ("POST", "PUT", "PATCH", "DELETE")) or (has_fields and m != "GET")
-        endpoint = next((x for x in a[1:] if not x.startswith("-") and ("/" in x or x == "graphql")), "")
-        if endpoint == "graphql" or "graphql" in joined:
+        if endpoint == "graphql":
             if re.search(r"mergePullRequest|enablePullRequestAutoMerge|BranchProtection|Ruleset|createRef|deleteRef|updateRef", joined):
                 return decide("deny", "GraphQL mutation on merges, refs or protection is reserved for the owner.")
             if "mutation" in joined:
@@ -463,17 +523,34 @@ def written_paths(seg):
                 out += gargs[gargs.index("--") + 1 :]
             elif sub == "restore":
                 out += [a for a in gargs if not a.startswith("-")]
-    elif INTERPRETERS.match(name) and any(a in ("-c", "-e", "-E", "-pe", "-pi", "-ne") for a in args):
-        out += [a for a in args if "/" in a or "." in a]  # anything mentioned in inline code
-        code = " ".join(args)
-        out += re.findall(r"[\w./-]+", code)
     return out, unknown
+
+
+WRITE_CODE = re.compile(
+    r"open\([^)]*['\"][wax]\+?b?['\"]|write_text|write_bytes|writeFile|appendFile|createWriteStream|"
+    r"os\.(?:remove|unlink|rename|replace|truncate)|\.unlink\(|shutil\.|rmSync|unlinkSync|renameSync|rmdir|\.write\("
+)
+
+
+def interpreter_writes(seg):
+    """Paths named in inline code that writes files (python -c, node -e, ...). Uncertain: callers ask, not deny."""
+    name = os.path.basename(seg[0])
+    args = args_of(seg)
+    if not (INTERPRETERS.match(name) and any(a in ("-c", "-e", "-E", "-pe", "-pi", "-ne") for a in args)):
+        return []
+    code = " ".join(args)
+    if not WRITE_CODE.search(code):
+        return []
+    return re.findall(r"[\w][\w./-]*\.[\w]+|[\w./-]+/[\w./-]+", code)
+
+
+DELETE_CMDS = {"rm", "unlink", "shred", "trash", "srm", "rmdir"}
 
 
 def deletes(seg):
     name = os.path.basename(seg[0])
     args = [a for a in args_of(seg) if not a.startswith("-")]
-    if name in ("rm", "unlink", "shred", "trash", "srm", "rmdir"):
+    if name in DELETE_CMDS:
         return "delete", args
     if name == "git":
         sub, gargs, _ = git_sub(seg)
@@ -483,17 +560,29 @@ def deletes(seg):
             return "move", [a for a in gargs if not a.startswith("-")]
     if name == "mv":
         return "move", args[:-1]
-    if name == "find" and ("-delete" in seg or "-exec" in seg):
-        return "delete", [a for a in seg[1:] if not a.startswith("-")][:1]
+    if name == "find":
+        execs = [i for i, a in enumerate(seg) if a in ("-exec", "-execdir", "-ok", "-okdir")]
+        if "-delete" in seg or any(i + 1 < len(seg) and os.path.basename(seg[i + 1]) in DELETE_CMDS for i in execs):
+            return "delete", [a for a in seg[1:] if not a.startswith("-")][:1]
     return None, []
+
+
+def tracked(rel, root):
+    return bool(git_out(["ls-files", "--", rel], root)) if rel not in (None, "") else False
 
 
 def bash_decision(cmd, cwd, root, depth=0):
     segs = segments(cmd)
     if segs is None:
-        if CRITICAL_TEXT.search(cmd):
+        if critical_in(cmd):
             return decide("deny", "unparseable command that mentions a release action.")
         return decide("ask", "command could not be parsed by the ORBITAL guard; the owner confirms.")
+    # A shell or interpreter reading its script from stdin, a heredoc or a file cannot be parsed
+    # here; deny if the raw command (heredoc bodies included) names a release action.
+    for seg in segs:
+        n = os.path.basename(seg[0])
+        if (n in SHELLS or INTERPRETERS.match(n)) and not any(a in ("-c", "-e", "-E") for a in seg[1:]) and critical_in(cmd):
+            return decide("deny", f"{n} runs a script that names a release action (push to main, merge, workflow, deploy).")
     asks = []
     for seg in segs:
         name = os.path.basename(seg[0])
@@ -538,19 +627,22 @@ def bash_decision(cmd, cwd, root, depth=0):
                 return decide("deny", "Cloudflare deploys, rollbacks and secrets are the owner's (Deploy workflow is intentionally disabled).")
         elif name in ("curl", "wget", "http", "https", "xh"):
             rest = " ".join(seg)
-            if re.search(r"api\.github\.com|api\.cloudflare\.com", rest) and re.search(r"-X\s*(?:POST|PUT|PATCH|DELETE)|--request|(?:^|\s)-d\b|--data|-F\b|--form|--method", rest):
+            if re.search(r"api\.github\.com|api\.cloudflare\.com", rest) and re.search(r"-X\s*(?:POST|PUT|PATCH|DELETE)|--request|(?:^|\s)-d\b|--data|-F\b|--form|--method|--json", rest):
                 return decide("deny", "direct write to the GitHub or Cloudflare API is reserved for the owner.")
         elif INTERPRETERS.match(name):
             code = " ".join(seg[1:])
-            if CRITICAL_TEXT.search(code):
+            if critical_in(code):
                 return decide("deny", "inline script invokes a release action (push to main, merge, workflow, deploy).")
         kind, targets = deletes(seg)
         for t in targets:
             r = rel_path(t, cwd, root)
             if matches(r, EVIDENCE, parents=True) or matches(r, FROZEN, parents=True):
+                if kind == "delete" and (matches(r, FROZEN, parents=True) or tracked(r, root)):
+                    return decide("deny", f"{t}: committed validation evidence, ADRs and pre-registered documents are never deleted (append a dated correction instead).")
                 if kind == "delete":
-                    return decide("deny", f"{t}: validation evidence, ADRs and pre-registered documents are never deleted (append a dated correction instead).")
-                asks.append(decide("ask", f"moving {t} breaks links to recorded evidence; the owner confirms."))
+                    asks.append(decide("ask", f"deleting uncommitted file(s) under {t}; the owner confirms."))
+                else:
+                    asks.append(decide("ask", f"moving {t} breaks links to recorded evidence; the owner confirms."))
             if kind == "delete" and matches(r, GUARD_FILES, parents=True):
                 asks.append(decide("ask", f"deleting {t} removes an ORBITAL guard; the owner confirms."))
         paths, unknown = written_paths(seg)
@@ -558,6 +650,10 @@ def bash_decision(cmd, cwd, root, depth=0):
             paths = []  # restores tracked content; already "ask" above, and re-checked at commit
         if unknown:
             asks.append(decide("ask", f"{name} may modify tests, thresholds or evidence; changes are re-checked at commit."))
+        for p in interpreter_writes(seg):  # inferred from inline code: never a hard deny
+            r = rel_path(p, cwd, root)
+            if r and r != "." and any(matches(r, g) for g in (FROZEN, GENERATED, GUARD_FILES, ACCEPTANCE, EVIDENCE)):
+                asks.append(decide("ask", f"inline code may write {r} (protected); the owner confirms."))
         for p in paths:
             r = rel_path(p, cwd, root)
             if r is None or r == ".":
@@ -583,7 +679,10 @@ def commit_decision(gargs, cwd, root):
     if include_worktree:
         names |= set(git_out(["diff", "--name-only"], cwd).splitlines())
     reasons = []
+    deadline = time.monotonic() + 6.0  # stay inside the 10 s hook timeout
     for rel in sorted(n for n in names if n):
+        if time.monotonic() > deadline:
+            return decide("ask", "the guard ran out of time checking this commit's acceptance files; the owner confirms.")
         if matches(rel, FROZEN):
             return decide("deny", f"commit includes {rel}, which is pre-registered and must not change.")
         if matches(rel, GENERATED):
@@ -608,7 +707,7 @@ def commit_decision(gargs, cwd, root):
 RO_SIMPLE = {
     "ls", "cat", "head", "tail", "wc", "grep", "egrep", "rg", "jq", "sort", "uniq", "cut", "tr", "diff", "cmp",
     "file", "stat", "du", "tree", "basename", "dirname", "realpath", "pwd", "echo", "printf", "which", "date",
-    "sha256sum", "shasum", "md5", "test", "true", "false", "nl", "column", "less", "fold", "comm", "readlink", "cd",
+    "sha256sum", "shasum", "md5", "test", "true", "false", "nl", "column", "fold", "comm", "readlink", "cd",
 }
 RO_GIT = {"log", "show", "diff", "status", "blame", "rev-parse", "ls-files", "ls-tree", "grep", "shortlog", "describe",
           "merge-base", "cat-file", "for-each-ref", "rev-list", "name-rev", "show-ref", "ls-remote", "whatchanged", "range-diff"}
@@ -635,16 +734,27 @@ def readonly_decision(cmd, cwd, root):
         name = os.path.basename(seg[0])
         args = args_of(seg)
         if name in RO_SIMPLE:
+            if name == "sort" and any(a == "-o" or a.startswith("--output") or re.match(r"^-[a-zA-Z]*o", a) for a in args):
+                return decide("deny", "read-only agent: sort -o writes a file.")
+            if name == "uniq" and len([a for a in args if not a.startswith("-")]) >= 2:
+                return decide("deny", "read-only agent: uniq with an output file writes it.")
+            if name == "rg" and any(a.startswith("--pre") for a in args):
+                return decide("deny", "read-only agent: rg --pre runs a command.")
+            if name == "tree" and any(a == "-o" for a in args):
+                return decide("deny", "read-only agent: tree -o writes a file.")
             continue
-        if name == "find" and not ({"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprintf", "-fls"} & set(seg)):
+        if name == "find" and not ({"-delete", "-exec", "-execdir", "-ok", "-okdir", "-fprint", "-fprint0", "-fprintf", "-fls"} & set(seg)):
             continue
         if name == "sed" and "-n" in args and not any(a.startswith("-i") or a == "--in-place" for a in args):
             continue
         if name == "git":
             sub, gargs, _ = git_sub(seg)
+            pre = seg[1 : seg.index(sub)] if sub in seg else []
+            if any(a in ("-c", "--config-env") or a.startswith("--config-env=") or a.startswith("--exec-path") for a in pre):
+                return decide("deny", "read-only agent: git -c/--config-env can run commands.")
+            if any(a.startswith("--output") or a in ("-O", "--open-files-in-pager", "--ext-diff") for a in gargs):
+                return decide("deny", f"read-only agent: git {sub} with that option writes a file or runs a command.")
             if sub in RO_GIT:
-                if sub == "diff" and any(a.startswith("--output") for a in gargs):
-                    return decide("deny", "read-only agent: git diff --output writes a file.")
                 continue
             if sub == "branch" and all(a.startswith("-") and a in ("-a", "-r", "-v", "-vv", "--list", "--show-current", "--contains", "--merged", "--no-merged") or not a.startswith("-") and "--contains" in gargs for a in gargs):
                 continue
@@ -660,8 +770,8 @@ def readonly_decision(cmd, cwd, root):
             return decide("deny", f"read-only agent: gh {' '.join(args[:2])} is not read-only.")
         if name in ("pytest",) or (re.match(r"^python[\d.]*$", name) and (args[:2] == ["-m", "pytest"] or args[:2] == ["scripts/validation/run_v0_1_1.py", "--check"])):
             continue
-        if name == "pnpm" and (args[:1] and args[0] in RO_SCRIPTS or args[:2] == ["run", "test"]):
-            continue
+        if name == "pnpm" and (len(args) == 1 and args[0] in RO_SCRIPTS or args == ["run", "test"]):
+            continue  # no extra arguments: `pnpm lint --fix` or `pnpm test -u` would write files
         return decide("deny", f"read-only agent: '{name}' is not on the read-only allowlist (Read/Grep/Glob are available).")
     return None
 
@@ -879,6 +989,41 @@ def self_test():
         ("named const loosened", E("Edit", file_path=f"{repo}/{K}", old_string="const STATE = 1e-11;", new_string="const STATE = 1e-9;"), "ask"),
         ("sci literal loosened", E("Edit", file_path=f"{repo}/{K}", old_string="1e-12", new_string="1e-10"), "ask"),
         ("lowercase local ok", E("Edit", file_path=f"{repo}/{K}", old_string="const label = 'C1';", new_string="const label = 'C2';"), None),
+        # --- independent review findings (2026-12-01): bypasses
+        ("heredoc into bash", B("bash <<'EOF'\ngit push origin main\nEOF"), "deny"),
+        ("pipe into sh", B("echo 'gh pr merge 12' | sh"), "deny"),
+        ("python stdin list argv", B("python3 - <<'EOF'\nimport subprocess\nsubprocess.run(['gh','pr','merge','12'])\nEOF"), "deny"),
+        ("fnm-wrapped wrangler", B("fnm exec --using=../.nvmrc -- pnpm --filter @orbital/web exec wrangler deploy"), "deny"),
+        ("corepack wrangler", B("corepack pnpm exec wrangler deploy"), "deny"),
+        ("nice -n push", B("nice -n 10 git push origin main"), "deny"),
+        ("timeout -k push", B("timeout -k 5 60 git push origin main"), "deny"),
+        ("env -u push", B("env -u X git push origin main"), "deny"),
+        ("gh api -H merge", B("gh api --method PUT -H 'Accept: application/vnd.github+json' /repos/o/r/pulls/12/merge"), "deny"),
+        ("gh api -H enable", B("gh api -X PUT -H 'Accept: application/vnd.github+json' repos/o/r/actions/workflows/deploy.yml/enable"), "deny"),
+        ("gh run rerun asks", B("gh run rerun 123"), "ask"),
+        ("curl --json", B("curl --json '{}' https://api.github.com/repos/o/r/pulls/1/merge"), "deny"),
+        ("settings.local write", E("Write", file_path=f"{repo}/.claude/settings.local.json", content="{}"), "ask"),
+        ("skill edit asks", E("Edit", file_path=f"{repo}/.claude/skills/x/SKILL.md", old_string="a", new_string="b"), "ask"),
+        ("CLAUDE.md edit asks", E("Edit", file_path=f"{repo}/CLAUDE.md", old_string="a", new_string="b"), "ask"),
+        ("echo into settings.local", B("echo '{\"disableAllHooks\":true}' > .claude/settings.local.json"), "ask"),
+        # --- independent review findings: false positives removed
+        ("find exec grep ok", B("find . -name '*.ts' -exec grep -l x {} +"), None),
+        ("find exec sips evidence ok", B("find docs/validation -name '*.png' -exec sips -s format jpeg {} --out {}.jpg \\;"), None),
+        ("find exec rm evidence", B("find docs/validation -name '*.jpg' -exec rm {} +"), "deny"),
+        ("rm untracked evidence asks", B("rm docs/validation/new-shot.png"), "ask"),
+        ("python reads fixture ok", B(".venv/bin/python -c \"import json; print(json.load(open('fixtures/v1/a.json')))\""), None),
+        ("python hashes prereg ok", B("python3 -c \"import hashlib; print(hashlib.sha256(open('docs/requirements-0.1.1.md','rb').read()).hexdigest())\""), None),
+        ("python writes fixture asks", B("python3 -c \"open('fixtures/v1/a.json','w').write('{}')\""), "ask"),
+        # --- independent review findings: read-only allowlist holes
+        ("ro pnpm lint --fix", B("pnpm lint --fix", mode="readonly-bash"), "deny"),
+        ("ro pnpm test -u", B("pnpm test -u", mode="readonly-bash"), "deny"),
+        ("ro sort -o", B("sort -o out.txt in.txt", mode="readonly-bash"), "deny"),
+        ("ro uniq out", B("uniq in.txt out.txt", mode="readonly-bash"), "deny"),
+        ("ro rg --pre", B("rg --pre ./x pattern", mode="readonly-bash"), "deny"),
+        ("ro git -c fsmonitor", B("git -c core.fsmonitor=./x status", mode="readonly-bash"), "deny"),
+        ("ro git log --output", B("git log --output=x.txt", mode="readonly-bash"), "deny"),
+        ("ro find -fprint0", B("find . -fprint0 x", mode="readonly-bash"), "deny"),
+        ("ro less removed", B("less README.md", mode="readonly-bash"), "deny"),
     ]
     fails = 0
     for name, (mode, payload), want in cases:

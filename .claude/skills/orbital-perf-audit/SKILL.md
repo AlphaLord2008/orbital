@@ -21,7 +21,7 @@ Run in `web/`, prefixed with `fnm exec --using=../.nvmrc --` if needed:
 
 Report:
 - A table with columns metric | measured | budget (§ reference) | device/class | rendering (software/GPU) | pass/fail.
-- Comparison with the latest figures in `docs/validation/<milestone>/` (regressions over 10% are flagged).
+- Comparison with the latest figures in `docs/validation/<milestone>/`. Mention notable regressions. This comparison is informal and not a gate: only §6 budgets gate.
 - **Not measured:** each device class not physically run (B–D need the reference devices), real phones, and stock Safari or Firefox.
 
 Never present software-rendering or single-machine numbers as class B–D results. Never change a budget, retry count or timeout to pass. Append evidence; do not overwrite earlier results.

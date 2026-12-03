@@ -12,7 +12,7 @@ Run in order, stop at the first failure and root-cause it. Never adjust a gate.
 1. **Python suite:** `.venv/bin/python -m pytest -q` (all pass; report the count).
 2. **Registered cases:** `.venv/bin/python scripts/validation/run_v0_1_1.py --check`. It writes nothing and must report "6/6 cases pass".
 3. **Fixtures** (if physics output could change):
-   - On x86-64: `.venv/bin/python scripts/reference_mp.py && OPENBLAS_CORETYPE=Haswell .venv/bin/python scripts/generate_fixtures.py`, then `git diff --exit-code -- fixtures/`.
+   - On x86-64, as CI does: `.venv/bin/python -m pip install -e '.[dev]' numpy==2.5.5`, then `.venv/bin/python scripts/reference_mp.py && OPENBLAS_CORETYPE=Haswell .venv/bin/python scripts/generate_fixtures.py`, then `git diff --exit-code -- fixtures/`.
    - On Apple Silicon: do not regenerate for commit. CI's "Fixtures fresh" job is the check; say so. If fixtures must change, CI or `docker run --platform linux/amd64` produces them.
 4. **TS engine,** in `web/`, prefixed with `fnm exec --using=../.nvmrc --` if needed:
    - `pnpm test` (analytic validation, T1–T12, C1–C8 in Node)

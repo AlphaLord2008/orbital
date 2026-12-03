@@ -12,6 +12,11 @@
       "Bash(gh pr diff *)",
       "Bash(gh run view *)",
       "Bash(gh run list *)",
+      "Bash(gh workflow list)",
+      "Bash(gh workflow list *)",
+      "Bash(gh workflow view *)",
+      "Bash(gh release list *)",
+      "Bash(git tag -l *)",
       "Bash(.venv/bin/python -m pytest *)",
       "Bash(.venv/bin/python scripts/validation/run_v0_1_1.py --check)",
       "Bash(python3 .claude/hooks/guard.py --self-test)"
@@ -42,7 +47,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\" bash",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\" bash || { echo 'ORBITAL guard could not run (python3 missing or guard crashed); blocked until fixed' >&2; exit 2; }",
             "timeout": 10
           }
         ]
@@ -52,7 +57,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\" edit",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\" edit || { echo 'ORBITAL guard could not run (python3 missing or guard crashed); blocked until fixed' >&2; exit 2; }",
             "timeout": 10
           }
         ]

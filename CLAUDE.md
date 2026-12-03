@@ -15,7 +15,7 @@ ORBITAL is a physics-validated orbital mechanics simulator: an authoritative Pyt
 | Evidence tiers and what may be claimed | ADR-0008 |
 | Requirements | `docs/requirements-0.1.md`; `docs/requirements-0.1.1.md` (frozen); `docs/requirements-web-alpha.md` |
 | Evidence | `docs/validation/` |
-| Design identity and tokens | `docs/design/`; skills `orbital-design-director`, `orbital-threejs-engineering`, `orbital-visual-qa` |
+| Design identity and tokens | `docs/design/`; the owner's user-level skills (synced from claude.ai, not in this repository) `orbital-design-director`, `orbital-threejs-engineering`, `orbital-visual-qa` |
 
 Physics-specific procedure loads automatically from `.claude/rules/physics-validation.md` when physics files are touched.
 
