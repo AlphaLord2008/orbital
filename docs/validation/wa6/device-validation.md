@@ -45,7 +45,7 @@ Check that the `[perf]` line names your GPU, not SwiftShader or "Basic Render". 
 
 ## 2. Measurements on every device
 
-Use [`device-measure.js`](device-measure.js): paste the whole file into the console of the RC page. (It was tried on 2026-12-03 in Playwright Chromium, Firefox and a phone-sized WebKit against a local build, to check that the script works: `perf-audit-2026-12-03/11-measure-script-check.log`. That is not device evidence.)
+Use [`device-measure.js`](device-measure.js): paste the whole file into the console of the RC page. (It was tried on 2026-12-03 in Playwright Chromium, Firefox and a phone-sized WebKit against a local build, to check that the script works: `perf-audit-2026-12-03/11-measure-script-check.log` (in its second run, only the first line per browser is an uncached load). That is not device evidence.)
 
 - iPhone: Settings → Safari → Advanced → Web Inspector; connect by cable; Mac Safari → Develop menu → the phone → the page.
 - Android: enable USB debugging; connect; desktop Chrome → `chrome://inspect` → Inspect.
