@@ -1,0 +1,128 @@
+# WA-6 physical-device validation: checklist
+
+For the owner. Budgets and classes: requirements-web-alpha §6; accessibility: §7. State before these sessions: [`perf-audit-2026-12-03/`](perf-audit-2026-12-03/README.md). **Nothing below has been run on a release candidate.**
+
+Rules: test the one release-candidate build (check the build hash on screen). Emulated devices, simulators, Playwright's phone viewports and software rendering never count as a device. A failure is recorded as it happened; no test or budget is edited. Anything a device cannot report is written "not run", with the reason.
+
+## 0. Before any session
+
+1. The release-candidate preview is uploaded (`docs/deploy.md`, "Release-candidate preview"). Below, `RC` is its URL.
+2. Note for each device: class, maker and model, year, CPU/GPU, RAM, OS version, browser versions, display resolution and scaling, mains or battery. Battery saver and Low Power Mode off.
+
+## 1. Automated runs (desktops)
+
+**Class A, your Mac** (zsh, from your clone; `$SHA` is the release-candidate commit; skip the second line if `../orbital-rc` exists from the upload):
+
+```sh
+git fetch origin
+git worktree add --detach ../orbital-rc $SHA
+cd ../orbital-rc/web
+fnm exec --using=../.nvmrc -- pnpm install --frozen-lockfile
+fnm exec --using=../.nvmrc -- pnpm --filter @orbital/web exec playwright install chromium firefox webkit
+cd apps/web
+export ORBITAL_BASE_URL=https://wa6-rc-orbital-web.harshuvaibhav.workers.dev
+fnm exec --using=../../../.nvmrc -- pnpm exec playwright test -c playwright.hw.config.ts 2>&1 | tee ~/wa6-class-A.log
+fnm exec --using=../../../.nvmrc -- pnpm exec lhci autorun --config=lighthouserc.preview.json --collect.url="$ORBITAL_BASE_URL/" 2>&1 | tee ~/wa6-lighthouse.log
+```
+
+**Class B, Windows laptop** (PowerShell; first install Git and Node 26.13.1 from nodejs.org). These commands have not been tried on Windows.
+
+```powershell
+npm install -g pnpm@12.23.0
+git clone https://github.com/AlphaLord2008/orbital.git; cd orbital
+git checkout <SHA>
+cd web
+pnpm install --frozen-lockfile
+pnpm --filter @orbital/web exec playwright install chromium
+cd apps/web
+$env:ORBITAL_BASE_URL = "https://wa6-rc-orbital-web.harshuvaibhav.workers.dev"
+pnpm exec playwright test -c playwright.hw.config.ts perf smoke render --project=chromium 2>&1 | Tee-Object "$HOME\wa6-class-B.log"
+```
+
+Check that the `[perf]` line names your GPU, not SwiftShader or "Basic Render". **A passing run is not a class pass:** `perf.spec.ts` gates only liveness and INP. Compare its figures with §3 by hand.
+
+## 2. Measurements on every device
+
+Use [`device-measure.js`](device-measure.js): paste the whole file into the console of the RC page. (It was tried on 2026-12-03 in Playwright Chromium, Firefox and a phone-sized WebKit against a local build, to check that the script works. That is not device evidence.)
+
+- iPhone: Settings → Safari → Advanced → Web Inspector; connect by cable; Mac Safari → Develop menu → the phone → the page.
+- Android: enable USB debugging; connect; desktop Chrome → `chrome://inspect` → Inspect.
+- An attached inspector adds some overhead. If a figure narrowly fails, note it and repeat; keep both.
+
+| Step | Do | Run | Record |
+|---|---|---|---|
+| M1 | New private window (empty cache), open `RC/`, wait 10 s | `orbital.state()` | `transferKB`, `fontKB`, build |
+| M2 | Let the ISS preset play | `await orbital.frames()` | fps, p95, long tasks, `playing: true` |
+| M3 | Open the scenario controls | `await orbital.runs()` | normal p95 (steps ≤ 100,000) |
+| M4 | Open `RC/?v=1&h=400000&k=1&dt=1&d=999000s&m=e`, paste the file again, open the scenario controls | `await orbital.runs()` | large p95 (steps 999,000), long tasks |
+| M5 | During one large run, scrub and turn the view | by eye | stays usable; progress shown |
+| M6 | By hand: pause, play, scrub, change rate and preset; zoom fully in; wait 5 s | `orbital.state()` | worst interaction, Earth texture tier and size, heap |
+| M7 | Classes A and D: screen-record a reload of `RC/` | count video frames | seconds until the orbit is visible |
+| M8 | Class A: after M4, DevTools → Memory, take a heap snapshot | — | JS heap and array-buffer totals |
+
+Copy each printed JSON line into a text file per device.
+
+## 3. Pass limits
+
+| Measure | A | B | C | D |
+|---|---|---|---|---|
+| Normal p95 | ≤ 100 ms | ≤ 200 ms | ≤ 200 ms | ≤ 400 ms |
+| Large p95 | ≤ 400 ms | ≤ 1.0 s | ≤ 1.5 s | ≤ 3.0 s |
+| Frame rate | 60 | ≥ 30 | ≥ 30 | ≥ 24 |
+| Frame p95 | ≤ 25 ms | ≤ 50 ms | ≤ 50 ms | ≤ 63 ms |
+| Orbit visible | ≤ 3.0 s | — | — | ≤ 5.0 s |
+| Earth texture (§6.1) | 8K | 4K | 4K | 2K |
+| GPU texture | ≤ 192 MB | — | ≤ 64 MB | ≤ 64 MB |
+
+All classes: INP ≤ 200 ms; playback long-task blocking ≤ 5 % (400 ms in an 8 s sample); no task over 50 ms from receiving or drawing a result. Where the browser reports no long tasks or interaction times (Safari, partly Firefox), write "not run".
+
+## 4. Screen readers (WA-A10)
+
+Pairs: VoiceOver with Safari on macOS; VoiceOver with Safari on iOS; NVDA (free, nvaccess.org) with Firefox and with Chrome on Windows. On macOS turn on Safari → Settings → Advanced → "Press Tab to highlight each item". Mark each row pass or fail and quote what was spoken when it fails.
+
+| # | Task | Passes when |
+|---|---|---|
+| S1 | Load `RC/`, read from the top | Title, headline and readouts are read with units; the 3D view is announced as an image that names the scenario, period, classification and status (WA-A1) |
+| S2 | Tab (or swipe) through the page | Order is logical; every control has a name and state; no trap |
+| S3 | Switch Explore → Analyze | The mode control announces which option is checked |
+| S4 | Open the scenario controls, load the E1 preset | Run completion and the evidence tier are announced; no continuous narration during playback (WA-A3) |
+| S5 | Type an out-of-range altitude, press Enter | The error is announced and tied to the field; the old run is not presented as new |
+| S6 | Open Data view, move through the table, close it | Dialog name and table headers are read; focus returns to the button |
+| S7 | Play, pause and step the timeline | Button name and state change; the slider reads a time with units |
+| S8 | Desktop: open keyboard shortcuts with `?`, close with Esc | Sheet is announced; focus returns to where it was |
+
+## 5. Stock browsers (WA-N4)
+
+Safari on macOS and on iOS, Firefox and Edge as installed (not Playwright's builds). Record versions. In each: J1 (orbit playing, methodology one click away, no console errors); J2 (drag altitude, GEO preset); J3 (E1, k = 1.11, I1, X1); J4 (ISS, then Coarse step, drift plots grow); J5 (copy link, reopen it, presentation mode); J6 (invalid input); J8 (switch modes while playing, reload the link); CSV download; zoom the view; resize or rotate.
+
+## 6. Layout and touch
+
+| # | Check | Where |
+|---|---|---|
+| L1 | 200 % browser zoom: nothing lost or overlapping (WA-A9) | desktops |
+| L2 | With the on-screen keyboard open, the focused field and its sheet stay visible; playback controls cover no input (WA-A12) | iPhone, Android |
+| L3 | Portrait and landscape; notch and home-bar areas respected | iPhone, Android |
+| L4 | All controls reachable, targets at least 44 px; frame rate holds while playing (J7) | class C phone |
+| L5 | Reduced motion on: paused on load, nothing moves by itself (WA-A7) | one desktop, one phone |
+
+## 7. Proposed exceptions (none approved)
+
+The roadmap accepts WA-6 when every §6 budget "is met or has an exception you approved", with accessibility evidence recorded. Approve an item by naming its ID in writing; it is then recorded here with the date. An exception never turns "not run" into "passed", and the release notes and methodology "Known limits" should name each one.
+
+| ID | Applies | Unmet criteria | Proposal |
+|---|---|---|---|
+| EX-1 | No class B laptop | §6.2 class B: normal ≤ 200 ms, large ≤ 1.0 s, ≥ 30 fps; §6.4 frame p95 ≤ 50 ms, INP, blocking; §6.1 class B quality | Release the Alpha with class B "not measured"; measure before any release claims it |
+| EX-2 | No class C phone | §6.2 class C: normal ≤ 200 ms, large ≤ 1.5 s, ≥ 30 fps, texture ≤ 64 MB; §6.4 frame p95 ≤ 50 ms, INP, blocking; J7 | **Not recommended:** phone viewing is a stated journey and a phone is easy to borrow |
+| EX-3 | No class D Android | §6.2 class D: normal ≤ 400 ms, large ≤ 3.0 s, ≥ 24 fps, orbit visible ≤ 5.0 s, texture ≤ 64 MB; §6.4 frame p95 ≤ 63 ms, INP, blocking; §6.1 class D quality | As EX-1, for class D |
+| EX-4 | No Windows machine | WA-A10 NVDA pass; WA-N4 Edge, and Firefox on Windows | Release with NVDA "not run". WA-A10 names NVDA, so borrowing a machine is preferable |
+| EX-5 | No iPhone or iPad | WA-N4 Safari on iOS; WA-A12 on iOS; VoiceOver on iOS | **Not recommended** |
+| EX-6 | Only current browser versions available | WA-N4 previous major version of Chrome, Edge, Firefox and Safari | Test current versions only, and record them |
+| EX-7 | Now | §6.2 fonts ≤ 120 KB: 145.8 KB measured | Accept up to 146 KB for `web-v0.1.0`, keeping the approved typography. The alternative is a fix: without Sans 300 and Serif italic the total is 100.6 KB, but the design changes |
+| EX-8 | After classes B and D are measured | §6.1 pixel ratio, texture and MSAA settings for B and D are not implemented | If their §6.2 figures pass, accept the current settings; otherwise implement §6.1 and re-measure |
+| EX-9 | Now (a ruling) | §6.2 "JS heap ≤ 250 MB at the step cap" does not say whether array buffers count | Either V8 heap only (14.6 MB, met), or including array buffers (315 MB before garbage collection, over) |
+
+## 8. What to send back
+
+Per device: the details from §0, the log files, the JSON lines, the M5, M7 and M8 notes, the S, J and L results, and screenshots of anything wrong. Remove e-mail addresses and personal names first: the repository is public. Results are recorded under `docs/validation/wa6/devices/` and each criterion reported as met, missed or not run.
+
+A finding **blocks** WA-6 if it misses a budget or requirement without an approved exception, gives a wrong or unreadable result, or stops a journey. Cosmetic findings are logged and deferred.

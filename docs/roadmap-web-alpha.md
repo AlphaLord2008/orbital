@@ -107,6 +107,8 @@ Accessibility (axe zero, keyboard and screen-reader passes); responsive layouts;
 
 Remaining for acceptance: §7 of `docs/validation/wa6/README.md` (classes B–D, real phone, screen readers, stock Safari and Firefox).
 
+**Update (2026-12-03).** PRs #11 and #12 are merged; WA-6 is still not accepted. A budget audit (`docs/validation/wa6/perf-audit-2026-12-03/`) found first-view fonts over budget (145.8 KB, ≤ 120 KB) and §6.1 render quality for classes B and D not implemented. Device checklist and proposed exceptions (none approved): `docs/validation/wa6/device-validation.md`. Production release stays after WA-7 and G3.
+
 ### WA-7 — Usability test (8–12 h)
 
 About five moderated think-aloud sessions on the release candidate (protocol in the proposal §15), with tasks from J1–J5. Report in `docs/validation/usability-alpha.md`.
