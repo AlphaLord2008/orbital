@@ -1,0 +1,7 @@
+# device-measure.js script check, 2026-12-03: emulated Playwright browsers against a local build. Checks that the script runs; NOT device evidence.
+chromium 10o fps 28.4 playing true steps 57238 times 42,45,40 {"tier":"2k","MiB":10.7} build e1482fd
+chromium 999000s fps 27.3 playing true steps 999000 times 339,358 {"tier":"2k","MiB":10.7} build e1482fd
+webkit-phone-viewport 10o fps 60.2 playing true steps 57314 times 27,37,33 {"tier":"2k","MiB":10.7} open Analyze to see the build
+webkit-phone-viewport 999000s fps 60.1 playing true steps 999000 times 220,236 {"tier":"2k","MiB":10.7} open Analyze to see the build
+firefox 10o fps 117.3 playing true steps 57212 times 16,15,17 {"tier":"2k","MiB":10.7} build e1482fd
+firefox 999000s fps 119.7 playing true steps 999000 times 185,196 {"tier":"2k","MiB":10.7} build e1482fd

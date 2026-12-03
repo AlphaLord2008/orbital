@@ -35,14 +35,16 @@ Gives one build an HTTPS address for device testing **without changing productio
 
 **The address is unlisted, not private:** anyone who has it can open it. Restricting it needs Cloudflare Access, an account setting that would also block the automated device runs unless they were given credentials. This repository and the naming pattern are public.
 
-`$SHA` is the release-candidate commit on `main`, with CI green on exactly that commit. Run from your clone, in zsh:
+`SHA` is the full hash of the release-candidate commit on `main`, with CI green on exactly that commit. Run from your clone, in zsh, one line at a time, and stop if a line fails:
 
 ```sh
+SHA=                                                # paste the full commit hash after "="
 PROD=https://orbital-web.harshuvaibhav.workers.dev
 curl -s $PROD/ | grep -Eo '/assets/index-[A-Za-z0-9_-]+\.js' | head -1   # production, before
 
 git fetch origin
-git worktree add --detach ../orbital-rc $SHA
+git merge-base --is-ancestor "${SHA:?set SHA first}" origin/main && echo "on main"   # must print
+git worktree add --detach ../orbital-rc "${SHA:?set SHA first}"
 cd ../orbital-rc/web
 fnm exec --using=../.nvmrc -- pnpm install --frozen-lockfile
 env -u GITHUB_SHA fnm exec --using=../.nvmrc -- pnpm build               # stamps $SHA into the page

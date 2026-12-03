@@ -11,11 +11,11 @@ Rules: test the one release-candidate build (check the build hash on screen). Em
 
 ## 1. Automated runs (desktops)
 
-**Class A, your Mac** (zsh, from your clone; `$SHA` is the release-candidate commit; skip the second line if `../orbital-rc` exists from the upload):
+**Class A, your Mac** (zsh, from your clone; first set `SHA` as in `docs/deploy.md`; skip the `worktree add` line if `../orbital-rc` exists from the upload):
 
 ```sh
 git fetch origin
-git worktree add --detach ../orbital-rc $SHA
+git worktree add --detach ../orbital-rc "${SHA:?set SHA to the release-candidate commit}"
 cd ../orbital-rc/web
 fnm exec --using=../.nvmrc -- pnpm install --frozen-lockfile
 fnm exec --using=../.nvmrc -- pnpm --filter @orbital/web exec playwright install chromium firefox webkit
@@ -24,6 +24,8 @@ export ORBITAL_BASE_URL=https://wa6-rc-orbital-web.harshuvaibhav.workers.dev
 fnm exec --using=../../../.nvmrc -- pnpm exec playwright test -c playwright.hw.config.ts 2>&1 | tee ~/wa6-class-A.log
 fnm exec --using=../../../.nvmrc -- pnpm exec lhci autorun --config=lighthouserc.preview.json --collect.url="$ORBITAL_BASE_URL/" 2>&1 | tee ~/wa6-lighthouse.log
 ```
+
+If `lhci` finds no Chrome, set `CHROME_PATH` to a Chrome or Chromium executable first (the audit used Playwright's Chromium).
 
 **Class B, Windows laptop** (PowerShell; first install Git and Node 26.13.1 from nodejs.org). These commands have not been tried on Windows.
 
@@ -43,7 +45,7 @@ Check that the `[perf]` line names your GPU, not SwiftShader or "Basic Render". 
 
 ## 2. Measurements on every device
 
-Use [`device-measure.js`](device-measure.js): paste the whole file into the console of the RC page. (It was tried on 2026-12-03 in Playwright Chromium, Firefox and a phone-sized WebKit against a local build, to check that the script works. That is not device evidence.)
+Use [`device-measure.js`](device-measure.js): paste the whole file into the console of the RC page. (It was tried on 2026-12-03 in Playwright Chromium, Firefox and a phone-sized WebKit against a local build, to check that the script works: `perf-audit-2026-12-03/11-measure-script-check.log`. That is not device evidence.)
 
 - iPhone: Settings → Safari → Advanced → Web Inspector; connect by cable; Mac Safari → Develop menu → the phone → the page.
 - Android: enable USB debugging; connect; desktop Chrome → `chrome://inspect` → Inspect.
@@ -51,7 +53,7 @@ Use [`device-measure.js`](device-measure.js): paste the whole file into the cons
 
 | Step | Do | Run | Record |
 |---|---|---|---|
-| M1 | New private window (empty cache), open `RC/`, wait 10 s | `orbital.state()` | `transferKB`, `fontKB`, build |
+| M1 | New private window (empty cache), open `RC/`, wait 10 s | `orbital.state()` | `transferKB`, `largerTextureKB`, `fontKB`, build |
 | M2 | Let the ISS preset play | `await orbital.frames()` | fps, p95, long tasks, `playing: true` |
 | M3 | Open the scenario controls | `await orbital.runs()` | normal p95 (steps ≤ 100,000) |
 | M4 | Open `RC/?v=1&h=400000&k=1&dt=1&d=999000s&m=e`, paste the file again, open the scenario controls | `await orbital.runs()` | large p95 (steps 999,000), long tasks |
@@ -59,6 +61,8 @@ Use [`device-measure.js`](device-measure.js): paste the whole file into the cons
 | M6 | By hand: pause, play, scrub, change rate and preset; zoom fully in; wait 5 s | `orbital.state()` | worst interaction, Earth texture tier and size, heap |
 | M7 | Classes A and D: screen-record a reload of `RC/` | count video frames | seconds until the orbit is visible |
 | M8 | Class A: after M4, DevTools → Memory, take a heap snapshot | — | JS heap and array-buffer totals |
+
+Reading M1: `transferKB` leaves out the 4K and 8K Earth textures, which load only after the first orbit and are listed as `largerTextureKB`. It still includes anything else fetched after the first orbit, so it is an upper bound on the §6.2 transfer budget (1.2 MB).
 
 Copy each printed JSON line into a text file per device.
 
@@ -93,7 +97,7 @@ Pairs: VoiceOver with Safari on macOS; VoiceOver with Safari on iOS; NVDA (free,
 
 ## 5. Stock browsers (WA-N4)
 
-Safari on macOS and on iOS, Firefox and Edge as installed (not Playwright's builds). Record versions. In each: J1 (orbit playing, methodology one click away, no console errors); J2 (drag altitude, GEO preset); J3 (E1, k = 1.11, I1, X1); J4 (ISS, then Coarse step, drift plots grow); J5 (copy link, reopen it, presentation mode); J6 (invalid input); J8 (switch modes while playing, reload the link); CSV download; zoom the view; resize or rotate.
+Safari on macOS and on iOS, Firefox, Chrome and Edge as installed (Edge also runs on the Mac) (not Playwright's builds). Record versions. In each: J1 (orbit playing, methodology one click away, no console errors); J2 (drag altitude, GEO preset); J3 (E1, k = 1.11, I1, X1); J4 (ISS, then Coarse step, drift plots grow); J5 (copy link, reopen it, presentation mode); J6 (invalid input); J8 (switch modes while playing, reload the link); CSV download; zoom the view; resize or rotate.
 
 ## 6. Layout and touch
 
@@ -114,12 +118,15 @@ The roadmap accepts WA-6 when every §6 budget "is met or has an exception you a
 | EX-1 | No class B laptop | §6.2 class B: normal ≤ 200 ms, large ≤ 1.0 s, ≥ 30 fps; §6.4 frame p95 ≤ 50 ms, INP, blocking; §6.1 class B quality | Release the Alpha with class B "not measured"; measure before any release claims it |
 | EX-2 | No class C phone | §6.2 class C: normal ≤ 200 ms, large ≤ 1.5 s, ≥ 30 fps, texture ≤ 64 MB; §6.4 frame p95 ≤ 50 ms, INP, blocking; J7 | **Not recommended:** phone viewing is a stated journey and a phone is easy to borrow |
 | EX-3 | No class D Android | §6.2 class D: normal ≤ 400 ms, large ≤ 3.0 s, ≥ 24 fps, orbit visible ≤ 5.0 s, texture ≤ 64 MB; §6.4 frame p95 ≤ 63 ms, INP, blocking; §6.1 class D quality | As EX-1, for class D |
-| EX-4 | No Windows machine | WA-A10 NVDA pass; WA-N4 Edge, and Firefox on Windows | Release with NVDA "not run". WA-A10 names NVDA, so borrowing a machine is preferable |
+| EX-4 | No Windows machine | WA-A10 NVDA pass; Firefox on Windows | Release with NVDA "not run". WA-A10 names NVDA, so borrowing a machine is preferable |
 | EX-5 | No iPhone or iPad | WA-N4 Safari on iOS; WA-A12 on iOS; VoiceOver on iOS | **Not recommended** |
 | EX-6 | Only current browser versions available | WA-N4 previous major version of Chrome, Edge, Firefox and Safari | Test current versions only, and record them |
-| EX-7 | Now | §6.2 fonts ≤ 120 KB: 145.8 KB measured | Accept up to 146 KB for `web-v0.1.0`, keeping the approved typography. The alternative is a fix: without Sans 300 and Serif italic the total is 100.6 KB, but the design changes |
+| EX-7 | Now | §6.2 fonts ≤ 120 KB: first view on a cold load 145.8 KB (Explore), 151.0 KB (an Analyze link); 175.3 KB after switching Explore → Analyze | Accept up to 152 KB for a cold load of either view and 176 KB after switching, for `web-v0.1.0`, keeping the approved typography. The alternative is a fix. Dropping Sans 300 and Serif italic brings Explore to 100.6 KB but an Analyze link only to about 130.1 KB, so Analyze needs a further cut; both change the design |
 | EX-8 | After classes B and D are measured | §6.1 pixel ratio, texture and MSAA settings for B and D are not implemented | If their §6.2 figures pass, accept the current settings; otherwise implement §6.1 and re-measure |
-| EX-9 | Now (a ruling) | §6.2 "JS heap ≤ 250 MB at the step cap" does not say whether array buffers count | Either V8 heap only (14.6 MB, met), or including array buffers (315 MB before garbage collection, over) |
+| EX-9 | Now (a ruling) | §6.2 "JS heap ≤ 250 MB at the step cap" does not say whether array buffers count | Either V8 heap only (main thread 14.6 MB, within budget), or including array buffers (315 MB before garbage collection, over). The worker's heap is not measured either way |
+| EX-10 | Now | §6.3.3 progress display (M5 checks it by eye) and §6.3.4 supersession within one frame: no timing measurement on any class | For §6.3.4, accept the evidence that exists: runs yield between 50,000-step chunks and the last input wins (smoke test). Otherwise a measurement must be written |
+
+EX-1 to EX-3 also leave §6.3 items 2–4 unverified on the missing class.
 
 ## 8. What to send back
 

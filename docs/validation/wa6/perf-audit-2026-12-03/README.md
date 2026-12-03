@@ -55,4 +55,4 @@ Classes B–D; real phones; stock Safari and Firefox; a deployed URL (compressio
 
 ## Files
 
-`01`–`07`: command logs. `08`: probe for fonts, large runs and heap (`probe.mjs.txt`). `09`: transfer estimate. `10`: 8K texture probe (`probe-texture.mjs.txt`). `lighthouse-*.json`, `environment.json`. The probes are ad hoc scripts, not repository tests.
+`01`–`07`: command logs. `08`: probe for fonts, large runs and heap (`probe.mjs.txt`). `09`: transfer estimate. `10`: 8K texture probe (`probe-texture.mjs.txt`). `11`: a check that `../device-measure.js` runs, in emulated browsers (`measure-script-check.mjs.txt`). `lighthouse-*.json`, `environment.json`. The probes are ad hoc scripts, not repository tests.

@@ -98,6 +98,7 @@
       });
     },
     state() {
+      const larger = entries().filter((e) => /earth-[48]k/.test(e.name));
       const t = document.querySelector('[data-earth-texture]')?.dataset;
       return print({
         build:
@@ -108,9 +109,11 @@
           ? { tier: t.earthTexture, MiB: +(t.earthTextureBytes / 1048576).toFixed(1) }
           : 'no 3D view',
         worstInteractionMs: supported.includes('event') ? (worst ?? 'none over 16 ms') : missing,
-        // Upper bound for "transfer before first orbit": everything this page load fetched.
+        // Upper bound for "transfer before first orbit": everything this page load fetched,
+        // less the 4K and 8K textures, which are requested only once the orbit is on screen.
         // Meaningful only on a first, uncached load, before orbital.runs().
-        transferKB: Math.round(kb(entries(), 'transferSize')),
+        transferKB: Math.round(kb(entries(), 'transferSize') - kb(larger, 'transferSize')),
+        largerTextureKB: Math.round(kb(larger, 'transferSize')),
         fontKB: +kb(
           entries().filter((e) => /\.woff2?$/.test(e.name)),
           'encodedBodySize',
