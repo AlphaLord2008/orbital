@@ -31,3 +31,7 @@ web/**/playwright-report/
 web/**/.lighthouseci/
 web/**/.wrangler/
 *.tsbuildinfo
+
+# Claude Code: personal settings and notes stay local (shared config is .claude/settings.json)
+.claude/settings.local.json
+CLAUDE.local.md
