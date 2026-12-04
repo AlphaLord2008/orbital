@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { propagate } from '@orbital/engine';
+import { runDiagnostics } from '../sim/diagnostics';
+import { buildRun, PRESETS } from '../sim/scenario';
 import { testResult } from '../sim/testResult';
 import {
   altitudeAt,
@@ -86,5 +89,25 @@ describe('altitude envelope without a per-sample array', () => {
     const all = Float64Array.from({ length: r.x.length }, (_, k) => altitudeAt(r, k));
     for (const cols of [1, 7, 320, 5003, 9000])
       expect(altitudeEnvelope(r, cols)).toEqual(envelope(all, cols));
+  });
+});
+
+describe('altitude range', () => {
+  it("is the worker's measured range: exactly the extremes of every sample", () => {
+    for (const id of ['V0', 'E1', 'I1', 'P2'] as const) {
+      const b = buildRun(PRESETS[id].scenario);
+      if (!b.ok) throw new Error(b.message);
+      const t = propagate([...b.run.r0], [...b.run.v0], b.run.dt, b.run.nSteps);
+      let min = Infinity;
+      let max = -Infinity;
+      for (let k = 0; k < t.x.length; k++) {
+        const a = altitudeAt(t, k);
+        min = Math.min(min, a);
+        max = Math.max(max, a);
+      }
+      const d = runDiagnostics({ ...t }); // frees only its own temporaries
+      expect(d.altMinRun / 1000).toBe(min);
+      expect(d.altMaxRun / 1000).toBe(max);
+    }
   });
 });
