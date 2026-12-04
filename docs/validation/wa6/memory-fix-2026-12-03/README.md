@@ -8,7 +8,7 @@ Metric (ruling 2026-12-03): V8 used heap plus array-buffer backing stores, main 
 
 ## What changed
 
-- Run buffers are freed when their last reader lets go (`web/apps/web/src/sim/lifetime.ts`): cache, delivery to the UI until a newer run is committed, or an explicit hold (the 3D scene). Reading a released result throws.
+- Run buffers are freed when their last reader lets go (`web/apps/web/src/sim/lifetime.ts`): cache, delivery to the UI until a newer run is committed, or an explicit hold (the 3D scene). The main readers (sample readouts, scene geometry and frames, altitude envelope, CSV) throw on a released result; other reads rely on the ownership rules.
 - Result cache 160 → 60 MiB.
 - The worker frees two temporary `Float64Array`s (16 MB at the step cap).
 - CSV chunks go into Blobs as they are made.
@@ -30,7 +30,9 @@ Physics, engine, tolerances, fixtures and acceptance thresholds: unchanged.
 
 One earlier trial session of the change (`smoke.jsonl`) gave 273 MB for the superseded-input scenario.
 
-Ordinary runs (about 55,000 steps, one session): peak 169 → 86 MB.
+Ordinary runs (about 55,000 steps, one session): peak 169 → 86 MB. The smaller cache holds fewer of them: going back to the first 10 of 40 runs was 10 cache hits on `main` and 0 with the change (recomputed, p95 18 ms).
+
+The CSV figure falls partly because the file, about 82 MB at the step cap, now sits in Blob storage, which the ruled metric does not count: it is moved out of the measured memory, not freed.
 
 ## Why the two scenarios miss
 
@@ -72,7 +74,8 @@ At `c23673f` plus a test-only commit (`6256475`):
 - Unit tests 241/241; mutation M1–M7 caught.
 - Browser conformance, Chromium, Firefox and WebKit: 471/471 (at `c23673f`).
 - E2E, three browsers: 89 passed, 4 skipped (Chromium-only APIs), at `c23673f`.
-- Deliberate bugs in the ownership rule (ignoring the screen, a holder, the cache, or late results) each fail unit tests.
+- Deliberate bugs in the ownership rule (ignoring the screen, a holder, the cache, or late results) each fail unit tests (`ownership-deliberate-bugs.log`).
+- After review, two small changes (a repeated delivery is not recorded twice; the scene takes its hold after preparing) plus one test: format, lint, typecheck, 242/242 unit tests, mutation, boundary, build, size (JS 257.08 KB) and e2e (89 passed, 4 skipped) pass. Memory, latency and conformance were **not** rerun on that commit.
 
 The unit tests are the guarantee against early release; the browser tests in `e2e/memory.spec.ts` exercise the real app but would not catch every ordering mistake.
 

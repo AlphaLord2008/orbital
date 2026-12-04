@@ -10,8 +10,9 @@
  *  - **hold**: an explicit reader that switches results on its own schedule (the 3D scene, on
  *    its next animation frame).
  * When the last owner lets go, the buffers are detached at once. A detached array reads as empty
- * without complaint, so every reader of samples calls `assertReadable` first: reading a released
- * result is an error, never silently wrong.
+ * without complaint, so the entry points that read a run (sample readouts, scene geometry and
+ * frames, altitude envelope, CSV) call `assertReadable` first and fail loudly. The ownership
+ * rules, not that check, are what keep every other reader safe.
  */
 import type { RunResult } from './protocol';
 
@@ -63,7 +64,7 @@ export class ResultOwnership {
 
   deliver(r: RunResult): void {
     assertReadable(r);
-    this.delivered.push(r);
+    if (this.delivered.at(-1) !== r) this.delivered.push(r); // a repeat changes nothing
   }
 
   /** The UI has committed `r`: everything delivered before it has left the screen. */

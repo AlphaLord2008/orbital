@@ -58,6 +58,21 @@ describe('result ownership: no premature release', () => {
   });
 });
 
+describe('result ownership: repeated delivery', () => {
+  it('delivering the result already newest does not retain anything extra', () => {
+    const own = new ResultOwnership();
+    const a = testResult(1, 8);
+    const b = testResult(2, 8);
+    own.deliver(a);
+    own.shown(a);
+    own.deliver(a); // cache hit on the run already on screen: React will not re-commit it
+    own.deliver(b);
+    own.shown(b);
+    expect(freed(a)).toBe(true);
+    expect(intact(b)).toBe(true);
+  });
+});
+
 describe('result ownership: active visualization', () => {
   it('a holder (the 3D scene between animation frames) keeps a superseded result readable', () => {
     const own = new ResultOwnership();

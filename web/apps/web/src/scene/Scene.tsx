@@ -252,8 +252,9 @@ function createView(host: HTMLElement, onContext: (lost: boolean) => void): View
   let dropResult: (() => void) | null = null;
   const sync = (r: RunResult | null) => {
     if (!r || prepared.current?.result === r) return;
+    const next = prepare(r); // first: if it throws, nothing is left held
     const drop = ownership.hold(r);
-    prepared.current = prepare(r);
+    prepared.current = next;
     dropResult?.();
     dropResult = drop;
     segIdx.current = -1;
