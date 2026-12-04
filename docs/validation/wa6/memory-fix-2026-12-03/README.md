@@ -97,7 +97,13 @@ CI run 47252347203: 8/10 jobs passed.
 - **WebKit:** the existing CSV export test (`journeys.spec.ts`) timed out in `page.goto`; the trace shows the document request never got a response, so no code from this change had run in that page. **Cause not established.**
 - **Local:** a further full run failed the near-escape smoke test again. Its snapshot showed a healthy page at the last step: the whole test had run past 30 s.
 
-**Correction.** The load averages of 25–35 quoted above were mostly produced by the Playwright suite itself, not by other activity. The new tests drew a playing 3D view in software alongside the other tests. The two that do not test playback now run paused, and the first was split in two (every assertion kept, no timeout changed). Then five full Chromium runs passed, with the near-escape test at 9.8–10.3 s (`main`: 9.5–10.8 s) (`after-test-change-timing.log`). That the new tests caused both near-escape failures fits all of this; the first failure's output was never captured.
+**Correction.** The load averages of 6–35 quoted above were mostly produced by the Playwright suite itself, not by other activity. The new tests drew a playing 3D view in software alongside the other tests. The two that do not test playback now run paused, and the first was split in two (every assertion kept, no timeout changed). Then five full Chromium runs passed, with the near-escape test at 9.8–10.3 s (`main`: 9.5–10.8 s) (`after-test-change-timing.log`). That the new tests caused both near-escape failures fits all of this; the first failure's output was never captured.
+
+## Notes from the re-review
+
+- The deliberate bugs in `ownership-deliberate-bugs.log` were run on the tree committed as `b3ff55b`, one at a time: `sweep` ignoring delivered results; ignoring holds; ignoring the cache; and the client not discarding a superseded result.
+- The repeated-delivery test characterises behaviour that already held; it is not a regression test.
+- After the split, the Data view and CSV assertions run on a first computation after one release, paused. The recomputed run in the first test is now also checked for numeric readouts.
 
 ## Files
 

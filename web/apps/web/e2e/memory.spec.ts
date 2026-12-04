@@ -67,6 +67,7 @@ test('large runs replace each other while playing: nothing reads a released resu
   // Asked for again, an evicted run is computed again, never served from freed memory.
   await run(page, '500.000');
   await expect(page.locator('main')).toHaveAttribute('data-run-cached', 'false');
+  await readoutsAreNumbers(page);
   await sceneAlive(page);
   expect(errors).toEqual([]);
 });

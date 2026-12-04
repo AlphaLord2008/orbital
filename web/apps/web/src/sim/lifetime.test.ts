@@ -58,6 +58,7 @@ describe('result ownership: no premature release', () => {
   });
 });
 
+// Characterisation: the public behaviour was already so; the change only avoids a duplicate entry.
 describe('result ownership: repeated delivery', () => {
   it('delivering the result already newest does not retain anything extra', () => {
     const own = new ResultOwnership();
