@@ -13,6 +13,7 @@ import {
   type Trajectory,
   ValueError,
 } from '@orbital/engine';
+import { freeBuffer } from './lifetime';
 
 export const PLOT_BUCKETS = 288;
 
@@ -81,6 +82,9 @@ export function runDiagnostics(traj: Trajectory): RunDiagnostics {
     if (dr < (rMin[b] as number)) rMin[b] = dr;
     if (dr > (rMax[b] as number)) rMax[b] = dr;
   }
+  // Two float64 per sample (16 MB at the step budget), not needed again: free them now.
+  freeBuffer(e.buffer);
+  freeBuffer(h.buffer);
   let firstPeriodRun: number | null = null;
   try {
     firstPeriodRun = firstPeriod(traj);

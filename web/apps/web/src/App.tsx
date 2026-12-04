@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { TierBadge } from './evidence/TierBadge';
 import { Overlay } from './scene/Overlay';
 import { Scene } from './scene/Scene';
+import { ownership } from './sim/lifetime';
 import { type CameraPreset, type Mode, type Tab, useStore } from './state/store';
 import { Dialogs } from './ui/Dialogs';
 import {
@@ -721,6 +722,18 @@ function useShortcuts() {
   }, []);
 }
 
+/**
+ * Tells the result owner which run the interface now shows. It is the last child of the app, so
+ * its effect runs after React has committed that run everywhere (sim/lifetime.ts).
+ */
+function ResultShown() {
+  const r = useStore((s) => s.result);
+  useEffect(() => {
+    if (r) ownership.shown(r);
+  }, [r]);
+  return null;
+}
+
 export function App() {
   const mode = useStore((s) => s.mode);
   const lastRun = useStore((s) => s.lastRun);
@@ -792,6 +805,7 @@ export function App() {
       )}
       <Dialogs />
       <LiveRegion />
+      <ResultShown />
     </main>
   );
 }

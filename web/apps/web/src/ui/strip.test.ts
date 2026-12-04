@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { testResult } from '../sim/testResult';
 import {
+  altitudeAt,
+  altitudeEnvelope,
   altitudeScale,
   envelope,
   envelopePath,
@@ -74,5 +77,14 @@ describe('labels and ticks', () => {
     expect(timeTicks(15_818).unit).toBe('h');
     expect(timeTicks(86_400).unit).toBe('h');
     expect(timeTicks(1500).unit).toBe('min');
+  });
+});
+
+describe('altitude envelope without a per-sample array', () => {
+  it('equals the envelope of every sample computed first, for any column count', () => {
+    const r = testResult(3, 5003);
+    const all = Float64Array.from({ length: r.x.length }, (_, k) => altitudeAt(r, k));
+    for (const cols of [1, 7, 320, 5003, 9000])
+      expect(altitudeEnvelope(r, cols)).toEqual(envelope(all, cols));
   });
 });
