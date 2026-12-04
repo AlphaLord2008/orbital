@@ -109,6 +109,10 @@ CI run 47252347203: 8/10 jobs passed.
 
 Run 47262127778, 9/10 jobs passed. The large-run test exceeded 30 s on CI Chromium (31.2 s; 23.4 s on `d640edf`), and the near-escape test took 27.6 s. Software rendering of large playing runs is the cost. Test change: the memory tests use a 960 × 600 window, and the first test replaces the run twice instead of three times before returning to an evicted input. Every kind of assertion is kept; no timeout changed (`test-timing-after-ci-timeout.log`).
 
+## CI on `af06d6a`
+
+Run 47269465877, 9/10 jobs passed. All browser jobs passed; on CI Chromium the large-run test took 14.1 s and the near-escape test 18.2 s. "Fixtures fresh" failed in `actions/checkout`: the runner could not connect to github.com (three attempts), so no repository step ran.
+
 ## Files
 
 `results4.jsonl` (repeated sessions, both builds), `results5.jsonl` (many revolutions), `smoke.jsonl` (trial), `perf-ab.log`, `strip-equal.log`, `scene-alloc.log`; scripts as `.txt` with local paths replaced.
