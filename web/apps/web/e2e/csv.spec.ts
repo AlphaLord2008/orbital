@@ -5,6 +5,9 @@
 import { expect, test } from '@playwright/test';
 import { openScenario } from './ui';
 
+// As in memory.spec.ts: a smaller window keeps software rendering from slowing the run.
+test.use({ viewport: { width: 960, height: 600 } });
+
 test('a long export returns the click at once, survives closing the sheet and changing the run, and is complete', async ({
   page,
 }) => {
