@@ -29,6 +29,7 @@ function saveFile(blob: Blob, filename: string): void {
 export function downloadCsv(r: RunResult, filename: string, save = saveFile): void {
   if (useCsv.getState().state === 'preparing') return;
   useCsv.setState({ state: 'preparing', rows: r.x.length });
+  useStore.getState().beginExport();
   runCsv(r)
     .then((blob) => {
       save(blob, filename);
@@ -39,5 +40,8 @@ export function downloadCsv(r: RunResult, filename: string, save = saveFile): vo
       useCsv.setState({ state: 'failed' });
       // Said once, through the live region, so it is heard even with the sheet closed.
       useStore.getState().announce('The CSV could not be written.');
+    })
+    .finally(() => {
+      useStore.getState().endExport();
     });
 }

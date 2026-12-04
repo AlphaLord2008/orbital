@@ -1,0 +1,9 @@
+# WA-6: new runs wait while a CSV is written
+
+Owner-approved, 2026-12-04 (Claude Code working session): hold new simulation runs during an export, show it clearly, lose no input, resume after success or failure.
+
+- A run asked for during an export is not started; the inputs stay, the run on screen is dimmed as not matching them, and a notice offers to discard the change. The latest inputs run when the export ends, however it ends. A run already computing when the export starts is stopped and started again afterwards. Inputs that cannot run are reported at once.
+- Test first: the 7 store tests (`state/exportHold.test.ts`) and the rewritten browser test failed before the change. After: unit 255/255, mutation, build, size (JS 257.71 kB).
+- Browser tests (`e2e-runs.log`): the first full run, made while a pixel comparison was drawing in software on the same machine (load about 36), had 102 passed and **2 failed**: the near-escape test over 30 s and the rapid-inputs guard at 1,527.6 ms against < 1,000 ms (`failed-*.md`). Three further full runs: 104 passed, 4 skipped each. In those, near-escape took 19.3–21.0 s on Chromium.
+
+Memory with the hold is measured on the combined build (pull request #19).

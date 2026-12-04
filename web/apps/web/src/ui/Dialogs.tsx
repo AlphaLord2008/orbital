@@ -127,6 +127,9 @@ function DataView() {
           ? `Preparing CSV · ${group(csvRows)} rows`
           : `Download CSV · ${group(n)} rows`}
       </button>
+      {csv === 'preparing' ? (
+        <p className="orb-caption">New runs wait until the file is ready.</p>
+      ) : null}
       {csv === 'failed' ? (
         <p className="orb-caption">The CSV could not be written. Try again.</p>
       ) : null}

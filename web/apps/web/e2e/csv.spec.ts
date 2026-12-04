@@ -1,14 +1,14 @@
 /**
- * WA-6 CSV export responsiveness (WA-F15, requirements §6.3): writing a long run hands the page
- * back between chunks, and the file is still the whole of the run that was asked for.
+ * WA-6 CSV export (WA-F15, requirements §6.2, §6.3): writing a long run hands the page back
+ * between chunks; new runs wait until the file is written, without losing the inputs; and the
+ * file is the whole of the run that was asked for.
  */
 import { expect, test } from '@playwright/test';
-import { openScenario } from './ui';
 
 // As in memory.spec.ts: a smaller window keeps software rendering from slowing the run.
 test.use({ viewport: { width: 960, height: 600 } });
 
-test('a long export returns the click at once, survives closing the sheet and changing the run, and is complete', async ({
+test('a long export returns the click at once, holds a change until the file is written, and is complete', async ({
   page,
 }) => {
   // Paused: nothing here is about playback.
@@ -22,23 +22,48 @@ test('a long export returns the click at once, survives closing the sheet and ch
   const button = page.getByRole('button', { name: /Download CSV|Preparing CSV/ });
   await expect(button).toBeVisible();
   const download = page.waitForEvent('download');
-  // One task for the click; a microtask lets React render. The file cannot be finished yet,
-  // because it needs further tasks: no timing is involved.
-  const state = await button.evaluate(async (b: HTMLButtonElement) => {
+  // Everything below happens in one task, with only microtasks in between so React renders. The
+  // file needs further tasks, so it cannot be finished: no timing is involved.
+  const during = await button.evaluate(async (b: HTMLButtonElement) => {
+    const rendered = () => Promise.resolve();
     b.click();
-    await Promise.resolve();
-    return { text: b.textContent, busy: b.getAttribute('aria-disabled') };
+    await rendered();
+    const busy = { text: b.textContent, disabled: b.getAttribute('aria-disabled') };
+    document.querySelector<HTMLButtonElement>('dialog[open] button[aria-label="Close"]')?.click();
+    const chip = [...document.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')].find(
+      (x) => x.textContent.includes('Scenario'),
+    );
+    chip?.click();
+    await rendered();
+    const label = [
+      ...document.querySelectorAll<HTMLLabelElement>(
+        '[role="dialog"][aria-label="Scenario"] label',
+      ),
+    ].find((l) => l.textContent.trim() === 'Altitude');
+    const input = label?.control as HTMLInputElement;
+    // React tracks the value property: set it through the element's own setter.
+    Reflect.set(HTMLInputElement.prototype, 'value', '500.000', input);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await rendered();
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await rendered();
+    const main = document.querySelector('main');
+    return {
+      ...busy,
+      banner: document.querySelector('.scene-banner')?.textContent ?? '',
+      shown: main?.dataset['runR0'],
+      typed: input.value,
+    };
   });
-  expect(state.busy).toBe('true');
-  expect(state.text).toContain('Preparing CSV');
-  await page.getByRole('button', { name: 'Close' }).click();
-  await openScenario(page);
-  const alt = page
-    .getByRole('dialog', { name: 'Scenario' })
-    .getByLabel('Altitude', { exact: true });
-  await alt.fill('500.000');
-  await alt.press('Enter');
+  expect(during.disabled).toBe('true');
+  expect(during.text).toContain('Preparing CSV');
+  // The change is kept and said to be waiting; the run on screen is still the old one.
+  expect(during.typed).toBe('500.000');
+  expect(during.banner).toContain('Your latest change runs as soon as the file is ready');
+  expect(during.shown).toBe('6778137');
+  // Then the file arrives, and the held change runs.
   await expect(main).toHaveAttribute('data-run-r0', '6878137', { timeout: 15_000 });
+  await expect(page.locator('.scene-banner')).toHaveCount(0);
   const { readFileSync } = await import('node:fs');
   const lines = readFileSync(await (await download).path(), 'utf8')
     .trimEnd()

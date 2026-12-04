@@ -21,6 +21,10 @@ interface State {
   /** The scenario that produced `result`. When it differs from `scenario`, the result is stale. */
   resultScenario: Scenario | null;
   computing: { done: number; total: number } | null;
+  /** A CSV file is being written: new runs wait, so its memory and theirs do not add up. */
+  exporting: boolean;
+  /** The inputs on screen are waiting for the export to end before they run. */
+  held: boolean;
   error: string | null;
   /** Input → updated orbit for the last run [ms] (WA-N2), and whether it came from the cache. */
   lastRun: { ms: number; cached: boolean; steps: number; seq: number } | null;
@@ -58,8 +62,11 @@ interface State {
   toggleVelocity: () => void;
   requestCamera: (p: CameraPreset) => void;
   setFieldError: (e: FieldError) => void;
-  /** Stop the run in progress and go back to the inputs of the run on screen. */
+  /** Stop the run in progress or waiting, and go back to the inputs of the run on screen. */
   cancelRun: () => void;
+  beginExport: () => void;
+  /** However the export ended: run the latest inputs, if any are waiting. */
+  endExport: () => void;
   setPresentation: (on: boolean) => void;
   setSheet: (s: Sheet) => void;
   setTab: (t: Tab) => void;
@@ -79,6 +86,8 @@ export const useStore = create<State>()((set, get) => ({
   result: null,
   resultScenario: null,
   computing: null,
+  exporting: false,
+  held: false,
   error: null,
   lastRun: null,
   t: 0,
@@ -102,7 +111,12 @@ export const useStore = create<State>()((set, get) => ({
     const b = buildRun(s);
     if (!b.ok) {
       client.cancel();
-      set({ computing: null, error: b.message });
+      set({ computing: null, error: b.message, held: false });
+      return;
+    }
+    if (get().exporting) {
+      client.cancel();
+      set({ computing: null, held: true }); // `scenario` is the latest asked for
       return;
     }
     const requested = performance.now();
@@ -189,7 +203,18 @@ export const useStore = create<State>()((set, get) => ({
   cancelRun() {
     client.cancel();
     const rs = get().resultScenario;
-    set({ computing: null, error: null, ...(rs ? { scenario: rs } : {}) });
+    set({ computing: null, error: null, held: false, ...(rs ? { scenario: rs } : {}) });
+  },
+  beginExport() {
+    // A run already under way starts again afterwards.
+    const interrupted = client.busy;
+    if (interrupted) client.cancel();
+    set({ exporting: true, ...(interrupted ? { held: true, computing: null } : {}) });
+  },
+  endExport() {
+    const { held, scenario, presetId } = get();
+    set({ exporting: false, held: false });
+    if (held) get().setScenario(scenario, presetId);
   },
   setPresentation(on) {
     set({ presentation: on, sheet: 'none', dialog: 'none' });

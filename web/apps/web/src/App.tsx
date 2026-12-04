@@ -12,6 +12,7 @@ import { Scene } from './scene/Scene';
 import { ownership } from './sim/lifetime';
 import { type CameraPreset, type Mode, type Tab, useStore } from './state/store';
 import { Dialogs } from './ui/Dialogs';
+import { useCsv } from './ui/downloadCsv';
 import {
   BuildMeta,
   DiagnosticsTab,
@@ -478,6 +479,38 @@ function EarthCaption() {
   );
 }
 
+/** Exports of ordinary runs are over before a notice could be read. */
+const LONG_EXPORT_ROWS = 100_000;
+
+function ExportBanner() {
+  const exporting = useStore((s) => s.exporting);
+  const held = useStore((s) => s.held);
+  const rows = useCsv((s) => s.rows);
+  if (!exporting || (!held && rows < LONG_EXPORT_ROWS)) return null;
+  return (
+    <div className="orb-banner scene-banner" role="status">
+      <div className="orb-banner__body">
+        <p className="orb-banner__text">
+          Writing the CSV.{' '}
+          {held
+            ? 'Your latest change runs as soon as the file is ready.'
+            : 'New runs wait until the file is ready.'}
+        </p>
+      </div>
+      {held ? (
+        <button
+          className="orb-btn orb-btn--quiet orb-btn--sm"
+          onClick={() => {
+            useStore.getState().cancelRun();
+          }}
+        >
+          Discard change
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
 function SceneBanner() {
   const fieldError = useStore((s) => s.fieldError);
   const linkError = useStore((s) => s.linkError);
@@ -500,7 +533,7 @@ function SceneBanner() {
         </button>
       </div>
     );
-  if (!fieldError) return null;
+  if (!fieldError) return <ExportBanner />;
   return (
     <div className="orb-banner orb-banner--warning scene-banner" role="status">
       <div className="orb-banner__body">
