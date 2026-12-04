@@ -105,6 +105,10 @@ CI run 47252347203: 8/10 jobs passed.
 - The repeated-delivery test characterises behaviour that already held; it is not a regression test.
 - After the split, the Data view and CSV assertions run on a first computation after one release, paused. The recomputed run in the first test is now also checked for numeric readouts.
 
+## CI on `bf6d6cc` (after merging #18): one timeout
+
+Run 47262127778, 9/10 jobs passed. The large-run test exceeded 30 s on CI Chromium (31.2 s; 23.4 s on `d640edf`), and the near-escape test took 27.6 s. Software rendering of large playing runs is the cost. Test change: the memory tests use a 960 × 600 window, and the first test replaces the run twice instead of three times before returning to an evicted input. Every kind of assertion is kept; no timeout changed (`test-timing-after-ci-timeout.log`).
+
 ## Files
 
 `results4.jsonl` (repeated sessions, both builds), `results5.jsonl` (many revolutions), `smoke.jsonl` (trial), `perf-ab.log`, `strip-equal.log`, `scene-alloc.log`; scripts as `.txt` with local paths replaced.
