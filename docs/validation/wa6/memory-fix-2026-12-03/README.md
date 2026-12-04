@@ -89,6 +89,16 @@ The unit tests are the guarantee against early release; the browser tests in `e2
 
 The only conflict is in the import lines of `Dialogs.tsx`. The first full e2e run of a temporary merge of `b3ff55b` with `c645845` had **1 failure** (Chromium, `smoke.spec.ts` near-escape test), 97 passed, 4 skipped (`merge-check-with-pr18.log`); its error output was not captured. A rerun of the same merge passed (98 passed). Timing afterwards (`intermittent-test-timing.log`): alone, 6.1 s on `main` and 6.2 s on the merge; in the full Chromium suite, 9.5–10.8 s on `main` and 11.2–14.7 s on the merge, all passing, with a 30 s limit and load averages of 6–35 from other activity. One earlier run of the change took 23.0 s. A timeout under load, made more likely by the new large-run tests, fits these figures but is **not proven**. No timeout was changed.
 
+## CI on `6926564` and the second local failure; correction to the section above
+
+CI run 47252347203: 8/10 jobs passed.
+
+- **Firefox:** the new large-run test failed because it required the 3D view; CI's headless Firefox has no WebGL 2. Test defect. It now requires the view only where WebGL 2 exists and annotates the run otherwise, so **CI Firefox does not exercise the scene's hold**.
+- **WebKit:** the existing CSV export test (`journeys.spec.ts`) timed out in `page.goto`; the trace shows the document request never got a response, so no code from this change had run in that page. **Cause not established.**
+- **Local:** a further full run failed the near-escape smoke test again. Its snapshot showed a healthy page at the last step: the whole test had run past 30 s.
+
+**Correction.** The load averages of 25–35 quoted above were mostly produced by the Playwright suite itself, not by other activity. The new tests drew a playing 3D view in software alongside the other tests. The two that do not test playback now run paused, and the first was split in two (every assertion kept, no timeout changed). Then five full Chromium runs passed, with the near-escape test at 9.8–10.3 s (`main`: 9.5–10.8 s) (`after-test-change-timing.log`). That the new tests caused both near-escape failures fits all of this; the first failure's output was never captured.
+
 ## Files
 
 `results4.jsonl` (repeated sessions, both builds), `results5.jsonl` (many revolutions), `smoke.jsonl` (trial), `perf-ab.log`, `strip-equal.log`, `scene-alloc.log`; scripts as `.txt` with local paths replaced.

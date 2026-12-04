@@ -36,6 +36,18 @@ async function run(page: Page, km: string) {
     .toBeGreaterThan(before);
 }
 
+/**
+ * Where the browser has WebGL 2 the 3D view must still be there. CI's headless Firefox has none:
+ * there the scene's hold on results is not exercised, and the test says so.
+ */
+async function sceneAlive(page: Page) {
+  const webgl = await page.evaluate(
+    () => document.createElement('canvas').getContext('webgl2') !== null,
+  );
+  if (webgl) await expect(page.locator('#scene')).toBeVisible();
+  else test.info().annotations.push({ type: 'no WebGL 2', description: '3D view not exercised' });
+}
+
 async function readoutsAreNumbers(page: Page) {
   const values = page.locator('.orb-primary__item dd');
   await expect(values.first()).toHaveText(/\d/);
@@ -50,11 +62,24 @@ test('large runs replace each other while playing: nothing reads a released resu
   for (const km of ['500.000', '600.000', '700.000']) {
     await run(page, km);
     await readoutsAreNumbers(page);
-    await expect(page.locator('#scene')).toBeVisible();
+    await sceneAlive(page);
   }
   // Asked for again, an evicted run is computed again, never served from freed memory.
   await run(page, '500.000');
   await expect(page.locator('main')).toHaveAttribute('data-run-cached', 'false');
+  await sceneAlive(page);
+  expect(errors).toEqual([]);
+});
+
+test('after large runs have been released, every reader works on the run on screen', async ({
+  page,
+}) => {
+  // Paused: playback is the first test's subject, and drawing it would only slow the others
+  // running beside this one.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors = watch(page);
+  await ready(page, '/?v=1&h=400000&k=1&dt=1&d=700000s&m=a');
+  await run(page, '500.000'); // evicts and releases the first run
   await page.keyboard.press('Escape');
   // Every reader of samples: scrubber, drift figures, Evidence tab, Data view, CSV.
   const track = page.getByRole('slider', { name: 'Playback time' });
@@ -77,6 +102,9 @@ test('large runs replace each other while playing: nothing reads a released resu
 test('inputs committed faster than runs arrive leave only the last run on screen, readable', async ({
   page,
 }) => {
+  // Paused: playback is the first test's subject, and drawing it would only slow the others
+  // running beside this one.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const errors = watch(page);
   await ready(page, '/?v=1&h=400000&k=1&dt=1&d=600000s&m=e');
   await openScenario(page);
