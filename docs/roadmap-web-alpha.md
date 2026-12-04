@@ -109,7 +109,7 @@ Remaining for acceptance: §7 of `docs/validation/wa6/README.md` (classes B–D,
 
 **Update (2026-12-03).** PRs #11 and #12 are merged; WA-6 is still not accepted. A budget audit (`docs/validation/wa6/perf-audit-2026-12-03/`) found first-view fonts over budget (145.8 KB, ≤ 120 KB) and §6.1 render quality for classes B and D not implemented. Device checklist and proposed exceptions (none approved): `docs/validation/wa6/device-validation.md`. Production release stays after WA-7 and G3.
 
-**Update (2026-12-03, later).** Heap ruling: array buffers count, peak without forced collection, main thread plus worker; no exception approved, and `main` misses the budget (`docs/validation/wa6/memory-2026-12-03/`). Font exception EX-7 approved in principle; ceilings await final approval. A memory pull request reduces the peak but does not yet meet the budget.
+**Update (2026-12-03, later).** Owner's heap ruling: array buffers count, peak without forced collection, main thread plus worker; no exception approved, and `main` misses the budget (`docs/validation/wa6/memory-2026-12-03/`). Font exception EX-7 approved in principle; ceilings await final approval. A memory pull request reduces the peak but does not yet meet the budget.
 
 ### WA-7 — Usability test (8–12 h)
 

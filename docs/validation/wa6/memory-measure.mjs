@@ -62,6 +62,9 @@ let running = true;
 let samples = 0;
 let withWorker = 0;
 let peak = { totalMB: 0 };
+let safePeakMB = 0;
+/** The last two readings, to judge the middle one against its neighbours' worker figures. */
+const recent = [];
 let last = Date.now();
 let longestGapMs = 0;
 process.on('SIGINT', () => {
@@ -77,6 +80,10 @@ while (running) {
     const sum = (key) => w.reduce((a, x) => a + (x?.[key] ?? 0), 0);
     const totalMB = m.heap + m.buffers + sum('heap') + sum('buffers');
     samples++;
+    recent.push({ main: m.heap + m.buffers, worker: sum('heap') + sum('buffers') });
+    if (recent.length > 3) recent.shift();
+    if (recent.length === 3)
+      safePeakMB = Math.max(safePeakMB, recent[1].main + Math.min(...recent.map((x) => x.worker)));
     if (w.some(Boolean)) withWorker++;
     if (totalMB > peak.totalMB)
       peak = {
@@ -97,6 +104,7 @@ console.log(
     samplesIncludingWorker: withWorker,
     longestGapMs,
     peak: Object.fromEntries(Object.entries(peak).map(([k, v]) => [k, Math.round(v)])),
+    safePeakMB: Math.round(safePeakMB),
     limitMB: 250,
   }),
 );

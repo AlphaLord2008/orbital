@@ -2,7 +2,7 @@
 
 Investigation only; no repository source changed. App built from `main` at `45d9854`; variants were built in a throwaway worktree. MacBook Pro M3 Pro, Chromium 159 (ANGLE Metal), local server. **One machine and one browser: not evidence for any other device class.**
 
-**Metric (EX-9 ruling).** V8 used heap plus array-buffer backing stores, main thread plus worker, in decimal MB, sampled over the DevTools protocol without forced garbage collection (p95 sample gap 5–10 ms; up to about 475 ms while CSV export blocks the main thread, so that peak may be understated). A transferred buffer is counted by one side only (`transfer-check.mjs.txt`: 40 MB moved from worker to main, sum unchanged). GPU memory and the embedder heap are excluded.
+**Metric (EX-9 ruling).** V8 used heap plus array-buffer backing stores, main thread plus worker, in decimal MB, sampled over the DevTools protocol without forced garbage collection (p95 sample gap 5–10 ms; up to 486 ms while CSV export blocks the main thread, so that peak may be understated). A transferred buffer is counted by one side only (`transfer-check.mjs.txt`, output in `transfer-check.log`: 40 MB moved from worker to main, sum unchanged). GPU memory and the embedder heap are excluded.
 
 ## Peak at 1,000,000 steps, range over 3 sessions (limit 250 MB)
 
@@ -22,7 +22,7 @@ Investigation only; no repository source changed. App built from `main` at `45d9
 ## Responsiveness and output
 
 - Normal runs (about 55,000 steps): fresh-run p95 18–21 ms in every variant; peak 67–175 MB (one session each).
-- Step-cap fresh-run p95: 197–229 ms current; 207–251 ms in the two-frame variant.
+- Step-cap fresh-run p95: 197–226 ms current; 207–251 ms in the two-frame variant.
 - Alternating two step-cap inputs: cache hits at 160 and 110 MiB; none at 60 MiB or 0.
 - CSV of the ISS 10-orbit run: identical SHA-256 prefix in every variant in `ordinary` sessions. Step-cap CSV, diagnostics values, unit tests, conformance and e2e were **not** run on the variants.
 - No page errors. A detached typed array reads as empty without throwing, so this does **not** show that releasing is safe.

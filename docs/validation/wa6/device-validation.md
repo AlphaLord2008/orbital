@@ -68,7 +68,7 @@ Copy each printed JSON line into a text file per device.
 
 ### M8: memory at the step cap
 
-Ruling (2026-12-03): array buffers count; the **peak without forced garbage collection** is judged; main-thread and worker memory are added, each buffer once. Do not take a heap snapshot for this: it forces a collection.
+Owner's ruling (2026-12-03, given in the Claude Code working session): array buffers count; the **peak without forced garbage collection** is judged; main-thread and worker memory are added, each buffer once. Do not take a heap snapshot for this: it forces a collection.
 
 [`memory-measure.mjs`](memory-measure.mjs) reads a Chromium browser over its remote debugging port (Node 26, no packages). Close DevTools on that page first.
 
@@ -81,7 +81,7 @@ While that temporary browser runs, any program on the computer can control it th
 1. Open `RC/?v=1&h=400000&k=1&dt=1&d=1000000s&m=e`.
 2. In a terminal: `node memory-measure.mjs wa6-rc`
 3. On the page, by hand: at least 20 new altitudes, one after each result; change the altitude quickly about 20 times without waiting; switch to Analyze and let it play for 30 s; open Data view and download the CSV.
-4. Press Ctrl+C in the terminal. Pass: `peak.totalMB` ≤ 250, with `samplesIncludingWorker` above zero.
+4. Press Ctrl+C in the terminal. The script prints `peak.totalMB` and `safePeakMB`. The two threads are read at slightly different instants, so `totalMB` can count a buffer in transit twice; `safePeakMB` takes the smallest neighbouring worker reading and so cannot. Pass: `peak.totalMB` ≤ 250. Fail: `safePeakMB` > 250. In between: repeat and record both. `samplesIncludingWorker` must be above zero.
 
 Safari (macOS and iOS) and Firefox expose neither figure this way: record memory there as **not run**.
 
@@ -142,7 +142,7 @@ The roadmap accepts WA-6 when every §6 budget "is met or has an exception you a
 | EX-6 | Only current browser versions available | WA-N4 previous major version of Chrome, Edge, Firefox and Safari | Test current versions only, and record them |
 | EX-7 | Approved in principle 2026-12-03, temporary; **ceilings awaiting final approval** | §6.2 fonts ≤ 120 KB. Measured (bytes): Explore cold load 145,808; Analyze link cold load 151,040; highest in the app after interaction (Evidence tab or presentation, either view) 185,704; methodology page cold load 120,928 | Ceilings (bytes): **Explore** 146,000 cold and 186,000 after interaction; **Analyze** 152,000 cold and 186,000 after interaction; **Methodology** 121,000. For `web-v0.1.0` only: it expires at the first release after it; no new font faces; named in the release notes and "Known limits"; reopened if a physical device or WA-7 shows a consequential loading or readability problem. No redesign now |
 | EX-8 | After classes B and D are measured | §6.1 pixel ratio, texture and MSAA settings for B and D are not implemented | If their §6.2 figures pass, accept the current settings; otherwise implement §6.1 and re-measure |
-| EX-9 | **Ruling 2026-12-03; no exception approved** | §6.2 heap at the step cap ≤ 250 MB: array buffers count; peak without forced garbage collection; main thread and worker, no buffer counted twice | None. `main` at `45d9854` is over (414–627 MB, [`memory-2026-12-03/`](memory-2026-12-03/README.md)). A separate pull request improves this but still misses the budget with rapidly superseded inputs and with about 10,800 revolutions (its `memory-fix-2026-12-03/` evidence) |
+| EX-9 | **Owner's ruling, 2026-12-03; no exception approved** | §6.2 heap at the step cap ≤ 250 MB: array buffers count; peak without forced garbage collection; main thread and worker, no buffer counted twice | None. `main` at `45d9854` is over (414–627 MB, [`memory-2026-12-03/`](memory-2026-12-03/README.md)). A separate pull request improves this but still misses the budget with rapidly superseded inputs and with about 10,800 revolutions (its `memory-fix-2026-12-03/` evidence) |
 | EX-10 | Now | §6.3.3 progress display (M5 checks it by eye) and §6.3.4 supersession within one frame: no timing measurement on any class | For §6.3.4, accept the evidence that exists: runs yield between 50,000-step chunks and the last input wins (smoke test). Otherwise a measurement must be written |
 
 EX-1 to EX-3 also leave §6.3 items 2–4 unverified on the missing class.
