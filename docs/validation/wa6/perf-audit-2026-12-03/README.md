@@ -2,6 +2,8 @@
 
 Every budget in requirements-web-alpha §6, against `main` at `45d9854`: a local production build served with the production `_headers` and **no compression**. Machine: MacBook Pro Mac15,6, M3 Pro, 18 GB, macOS 26.6.2, AC power, Low Power Mode off, other desktop applications running (`environment.json`). GPU figures: Chromium 159, ANGLE Metal. This is a class A machine type; it is not confirmed as *the* reference device. No threshold, test or budget was changed.
 
+> **Corrections, 2026-12-03 (later the same day).** (1) The highest font total is not 175,328 B but **185,704 B**: the Evidence tab and presentation mode load one more face. (2) The heap budget has been ruled on: array buffers count, peak without forced collection, main thread plus worker. On that measure this build **misses** it (414–627 MB). Both: [`../memory-2026-12-03/`](../memory-2026-12-03/README.md). The text below is the audit as recorded.
+
 ## §6.2 budgets and §6.4 gates
 
 | Budget (class A) | Limit | Measured | Verdict |

@@ -58,13 +58,32 @@ Use [`device-measure.js`](device-measure.js): paste the whole file into the cons
 | M3 | Open the scenario controls | `await orbital.runs()` | normal p95 (steps ≤ 100,000) |
 | M4 | Open `RC/?v=1&h=400000&k=1&dt=1&d=999000s&m=e`, paste the file again, open the scenario controls | `await orbital.runs()` | large p95 (steps 999,000), long tasks |
 | M5 | During one large run, scrub and turn the view | by eye | stays usable; progress shown |
-| M6 | By hand: pause, play, scrub, change rate and preset; zoom fully in; wait 5 s | `orbital.state()` | worst interaction, Earth texture tier and size, heap |
+| M6 | By hand: pause, play, scrub, change rate and preset; zoom fully in; wait 5 s | `orbital.state()` | worst interaction, Earth texture tier and size (`jsHeapMB` is the main-thread heap only and does **not** answer the memory budget) |
 | M7 | Classes A and D: screen-record a reload of `RC/` | count video frames | seconds until the orbit is visible |
-| M8 | Class A: after M4, DevTools → Memory, take a heap snapshot | — | JS heap and array-buffer totals |
+| M8 | Every class, Chromium only: memory at the step cap (below) | `memory-measure.mjs` | the printed JSON line |
 
 Reading M1: `transferKB` leaves out the 4K and 8K Earth textures, which load only after the first orbit and are listed as `largerTextureKB`. It still includes anything else fetched after the first orbit, so it is an upper bound on the §6.2 transfer budget (1.2 MB).
 
 Copy each printed JSON line into a text file per device.
+
+### M8: memory at the step cap
+
+Ruling (2026-12-03): array buffers count; the **peak without forced garbage collection** is judged; main-thread and worker memory are added, each buffer once. Do not take a heap snapshot for this: it forces a collection.
+
+[`memory-measure.mjs`](memory-measure.mjs) reads a Chromium browser over its remote debugging port (Node 26, no packages). Close DevTools on that page first.
+
+- **Class A, macOS:** `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 --user-data-dir="$(mktemp -d)"`
+- **Class B, Windows (PowerShell, untried):** `& "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9222 --user-data-dir="$env:TEMP\orbital-mem"`
+- **Classes C and D, Android (untried):** enable USB debugging, then on the computer `adb forward tcp:9222 localabstract:chrome_devtools_remote`.
+
+While that temporary browser runs, any program on the computer can control it through the port: use it only for this and close it afterwards. Then:
+
+1. Open `RC/?v=1&h=400000&k=1&dt=1&d=1000000s&m=e`.
+2. In a terminal: `node memory-measure.mjs wa6-rc`
+3. On the page, by hand: at least 20 new altitudes, one after each result; change the altitude quickly about 20 times without waiting; switch to Analyze and let it play for 30 s; open Data view and download the CSV.
+4. Press Ctrl+C in the terminal. Pass: `peak.totalMB` ≤ 250, with `samplesIncludingWorker` above zero.
+
+Safari (macOS and iOS) and Firefox expose neither figure this way: record memory there as **not run**.
 
 ## 3. Pass limits
 
@@ -78,7 +97,7 @@ Copy each printed JSON line into a text file per device.
 | Earth texture (§6.1) | 8K | 4K | 4K | 2K |
 | GPU texture | ≤ 192 MB | — | ≤ 64 MB | ≤ 64 MB |
 
-All classes: INP ≤ 200 ms; playback long-task blocking ≤ 5 % (400 ms in an 8 s sample); no task over 50 ms from receiving or drawing a result. Where the browser reports no long tasks or interaction times (Safari, partly Firefox), write "not run".
+All classes: heap at the step cap ≤ 250 MB, measured as in M8; INP ≤ 200 ms; playback long-task blocking ≤ 5 % (400 ms in an 8 s sample); no task over 50 ms from receiving or drawing a result. Where the browser reports no long tasks or interaction times (Safari, partly Firefox), write "not run".
 
 ## 4. Screen readers (WA-A10)
 
@@ -121,15 +140,15 @@ The roadmap accepts WA-6 when every §6 budget "is met or has an exception you a
 | EX-4 | No Windows machine | WA-A10 NVDA pass; Firefox on Windows | Release with NVDA "not run". WA-A10 names NVDA, so borrowing a machine is preferable |
 | EX-5 | No iPhone or iPad | WA-N4 Safari on iOS; WA-A12 on iOS; VoiceOver on iOS | **Not recommended** |
 | EX-6 | Only current browser versions available | WA-N4 previous major version of Chrome, Edge, Firefox and Safari | Test current versions only, and record them |
-| EX-7 | Now | §6.2 fonts ≤ 120 KB: first view on a cold load 145.8 KB (Explore), 151.0 KB (an Analyze link); 175.3 KB after switching Explore → Analyze; 165.4 KB after opening the scenario controls in Explore (`11`) | Accept up to 152 KB for a cold load of either view and 176 KB after any switching or opening of controls, for `web-v0.1.0`, keeping the approved typography. The alternative is a fix. Dropping Sans 300 and Serif italic brings Explore to 100.6 KB but an Analyze link only to about 130.1 KB, so Analyze needs a further cut; both change the design |
+| EX-7 | Approved in principle 2026-12-03, temporary; **ceilings awaiting final approval** | §6.2 fonts ≤ 120 KB. Measured (bytes): Explore cold load 145,808; Analyze link cold load 151,040; highest in the app after interaction (Evidence tab or presentation, either view) 185,704; methodology page cold load 120,928 | Ceilings (bytes): **Explore** 146,000 cold and 186,000 after interaction; **Analyze** 152,000 cold and 186,000 after interaction; **Methodology** 121,000. For `web-v0.1.0` only: it expires at the first release after it; no new font faces; named in the release notes and "Known limits"; reopened if a physical device or WA-7 shows a consequential loading or readability problem. No redesign now |
 | EX-8 | After classes B and D are measured | §6.1 pixel ratio, texture and MSAA settings for B and D are not implemented | If their §6.2 figures pass, accept the current settings; otherwise implement §6.1 and re-measure |
-| EX-9 | Now (a ruling) | §6.2 "JS heap ≤ 250 MB at the step cap" does not say whether array buffers count | Either V8 heap only (main thread 14.6 MB, within budget), or including array buffers (315 MB before garbage collection, over). The worker's heap is not measured either way |
+| EX-9 | **Ruling 2026-12-03; no exception approved** | §6.2 heap at the step cap ≤ 250 MB: array buffers count; peak without forced garbage collection; main thread and worker, no buffer counted twice | None. `main` at `45d9854` is over (414–627 MB, [`memory-2026-12-03/`](memory-2026-12-03/README.md)). A separate pull request improves this but still misses the budget with rapidly superseded inputs and with about 10,800 revolutions (its `memory-fix-2026-12-03/` evidence) |
 | EX-10 | Now | §6.3.3 progress display (M5 checks it by eye) and §6.3.4 supersession within one frame: no timing measurement on any class | For §6.3.4, accept the evidence that exists: runs yield between 50,000-step chunks and the last input wins (smoke test). Otherwise a measurement must be written |
 
 EX-1 to EX-3 also leave §6.3 items 2–4 unverified on the missing class.
 
 ## 8. What to send back
 
-Per device: the details from §0, the log files, the JSON lines, the M5, M7 and M8 notes, the S, J and L results, and screenshots of anything wrong. Remove e-mail addresses and personal names first: the repository is public. Results are recorded under `docs/validation/wa6/devices/` and each criterion reported as met, missed or not run.
+Per device: the details from §0, the log files, the JSON lines, the M5 and M7 notes, the M8 line, the S, J and L results, and screenshots of anything wrong. Remove e-mail addresses and personal names first: the repository is public. Results are recorded under `docs/validation/wa6/devices/` and each criterion reported as met, missed or not run.
 
 A finding **blocks** WA-6 if it misses a budget or requirement without an approved exception, gives a wrong or unreadable result, or stops a journey. Cosmetic findings are logged and deferred.

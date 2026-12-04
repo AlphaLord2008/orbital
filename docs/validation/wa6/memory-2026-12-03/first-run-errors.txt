@@ -1,0 +1,12 @@
+file://<scratch>/measure.mjs:33
+const read = async (s) => { const r = (await send('Runtime.getHeapUsage', {}, s)).result; return { heap: MB(r.usedSize), ab: MB(r.backingStorageSize) }; };
+                                                                                                              ^
+
+TypeError: Cannot read properties of undefined (reading 'usedSize')
+    at read (file://<scratch>/measure.mjs:33:111)
+    at async Promise.all (index 1)
+    at async file://<scratch>/measure.mjs:35:80
+
+Node.js v26.13.1
+FAILED 160 ordinary rep 1
+file://<scratch>/measure.mjs:33
