@@ -85,6 +85,10 @@ The unit tests are the guarantee against early release; the browser tests in `e2
 - First lint and typecheck runs failed on an unused import and four lambda styles. Fixed.
 - A first measurement matrix was stopped within seconds, before any session finished, on spotting the same selector problem in the sampler; its empty logs were overwritten.
 
+## Trial merge with the dialog race fix (#18), and one intermittent failure
+
+The only conflict is in the import lines of `Dialogs.tsx`. The first full e2e run of a temporary merge of `b3ff55b` with `c645845` had **1 failure** (Chromium, `smoke.spec.ts` near-escape test), 97 passed, 4 skipped (`merge-check-with-pr18.log`); its error output was not captured. A rerun of the same merge passed (98 passed). Timing afterwards (`intermittent-test-timing.log`): alone, 6.1 s on `main` and 6.2 s on the merge; in the full Chromium suite, 9.5–10.8 s on `main` and 11.2–14.7 s on the merge, all passing, with a 30 s limit and load averages of 6–35 from other activity. One earlier run of the change took 23.0 s. A timeout under load, made more likely by the new large-run tests, fits these figures but is **not proven**. No timeout was changed.
+
 ## Files
 
 `results4.jsonl` (repeated sessions, both builds), `results5.jsonl` (many revolutions), `smoke.jsonl` (trial), `perf-ab.log`, `strip-equal.log`, `scene-alloc.log`; scripts as `.txt` with local paths replaced.
