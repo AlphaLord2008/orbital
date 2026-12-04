@@ -1,0 +1,11 @@
+set -u
+S=<scratch>/mem
+R=<repo>
+p=4420; d=9520
+one() { p=$((p+1)); d=$((d+1)); node $R/web/scripts/serve-dist.mjs $S/dist-$1 $p >/dev/null 2>&1 & SP=$!; sleep 1
+  perl -e 'alarm 400; exec @ARGV' node $S/measure2.mjs $p $1 $2 $d >> $S/results4.jsonl 2>> $S/errors4.log || echo "FAILED $1 $2" >> $S/errors4.log
+  kill $SP; wait $SP 2>/dev/null; echo "done $1 $2"; }
+for rep in 1 2 3 4 5; do one final large; done
+one final ordinary
+for rep in 1 2 3; do one 160 large; done
+one 160 ordinary

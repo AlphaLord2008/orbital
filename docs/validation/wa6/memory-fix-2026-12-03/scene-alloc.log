@@ -1,0 +1,4 @@
+circular dt 1: steps 1000000, segments 181, vertices 185285, scene CPU copies 5.2 MB, retained indices 0.74 MB
+ellipse dt 1: steps 1000000, segments 127, vertices 130273, scene CPU copies 3.6 MB, retained indices 0.52 MB
+circular dt 60: steps 1000000, segments 10769, vertices 1010769, scene CPU copies 28.3 MB, retained indices 4.04 MB
+escape dt 1: steps 1000000, segments 1, vertices 994, scene CPU copies 0.0 MB, retained indices 0.00 MB

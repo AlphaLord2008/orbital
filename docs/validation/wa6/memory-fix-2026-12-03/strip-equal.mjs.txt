@@ -1,0 +1,9 @@
+import { createRequire } from 'node:module';
+const { chromium } = createRequire('<repo>/web/apps/web/package.json')('@playwright/test');
+const browser = await chromium.launch();
+const grab = async (port, url, viewport) => { const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce' }); const page = await ctx.newPage(); await page.goto(`http://127.0.0.1:${port}${url}`); await page.locator('main[data-run-seq]').waitFor({ timeout: 60000 }); const t = page.getByRole('slider', { name: 'Playback time' }); await t.press('End'); await t.press('PageDown'); for (let i = 0; i < 30; i++) await t.press('PageDown'); await page.waitForTimeout(600);
+  const r = await page.evaluate(() => ({ d: [...document.querySelectorAll('.scrub path')].map((p) => p.getAttribute('d')), text: document.querySelector('.scrub')?.parentElement?.textContent })); await ctx.close(); return r; };
+let same = 0, total = 0;
+for (const q of ['k=1&dt=1&d=10o', 'k=1.1&dt=1&d=2o', 'k=0.98&dt=1&d=1o', 'k=1.42&dt=1&d=86400s', 'k=1&dt=60&d=10o', 'k=1&dt=1&d=1000000s']) for (const m of ['e', 'a']) { const url = `/?v=1&h=400000&${q}&m=${m}`; const [a, b] = [await grab(4451, url, { width: 1440, height: 900 }), await grab(4452, url, { width: 1440, height: 900 })]; total++; const eq = JSON.stringify(a) === JSON.stringify(b) && a.d.length > 0; if (eq) same++; console.log(url, 'paths', a.d.length, eq ? 'identical' : 'DIFFERENT'); }
+console.log(`${same}/${total} identical (main vs branch: strip and figure SVG paths and their text)`);
+await browser.close();
