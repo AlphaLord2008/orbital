@@ -1,9 +1,9 @@
 /** Data view with CSV export (WA-A2, WA-F15) and the keyboard shortcut sheet (WA-A5). */
 import { useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
-import { runCsv } from '../sim/csv';
 import type { Scenario } from '../sim/scenario';
 import { useStore } from '../state/store';
+import { downloadCsv, useCsv } from './downloadCsv';
 import { group } from './format';
 import * as I from './icons';
 import { sampleView } from './runView';
@@ -63,6 +63,7 @@ function DataView() {
   const r = useStore((s) => s.result);
   const rs = useStore((s) => s.resultScenario);
   const t = useStore((s) => s.t);
+  const csv = useCsv((s) => s.state);
   if (!r || !rs)
     return (
       <Modal id="dv" title="Data view">
@@ -114,19 +115,19 @@ function DataView() {
       </div>
       <button
         className="orb-btn orb-btn--secondary dv-csv"
+        // aria-disabled, not disabled: the button keeps focus while the file is written.
+        aria-disabled={csv === 'preparing'}
         onClick={() => {
-          const url = URL.createObjectURL(runCsv(r));
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = csvName(rs);
-          a.click();
-          setTimeout(() => {
-            URL.revokeObjectURL(url);
-          }, 10_000);
+          downloadCsv(r, csvName(rs));
         }}
       >
-        Download CSV · {group(n)} rows
+        {csv === 'preparing' ? 'Preparing CSV' : 'Download CSV'} · {group(n)} rows
       </button>
+      {csv === 'failed' ? (
+        <p className="orb-caption" role="alert">
+          The CSV could not be written. Try again.
+        </p>
+      ) : null}
     </Modal>
   );
 }
