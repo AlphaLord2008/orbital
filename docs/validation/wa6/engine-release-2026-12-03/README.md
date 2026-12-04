@@ -23,6 +23,10 @@ Run in the working tree on `45d9854` plus this change, MacBook Pro M3 Pro (Apple
 
 **Memory effect in Node** (`mem.mjs.txt`): five abandoned 10⁶-step runs without forced collection held up to 88.8 MiB of array buffers before, nothing above baseline after. The §6.2 budget in the app is measured separately on the combined build.
 
+**Recorded outputs (added after review, rerun 2026-12-04):** `test-first.log` (against `main`'s `propagate.ts`: 3 failed, 8 passed), `after-and-mutation.log` (11 passed; M1–M10 caught), `bench.log` (medians 44.8–47.4 ms before, 45.8–47.7 ms after, identical hashes and error), `mem.log`. The other table rows were not re-captured; CI on this branch covers them except the registered-case rerun's local output.
+
+**CI on `fe1a670`** (run 47265621892): 9/10 jobs passed. WebKit failed once in `journeys.spec.ts`, "Analyze, its dialogs and the phone sheets" (axe colour contrast on drawer elements, first scan after load). This branch changes no UI. The failing trace's last frame shows the page rendered normally. 40 local WebKit repeats each on `main` and on this branch all passed (`webkit-axe-repeat.log`). **Cause not established.**
+
 **Tier impact (ADR-0008):** none.
 
 **Not run:** x86-64 fixture freshness (CI); Firefox and WebKit e2e (CI); the worker's call has no unit test (no worker harness).

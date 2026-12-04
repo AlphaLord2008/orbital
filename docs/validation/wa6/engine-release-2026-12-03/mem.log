@@ -1,0 +1,5 @@
+# mem.mjs, rerun 2026-12-04
+== before
+before arrayBuffers above baseline after each abandoned run (MiB): 27.8, 27.8, 27.8, 58.3, 88.8
+== after
+after arrayBuffers above baseline after each abandoned run (MiB): -2.7, -2.7, -2.7, -2.7, -2.7
