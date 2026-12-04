@@ -4,30 +4,40 @@ import { runCsv } from '../sim/csv';
 import type { RunResult } from '../sim/protocol';
 import { useStore } from '../state/store';
 
-export const useCsv = create<{ state: 'idle' | 'preparing' | 'failed' }>()(() => ({
-  state: 'idle',
-}));
+export const useCsv = create<{
+  state: 'idle' | 'preparing' | 'failed';
+  /** Rows of the run being written. */
+  rows: number;
+}>()(() => ({ state: 'idle', rows: 0 }));
 
-export function downloadCsv(r: RunResult, filename: string): void {
+/** A failure belongs to the sheet it was reported in; an export in progress is not forgotten. */
+export function dismissCsvFailure(): void {
+  if (useCsv.getState().state === 'failed') useCsv.setState({ state: 'idle' });
+}
+
+function saveFile(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 10_000);
+}
+
+export function downloadCsv(r: RunResult, filename: string, save = saveFile): void {
   if (useCsv.getState().state === 'preparing') return;
-  useCsv.setState({ state: 'preparing' });
-  const { announce } = useStore.getState();
-  runCsv(r).then(
-    (blob) => {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      a.click();
-      setTimeout(() => {
-        URL.revokeObjectURL(url);
-      }, 10_000);
+  useCsv.setState({ state: 'preparing', rows: r.x.length });
+  runCsv(r)
+    .then((blob) => {
+      save(blob, filename);
       useCsv.setState({ state: 'idle' });
-    },
-    (e: unknown) => {
+    })
+    .catch((e: unknown) => {
       console.error(e);
       useCsv.setState({ state: 'failed' });
-      announce('The CSV could not be written.');
-    },
-  );
+      // Said once, through the live region, so it is heard even with the sheet closed.
+      useStore.getState().announce('The CSV could not be written.');
+    });
 }

@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import type { Scenario } from '../sim/scenario';
 import { useStore } from '../state/store';
-import { downloadCsv, useCsv } from './downloadCsv';
+import { dismissCsvFailure, downloadCsv, useCsv } from './downloadCsv';
 import { group } from './format';
 import * as I from './icons';
 import { sampleView } from './runView';
@@ -64,6 +64,8 @@ function DataView() {
   const rs = useStore((s) => s.resultScenario);
   const t = useStore((s) => s.t);
   const csv = useCsv((s) => s.state);
+  const csvRows = useCsv((s) => s.rows);
+  useEffect(() => dismissCsvFailure, []); // a past failure is not shown on the next opening
   if (!r || !rs)
     return (
       <Modal id="dv" title="Data view">
@@ -121,12 +123,12 @@ function DataView() {
           downloadCsv(r, csvName(rs));
         }}
       >
-        {csv === 'preparing' ? 'Preparing CSV' : 'Download CSV'} · {group(n)} rows
+        {csv === 'preparing'
+          ? `Preparing CSV · ${group(csvRows)} rows`
+          : `Download CSV · ${group(n)} rows`}
       </button>
       {csv === 'failed' ? (
-        <p className="orb-caption" role="alert">
-          The CSV could not be written. Try again.
-        </p>
+        <p className="orb-caption">The CSV could not be written. Try again.</p>
       ) : null}
     </Modal>
   );
