@@ -18,7 +18,7 @@ Main thread plus worker, V8 used heap plus array buffers, decimal MB, no forced 
 | **Time step 60 s, about 10,800 revolutions** | 631–648 | **488–515** | **470–490** | 3 | **missed** |
 | Same, with the scratch scene prototype (not implemented) | — | 217–223 | 205–207 | 3 | see proposal |
 
-Ordinary runs, one session: peak 88 MB (`main` 169). `main` figures are from `../memory-fix-2026-12-03/` (#20).
+Ordinary runs, one session: peak 88 MB (`main` 169). `main` figures are from `docs/validation/wa6/memory-fix-2026-12-03/`, which is on the branch of #20 until that merges.
 
 ## Responsiveness and equivalence
 
@@ -31,7 +31,7 @@ Ordinary runs, one session: peak 88 MB (`main` 169). `main` figures are from `..
 | Normal input → orbit p95, GPU, 3 runs | 16–20 ms | 15–20 ms |
 | Worst input, `perf.spec`, GPU | 48 ms | 48 ms |
 | Frame rate | 60.0 fps | 60.0 fps |
-| Step-cap input → result p95 | | 190–231 ms; 235–302 ms with 10,800 revolutions |
+| Step-cap input → result p95 | | 192–231 ms; 235–302 ms with 10,800 revolutions |
 
 Lighthouse (3 runs): FCP 0.28 s; LCP 1.46–1.47 s; CLS 0.018; accessibility 100; performance 0.95–0.96.
 
@@ -52,6 +52,18 @@ Methodology after scrolling, opening every disclosure, following 11 in-page link
 ## Found while checking
 
 **The phone layout has no way to open the Data view** (`App.tsx`: only the desktop header opens it). This is the same on `main`. Phones therefore have neither the table that WA-A2 asks for as the text equivalent of the 3D view, nor CSV export.
+
+## CI observations, 2026-12-03 and 12-04
+
+| Run | Branch (head) | Failure | What is known |
+|---|---|---|---|
+| 47252347203 | #20 (`6926564`) | WebKit: CSV export journey timed out in `page.goto` | Trace: the document request got no response |
+| 47270008062 | #19 (`1400edb`) | WebKit: Analyze accessibility journey timed out in `page.goto` | This branch changes documentation only, so the hang does not depend on the product changes |
+| 47265621892 | #21 (`fe1a670`) | WebKit: same journey, axe colour contrast on drawer elements at the first scan | No UI change on the branch; 40 local repeats each on `main` and the branch passed |
+| 47269465877 | #20 (`af06d6a`) | "Fixtures fresh": checkout could not connect to github.com | Infrastructure; no repository step ran |
+| 47262127778 | #20 (`bf6d6cc`) | Chromium: new large-run test over 30 s | Test made cheaper (#20 evidence) |
+
+The causes of the two WebKit behaviours are **not established**. Both are in the existing journey tests. No test, timeout or rule was changed for them.
 
 ## Files
 
