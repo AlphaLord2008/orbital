@@ -55,6 +55,10 @@ Proposed exceptions or fixes are in [`../device-validation.md`](../device-valida
 
 Classes B–D; real phones; stock Safari and Firefox; a deployed URL (compression, caching, network); GPU driver memory; the 8K upload stall (last measured in WA-6: 184 ms).
 
+## Note added after re-review
+
+The second run in `11-measure-script-check.log` used the recorded harness with one change that was not saved: its `console.log` also printed `transferKB`, `largerTextureKB` and `fontKB` from `orbital.state()`.
+
 ## Files
 
 `01`–`07`: command logs. `08`: probe for fonts, large runs and heap (`probe.mjs.txt`). `09`: transfer estimate. `10`: 8K texture probe (`probe-texture.mjs.txt`). `11`: a check that `../device-measure.js` runs, in emulated browsers (`measure-script-check.mjs.txt`). `lighthouse-*.json`, `environment.json`. The probes are ad hoc scripts, not repository tests.

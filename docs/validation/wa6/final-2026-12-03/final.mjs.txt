@@ -1,0 +1,93 @@
+// Peak memory without forced GC: V8 heap + array-buffer backing stores, main thread and worker,
+// sampled over raw CDP. Transferred buffers belong to one isolate at a time.
+import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+const { chromium } = createRequire('<repo>/web/apps/web/package.json')('@playwright/test');
+const [port, label, scenario, dbg] = process.argv.slice(2);
+const base = `http://127.0.0.1:${port}`;
+const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', `--remote-debugging-port=${dbg}`] });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, acceptDownloads: true });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+await page.goto(`${base}/?v=1&h=400000&k=1&dt=1&d=${scenario === 'large' ? '1000000s' : '10o'}&m=e`);
+await page.locator('main[data-run-seq]').waitFor({ timeout: 60000 });
+const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${dbg}/json/version`)).json();
+const ws = new WebSocket(webSocketDebuggerUrl);
+await new Promise((r) => (ws.onopen = r));
+let id = 0; const waiting = new Map(); const workers = [];
+ws.onmessage = (e) => { const m = JSON.parse(e.data);
+  if (m.id) { waiting.get(m.id)?.(m); waiting.delete(m.id); }
+  if (m.method === 'Target.attachedToTarget' && m.params.targetInfo.type === 'worker') workers.push(m.params.sessionId); };
+const send = (method, params = {}, sessionId) => new Promise((r) => { const i = ++id; waiting.set(i, r); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
+const targets = (await send('Target.getTargets')).result.targetInfos;
+const pt = targets.find((t) => t.type === 'page' && t.url.startsWith(base));
+const main = (await send('Target.attachToTarget', { targetId: pt.targetId, flatten: true })).result.sessionId;
+await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }, main);
+await new Promise((r) => setTimeout(r, 500));
+if (!workers.length) throw new Error('worker target not attached');
+const worker = workers[0];
+const MB = (b) => b / 1e6;
+const read = async (s) => { const r = (await send('Runtime.getHeapUsage', {}, s)).result; return { heap: MB(r.usedSize), ab: MB(r.backingStorageSize) }; };
+let samples = [], on = true;
+const loop = (async () => { while (on) { const t0 = Date.now(); const [m, w] = await Promise.all([read(main), read(worker)]); samples.push({ at: t0, took: Date.now() - t0, m, w }); await new Promise((r) => setTimeout(r, 3)); } })();
+const el = page.locator('main');
+const attr = (n) => el.getAttribute(n);
+const openChip = async () => { const c = page.getByRole('button', { name: /Scenario$/ }); if ((await c.getAttribute('aria-expanded')) !== 'true') await c.click(); };
+const runAlt = async (km, pause = 400) => { await openChip(); const before = Number(await attr('data-run-seq')); const a = page.getByRole('dialog', { name: 'Scenario' }).getByLabel('Altitude', { exact: true }); await a.fill(km.toFixed(3)); await a.press('Enter');
+  await page.waitForFunction((b) => Number(document.querySelector('main').dataset.runSeq) > b, before, { timeout: 60000, polling: 'raf' }); const out = { ms: Number(await attr('data-run-ms')), cached: (await attr('data-run-cached')) === 'true', steps: Number(await attr('data-run-steps')) }; await page.waitForTimeout(pause); return out; };
+const q = (a, p) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.ceil(p * s.length) - 1] : null; };
+const phase = {};
+const mark = async (name, fn) => { samples = []; const runs = (await fn()) ?? []; const s = samples.slice();
+  const tot = (x) => x.m.heap + x.m.ab + x.w.heap + x.w.ab; const top = s.reduce((a, b) => (tot(b) > tot(a) ? b : a), s[0]);
+  // Transfer-safe total: the two isolates are read at slightly different instants, so a buffer in transit
+  // could be counted twice; take the smallest worker reading among the neighbouring samples.
+  const wt = (x) => x.w.heap + x.w.ab;
+  const safe = Math.max(...s.map((x, i) => x.m.heap + x.m.ab + Math.min(wt(s[i - 1] ?? x), wt(x), wt(s[i + 1] ?? x))));
+  const gaps = s.slice(1).map((x, i) => x.at - s[i].at);
+  const fresh = runs.filter((r) => !r.cached).map((r) => r.ms), hit = runs.filter((r) => r.cached).map((r) => r.ms);
+  phase[name] = { peakTotalMB: Math.round(tot(top)), transferSafePeakMB: Math.round(safe), atPeak: { mainHeap: Math.round(top.m.heap), mainAB: Math.round(top.m.ab), workerHeap: Math.round(top.w.heap), workerAB: Math.round(top.w.ab) },
+    peakMainABMB: Math.round(Math.max(...s.map((x) => x.m.ab))), peakWorkerABMB: Math.round(Math.max(...s.map((x) => x.w.ab))), medianTotalMB: Math.round(q(s.map(tot), 0.5)),
+    samples: s.length, sampleGapP95ms: q(gaps, 0.95), sampleGapMaxMs: Math.max(0, ...gaps), runs: runs.length, freshP95ms: q(fresh, 0.95) && Math.round(q(fresh, 0.95)), hits: hit.length, hitP95ms: hit.length ? Math.round(q(hit, 0.95)) : null, steps: runs.at(-1)?.steps }; };
+const watch = () => page.evaluate(() => { window.__l = { long: [], ev: [] }; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__l.long.push(Math.round(e.duration)); }).observe({ type: 'longtask' }); new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.interactionId) window.__l.ev.push({ d: e.duration, t: (e.target?.textContent ?? '').slice(0, 20), n: e.name }); }).observe({ type: 'event', durationThreshold: 16 }); });
+const latency = () => page.evaluate(() => ({ downloadClickMs: Math.max(0, ...window.__l.ev.filter((e) => e.t.includes('CSV')).map((e) => e.d)), worstInteractionMs: Math.max(0, ...window.__l.ev.map((e) => e.d)), longTasks: window.__l.long }));
+const csvSha = async (url) => { await page.goto(base + url); await page.locator('main[data-run-seq]').waitFor({ timeout: 60000 }); await page.getByRole('button', { name: 'Data view' }).click(); const d = page.waitForEvent('download', { timeout: 120000 }); await page.getByRole('button', { name: /Download CSV/ }).click(); const b = readFileSync(await (await d).path()); return { sha256: createHash('sha256').update(b).digest('hex'), bytes: b.length }; };
+const gcRetained = async () => { for (const s of [main, worker]) await send('HeapProfiler.collectGarbage', {}, s); await page.waitForTimeout(500); const [m, w] = await Promise.all([read(main), read(worker)]); return { mainHeap: Math.round(m.heap), mainAB: Math.round(m.ab), workerHeap: Math.round(w.heap), workerAB: Math.round(w.ab) }; };
+await page.waitForTimeout(2000);
+if (scenario === 'large') {
+  await mark('large: 30 new runs at the step cap', async () => { const r = []; for (let i = 0; i < 30; i++) r.push(await runAlt(500 + 11 * i)); return r; });
+  await mark('large: 30 more, no pause', async () => { const r = []; for (let i = 0; i < 30; i++) r.push(await runAlt(900 + 11 * i, 0)); return r; });
+  await mark('large: alternate two inputs x10', async () => { const r = []; for (let i = 0; i < 10; i++) { r.push(await runAlt(1300)); r.push(await runAlt(1311)); } return r; });
+  await mark('large: superseded inputs (new input every 80 ms) x40', async () => { await openChip(); const a = page.getByRole('dialog', { name: 'Scenario' }).getByLabel('Altitude', { exact: true }); for (let i = 0; i < 40; i++) { await a.fill((1400 + 7 * i).toFixed(3)); await a.press('Enter'); await page.waitForTimeout(80); } await page.waitForFunction(() => document.querySelector('main').dataset.runR0 === '8051137', null, { timeout: 60000 }); await page.waitForTimeout(800); return []; });
+  await mark('large: playing in Analyze, 20 runs', async () => { await page.keyboard.press('Escape'); await page.getByRole('radio', { name: 'Analyze' }).click(); const r = []; for (let i = 0; i < 20; i++) r.push(await runAlt(1800 + 9 * i, 400)); return r; });
+  await mark('large: CSV export while 5 new runs arrive', async () => { await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Data view' }).click(); const d = page.waitForEvent('download', { timeout: 120000 }); await page.getByRole('button', { name: /Download CSV/ }).click(); await page.getByRole('button', { name: 'Close' }).click(); const r = []; for (let i = 0; i < 5; i++) r.push(await runAlt(2200 + 13 * i, 0)); await (await d).path(); await page.waitForTimeout(1500); return r; });
+  await watch();
+  await mark('CSV export at the step cap', async () => { await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Data view' }).click(); const d = page.waitForEvent('download', { timeout: 120000 }); const t0 = Date.now(); await page.getByRole('button', { name: /Download CSV/ }).click(); await (await d).path(); phase.csvExportMs = Date.now() - t0; await page.waitForTimeout(1500); await page.getByRole('button', { name: 'Close' }).click(); return []; });
+  phase.csvLatency_cap = await latency();
+  phase.retainedAfterForcedGC_informativeOnly = await gcRetained();
+  on = false;
+  await loop;
+  phase.csvSha_cap = await csvSha('/?v=1&h=400000&k=1&dt=1&d=1000000s&m=a');
+} else {
+  samples = [];
+  await mark('ordinary: 40 new runs', async () => { const r = []; for (let i = 0; i < 40; i++) r.push(await runAlt(500 + 7 * i, 100)); return r; });
+  await mark('ordinary: revisit the last 10', async () => { const r = []; for (let i = 30; i < 40; i++) r.push(await runAlt(500 + 7 * i, 100)); return r; });
+  await mark('ordinary: revisit the first 10', async () => { const r = []; for (let i = 0; i < 10; i++) r.push(await runAlt(500 + 7 * i, 100)); return r; });
+  on = false;
+  await loop; // the reload below replaces the worker
+  await page.goto(`${base}/?v=1&h=400000&k=1&dt=1&d=10o&m=a`);
+  await page.locator('main[data-run-seq]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Data view' }).click(); const d = page.waitForEvent('download'); await page.getByRole('button', { name: /Download CSV/ }).click();
+  phase.csvSha256 = createHash('sha256').update(readFileSync(await (await d).path())).digest('hex').slice(0, 16);
+  await watch();
+  await page.getByRole('button', { name: /Download CSV/ }).click();
+  await page.waitForTimeout(1500);
+  phase.csvLatency_ordinary = await latency();
+  phase.csvSha_impact = await csvSha('/?v=1&h=400000&k=0.98&dt=1&d=1o&m=a');
+}
+on = false; await loop;
+console.log(JSON.stringify({ label, scenario, browser: browser.version(), phase, errors }));
+ws.close(); await browser.close();

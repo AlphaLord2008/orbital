@@ -111,6 +111,8 @@ Remaining for acceptance: §7 of `docs/validation/wa6/README.md` (classes B–D,
 
 **Update (2026-12-03, later).** Owner's heap ruling: array buffers count, peak without forced collection, main thread plus worker; no exception approved, and `main` misses the budget (`docs/validation/wa6/memory-2026-12-03/`). Font exception EX-7 approved in principle; ceilings await final approval. Pull request #20 reduces the peak but does not yet meet the budget.
 
+**Update (2026-12-03, evening).** EX-7 approved with exact ceilings (temporary). Engine (#21) and CSV responsiveness (#22) changes proposed. On the combined build the heap budget is still missed with about 10,800 revolutions and when new runs arrive during a step-cap CSV export; a scene proposal awaits approval. The phone layout cannot open the Data view (WA-A2). Release-candidate upload on hold. Evidence: `docs/validation/wa6/final-2026-12-03/`.
+
 ### WA-7 — Usability test (8–12 h)
 
 About five moderated think-aloud sessions on the release candidate (protocol in the proposal §15), with tasks from J1–J5. Report in `docs/validation/usability-alpha.md`.
