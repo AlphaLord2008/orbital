@@ -27,3 +27,9 @@ The evidence-table, value-list and tab-row fixes go beyond the row correction it
 - On the phone Evidence sheet the build line appears twice.
 
 `sheet-portrait.jpg`, `sheet-landscape.jpg`: `main` against this change. `overflow-elements.log`: the elements found.
+
+## Notes added after review
+
+- `tests-before.log` shows only the first assertion failing (the 40 px switch). `tests-before-switch-patched.log` runs the spec against #24 with only that patched: 8 sizes fail on the row button off screen or on sideways overflow, 3 pass. The 406 px column and the 561 px value-list overflow were seen in ad hoc measurements, of which only `overflow-elements.log` is kept.
+- The rows labelled "with fixes" in `overflow-elements.log` are an **intermediate** state (row rule and 44 px switch only), before the table, footer, value-list and header corrections.
+- No accessibility scan covers the stacked table at 320 px; the existing phone scan is at 390 px.
