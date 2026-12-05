@@ -1,0 +1,33 @@
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 44
+    Received:    40
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 44
+    Received:    40
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 44
+    Received:    40
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 44
+    Received:    40
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 44
+    Received:    40
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 44
+    Received:    40
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 44
+    Received:    40
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 44
+    Received:    40
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 44
+    Received:    40
+    Error: expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 44
+    Received:    40
+  10 failed
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+  × "pnpm recursive exec" failed in <scratch>/wt-layout/web/apps/web
