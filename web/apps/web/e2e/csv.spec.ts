@@ -108,6 +108,7 @@ test('an input error during an export does not hide that a change is waiting', a
   await expect(banner).toContainText('fix the altitude');
   await expect(banner).toContainText('Your latest change runs as soon as the file is ready');
   await banner.getByRole('button', { name: 'Discard change' }).click();
-  await expect(page.getByText('Your latest change')).toHaveCount(0);
+  // In the notices: the live region, read once, keeps the words it said.
+  await expect(page.locator('.scene-banner').getByText('Your latest change')).toHaveCount(0);
   await expect(page.locator('main')).toHaveAttribute('data-run-r0', '6778137'); // discarded
 });

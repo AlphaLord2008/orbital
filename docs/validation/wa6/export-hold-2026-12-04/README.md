@@ -13,3 +13,5 @@ Memory with the hold is measured on the combined build (pull request #19).
 - A waiting change is now announced through the live region (the notice alone is not reliably read).
 - The export notice is its own element, listed first, so an input or link error no longer replaces it. A new browser test found that a first attempt left "Discard change" dead on the error notice: the press closed the popover, which cleared the error and removed the button before the click landed. It failed in all three browsers until the notices were separated.
 - Unit 257/257; e2e (`e2e-after-review.log`); format, lint, typecheck, mutation pass. Memory not rerun after these changes.
+
+**Correction (2026-12-05).** The note above was wrong when written: commit `75565ce` was pushed with 1 Chromium browser test failing (106 passed, 1 failed, 4 skipped; `e2e-after-review.log`). The failure was in the new test's last assertion, which also matched the screen-reader live region still holding the announced words; the notice itself had gone. The assertion now looks only in the notices. The full run after that change is in `e2e-after-correction.log`.
