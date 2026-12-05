@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { openScenario, pickPreset } from './ui';
+import { openScenario, pickPreset, transitionsDone } from './ui';
 import { expect, test, type Page } from '@playwright/test';
 
 declare global {
@@ -67,6 +67,9 @@ test('the CSP is enforced: an injected inline script is blocked and reported', a
 
 test('no automatically detectable accessibility violations (axe)', async ({ page }) => {
   await page.goto('/');
+  // Scan the page the first result has arrived on, once it has finished fading in.
+  await expect(page.locator('main')).toHaveAttribute('data-run-seq', /\d+/, { timeout: 15_000 });
+  await transitionsDone(page);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });

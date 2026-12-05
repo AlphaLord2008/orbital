@@ -4,7 +4,7 @@
  * input. Plus WA-F18 (mode switch keeps the run and playback) and the phone layouts (WA-A12).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { openScenario, pickPreset } from './ui';
+import { openScenario, pickPreset, transitionsDone } from './ui';
 
 const OMEGA_EARTH = 7.292115e-5;
 
@@ -261,9 +261,7 @@ for (const [w, h] of [
  */
 async function axeScan(page: Page): Promise<void> {
   const { default: AxeBuilder } = await import('@axe-core/playwright');
-  await page.waitForFunction(() =>
-    document.getAnimations().every((a) => a.playState !== 'running'),
-  );
+  await transitionsDone(page);
   const r = await new AxeBuilder({ page }).analyze();
   expect(
     r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
