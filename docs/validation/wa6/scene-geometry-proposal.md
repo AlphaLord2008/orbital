@@ -1,6 +1,6 @@
 # WA-6 proposal: build scene geometry for the drawn revolution only
 
-**Status: proposed 2026-12-03, not approved, not implemented.**
+**Status: proposed 2026-12-03; approved in principle 2026-12-04, confirmed and implemented in pull request #23** (evidence: `docs/validation/wa6/scene-revolution-2026-12-04/` on that branch). The text below is the proposal as made.
 
 ## Problem
 

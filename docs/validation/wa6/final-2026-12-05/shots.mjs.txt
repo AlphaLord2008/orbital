@@ -1,0 +1,28 @@
+import { createRequire } from 'node:module';
+const { chromium } = createRequire('<repo>/web/apps/web/package.json')('@playwright/test');
+const out = process.argv[2];
+const b = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal'] });
+const open = async (port, url, viewport) => { const p = await (await b.newContext({ viewport, deviceScaleFactor: 2, reducedMotion: 'reduce' })).newPage(); await p.goto(`http://127.0.0.1:${port}${url}`); await p.locator('main[data-run-seq]').waitFor({ timeout: 60000 }); await p.waitForTimeout(1500); return p; };
+const shot = (p, name) => p.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 60, scale: 'css' });
+for (const w of [320, 390]) {
+  const v = { width: w, height: w === 320 ? 568 : 844 };
+  for (const [label, port] of [['before', 4620], ['after', 4621]]) { const p = await open(port, '/?v=1&h=400000&k=1&dt=1&d=2o&m=e', v); await shot(p, `phone-${w}-header-${label}`); if (label === 'after') { await p.getByRole('button', { name: 'Data view' }).click(); await p.waitForTimeout(500); await shot(p, `phone-${w}-dataview`); } await p.context().close(); }
+}
+// The export notice, held open: no further tasks are run for the export.
+for (const [name, v] of [['desktop', { width: 1280, height: 720 }], ['phone', { width: 390, height: 844 }]]) {
+  const p = await open(4622, '/?v=1&h=400000&k=1&dt=1&d=200000s&m=e', name === 'desktop' ? v : { width: 1280, height: 720 });
+  await p.evaluate(() => { const Real = window.MessageChannel; window.__stall = () => { window.MessageChannel = class { port1 = { close() {} }; port2 = { postMessage() {} }; }; }; window.__real = Real; });
+  await p.getByRole('button', { name: 'Data view' }).click();
+  // Stall only the export's own tasks: React already holds its scheduler channel.
+  await p.evaluate(() => window.__stall());
+  await p.getByRole('button', { name: /Download CSV/ }).click();
+  await p.getByRole('button', { name: /Preparing CSV/ }).waitFor();
+  if (name === 'desktop') await shot(p, 'export-desktop-sheet');
+  await p.getByRole('button', { name: 'Close' }).click();
+  if (name === 'phone') await p.setViewportSize(v);
+  await p.waitForTimeout(600); await shot(p, `export-${name}-waiting`);
+  if (name === 'desktop') { await p.getByRole('button', { name: /Scenario$/ }).click(); const a = p.getByRole('dialog', { name: 'Scenario' }).getByLabel('Altitude', { exact: true }); await a.fill('500.000'); await a.press('Enter'); await p.waitForTimeout(500); await shot(p, 'export-desktop-held'); }
+  await p.context().close();
+}
+await b.close();
+console.log('ok');

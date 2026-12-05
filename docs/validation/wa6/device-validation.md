@@ -1,10 +1,12 @@
 # WA-6 physical-device validation: checklist
 
-For the owner. Budgets and classes: requirements-web-alpha §6; accessibility: §7. State before these sessions: [`perf-audit-2026-12-03/`](perf-audit-2026-12-03/README.md). **Nothing below has been run on a release candidate.** Current state: [`final-2026-12-03/`](final-2026-12-03/README.md). **The release-candidate upload is on hold** until the outstanding product changes are settled.
+For the owner. Budgets and classes: requirements-web-alpha §6; accessibility: §7. State before these sessions: [`perf-audit-2026-12-03/`](perf-audit-2026-12-03/README.md). **Nothing below has been run on a release candidate.** Current state: [`final-2026-12-05/`](final-2026-12-05/README.md). **The release-candidate upload is on hold** until the outstanding product changes are settled.
 
 Rules: test the one release-candidate build (check the build hash on screen). Emulated devices, simulators, Playwright's phone viewports and software rendering never count as a device. A failure is recorded as it happened; no test or budget is edited. Anything a device cannot report is written "not run", with the reason.
 
 ## 0. Before any session
+
+**Release candidate.** The commit on `main` after the owner has merged the approved WA-6 pull requests, with CI green on exactly that commit. Upload it only once the open product decisions (EX-9 below, and the two phone findings in L6 and L7) are settled; otherwise device results may have to be repeated. Write down its hash and check it on every device (Analyze view).
 
 1. The release-candidate preview is uploaded (`docs/deploy.md`, "Release-candidate preview"). Below, `RC` is its URL.
 2. Note for each device: class, maker and model, year, CPU/GPU, RAM, OS version, browser versions, display resolution and scaling, mains or battery. Battery saver and Low Power Mode off.
@@ -80,7 +82,7 @@ While that temporary browser runs, any program on the computer can control it th
 
 1. Open `RC/?v=1&h=400000&k=1&dt=1&d=1000000s&m=e`.
 2. In a terminal: `node memory-measure.mjs wa6-rc`
-3. On the page, by hand: at least 20 new altitudes, one after each result; change the altitude quickly about 20 times without waiting; switch to Analyze and let it play for 30 s; open Data view and download the CSV; download it again and, while it says "Preparing CSV", close the sheet and change the altitude several times.
+3. On the page, by hand: at least 20 new altitudes, one after each result; change the altitude quickly about 20 times without waiting; switch to Analyze and let it play for 30 s. Then, five times in a row: open Data view, download the CSV, close the sheet while it says "Preparing CSV", and change the altitude a few times; check that the notice says the change is waiting and that the last altitude typed is what appears afterwards.
    Then open `RC/?v=1&h=400000&k=1&dt=60&d=60000000s&m=e` (about 10,800 revolutions) and repeat the 20 new altitudes. Record the two URLs' peaks separately (run the script once for each).
 4. Press Ctrl+C in the terminal. The script prints `peak.totalMB` and `safePeakMB`. The two threads are read at slightly different instants, so `totalMB` can count a buffer in transit twice; `safePeakMB` takes the smallest neighbouring worker reading and so cannot. Pass: `peak.totalMB` ≤ 250. Fail: `safePeakMB` > 250. In between: repeat and record both. `samplesIncludingWorker` must be above zero.
 
@@ -117,7 +119,7 @@ Pairs: VoiceOver with Safari on macOS; VoiceOver with Safari on iOS; NVDA (free,
 
 ## 5. Stock browsers (WA-N4)
 
-Safari on macOS and on iOS, Firefox, Chrome and Edge as installed (Edge also runs on the Mac) (not Playwright's builds). Record versions. In each: J1 (orbit playing, methodology one click away, no console errors); J2 (drag altitude, GEO preset); J3 (E1, k = 1.11, I1, X1); J4 (ISS, then Coarse step, drift plots grow); J5 (copy link, reopen it, presentation mode); J6 (invalid input); J8 (switch modes while playing, reload the link); CSV download (in Safari check that the file actually arrives: it is now started after the click, which is untried there); on a long run, the page stays usable while the CSV is prepared; zoom the view; resize or rotate. Phones: record whether the Data view can be opened at all (at the time of writing it cannot).
+Safari on macOS and on iOS, Firefox, Chrome and Edge as installed (Edge also runs on the Mac) (not Playwright's builds). Record versions. In each: J1 (orbit playing, methodology one click away, no console errors); J2 (drag altitude, GEO preset); J3 (E1, k = 1.11, I1, X1); J4 (ISS, then Coarse step, drift plots grow); J5 (copy link, reopen it, presentation mode); J6 (invalid input); J8 (switch modes while playing, reload the link); CSV download (in Safari check that the file actually arrives: it is now started after the click, which is untried there); on a long run, the page stays usable while the CSV is prepared; zoom the view; resize or rotate. Phones: open the Data view from the header, scroll the table, download the CSV and close it. While a long CSV is prepared, change an input: the notice appears, and the change runs afterwards; try "Discard change" once.
 
 ## 6. Layout and touch
 
@@ -128,8 +130,10 @@ Safari on macOS and on iOS, Firefox, Chrome and Edge as installed (Edge also run
 | L3 | Portrait and landscape; notch and home-bar areas respected | iPhone, Android |
 | L4 | All controls reachable, targets at least 44 px; frame rate holds while playing (J7) | class C phone |
 | L5 | Reduced motion on: paused on load, nothing moves by itself (WA-A7) | one desktop, one phone |
+| L6 | The bottom sheet's right-hand button (rate in Explore, Diagnostics in Analyze) is fully on screen and works. **Known to fail** at 320–390 px wide in emulation | iPhone, Android |
+| L7 | Explore / Analyze switch targets (WA-A9: 44 px). **Known: 40 px tall** | iPhone, Android |
 
-## 7. Exceptions (only EX-7 is approved)
+## 7. Exceptions (only EX-7 is approved; no hardware exception)
 
 The roadmap accepts WA-6 when every §6 budget "is met or has an exception you approved", with accessibility evidence recorded. Approve an item by naming its ID in writing; it is then recorded here with the date. An exception never turns "not run" into "passed", and the release notes and methodology "Known limits" should name each one.
 
@@ -141,9 +145,9 @@ The roadmap accepts WA-6 when every §6 budget "is met or has an exception you a
 | EX-4 | No Windows machine | WA-A10 NVDA pass; Firefox on Windows | Release with NVDA "not run". WA-A10 names NVDA, so borrowing a machine is preferable |
 | EX-5 | No iPhone or iPad | WA-N4 Safari on iOS; WA-A12 on iOS; VoiceOver on iOS | **Not recommended** |
 | EX-6 | Only current browser versions available | WA-N4 previous major version of Chrome, Edge, Firefox and Safari | Test current versions only, and record them |
-| EX-7 | **Approved 2026-12-03** by the owner (Claude Code working session), temporary | §6.2 fonts ≤ 120 KB. Measured (bytes): Explore cold 145,808; Analyze cold 151,040; highest after interaction 185,704; methodology cold 120,928, and unchanged after interaction | Approved ceilings (bytes): **Explore** 146,000 cold, 186,000 after interaction; **Analyze** 152,000 cold, 186,000 after interaction; **Methodology** 121,000 cold. Methodology after interaction: measured 120,928; a 121,000 ceiling is **proposed, not approved**. For `web-v0.1.0` only: expires at the first release after it; no new font faces; named in the release notes and "Known limits"; reopened if a physical device or WA-7 shows a consequential loading or readability problem |
+| EX-7 | **Approved 2026-12-03 and 2026-12-04** by the owner (Claude Code working session), temporary | §6.2 fonts ≤ 120 KB | Ceilings (bytes): **Explore** 146,000 cold, 186,000 after interaction; **Analyze** 152,000 cold, 186,000 after interaction; **Methodology** 121,000 cold and after interaction. Measured on the combined build: 145,808 / 185,704; 151,040 / 185,704; 120,928 / 120,928. For `web-v0.1.0` only: expires at the first release after it; no new font faces; named in the release notes and "Known limits"; reopened if a physical device or WA-7 shows a consequential loading or readability problem |
 | EX-8 | After classes B and D are measured | §6.1 pixel ratio, texture and MSAA settings for B and D are not implemented | If their §6.2 figures pass, accept the current settings; otherwise implement §6.1 and re-measure |
-| EX-9 | **Owner's ruling, 2026-12-03; no exception approved** | §6.2 heap at the step cap ≤ 250 MB: array buffers count; peak without forced garbage collection; main thread and worker, no buffer counted twice | None. `main` is over (402–658 MB; [`final-2026-12-03/`](final-2026-12-03/README.md)). With #20, #21 and #22 combined, two cases still miss on class A: CSV export while new runs arrive (217–263 MB) and about 10,800 revolutions (488–515 MB; see [`scene-geometry-proposal.md`](scene-geometry-proposal.md)) |
+| EX-9 | **Owner's ruling, 2026-12-03; no exception approved** | §6.2 heap at the step cap ≤ 250 MB: array buffers count; peak without forced garbage collection; main thread and worker, no buffer counted twice | None. On the combined build (class A, Chromium) three scenarios still exceed it: inputs during repeated CSV exports (1 of 5 sessions, 260 MB); and on about 10,800 revolutions, inputs during exports (5 of 5, up to 303 MB) and rapid inputs (3 of 5, up to 297 MB). [`final-2026-12-05/`](final-2026-12-05/README.md) |
 | EX-10 | Now | §6.3.3 progress display (M5 checks it by eye) and §6.3.4 supersession within one frame: no timing measurement on any class | For §6.3.4, accept the evidence that exists: runs yield between 50,000-step chunks and the last input wins (smoke test). Otherwise a measurement must be written |
 
 EX-1 to EX-3 also leave §6.3 items 2–4 unverified on the missing class.
