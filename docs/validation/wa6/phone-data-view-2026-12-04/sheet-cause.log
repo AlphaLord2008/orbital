@@ -1,0 +1,5 @@
+# main build; scratch style injection only, nothing committed. Playwright Chromium at phone-sized viewports (emulated, not a device).
+320 main as shipped       {"diagnostics":[322,436],"view":320,"sheetOverflowPx":117}
+320 with one injected rule {"diagnostics":[190,303],"view":320,"sheetOverflowPx":0}
+390 main as shipped       {"diagnostics":[322,436],"view":390,"sheetOverflowPx":47}
+390 with one injected rule {"diagnostics":[260,373],"view":390,"sheetOverflowPx":0}
