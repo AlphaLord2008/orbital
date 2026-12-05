@@ -1,0 +1,17 @@
+import json,collections
+R=[json.loads(l) for l in open('results-all.jsonl')]
+by=collections.defaultdict(list)
+for r in R:
+    if r['errors']: print('PAGE ERRORS',r['scenario'],r['errors'][:3])
+    by[r['scenario']].append(r['phase'])
+for sc,ps in by.items():
+    print('\n##',sc,'sessions',len(ps))
+    for n,v in ps[0].items():
+        if isinstance(v,dict) and 'peakTotalMB' in v:
+            g=lambda k:[p[n].get(k) for p in ps]
+            print(n,'\n   peak',g('peakTotalMB'),'safe',g('transferSafePeakMB'),'p95',g('freshP95ms'),'gapMax',max(g('sampleGapMaxMs')))
+            print('   over250(safe)',sum(1 for x in g('transferSafePeakMB') if x>250),'/ worst',max(ps,key=lambda p:p[n]['peakTotalMB'])[n]['atPeak'])
+        elif n=='inputsKept': print(n,[p[n] for p in ps])
+        elif n.startswith('csvSha'): print(n,set(json.dumps(p[n],sort_keys=True) for p in ps))
+        elif n.startswith('csv'): print(n,[p[n] for p in ps])
+        else: print(n,v)

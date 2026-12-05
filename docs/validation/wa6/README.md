@@ -140,6 +140,8 @@ ORBITAL_BASE_URL=<preview-url> pnpm exec playwright test -c playwright.hw.config
 5. **Screen readers**: VoiceOver (macOS Safari, iOS Safari) and NVDA (Windows Firefox/Chrome): load V0, switch mode, change a preset, hear the run-ready announcement, open Data view, play/pause from the keyboard.
 6. **Stock browsers**: Safari 18+ on macOS and iOS; stock Firefox with WebGL 2.
 
+*Addendum 2026-12-03: the current procedure for the checks above is [`device-validation.md`](device-validation.md); the budget audit is [`perf-audit-2026-12-03/`](perf-audit-2026-12-03/README.md).*
+
 ## 8. Known limitations
 
 - 8K texture upload is a 184 ms main-thread task (once, class A only).

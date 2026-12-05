@@ -1,0 +1,386 @@
+[
+ {
+  "file": "lhr-1796336770139-500708.json",
+  "chrome": "Chrome/159.0.0.0",
+  "benchmarkIndex": 3365,
+  "fcpMs": 1087.6354000000001,
+  "lcpMs": 1479.4531000000002,
+  "cls": 0.018290472338966225,
+  "tbtMs": 0,
+  "siMs": 1087.6354000000001,
+  "observedLcpMs": 274,
+  "scores": {
+   "performance": 0.93,
+   "accessibility": 1,
+   "best-practices": 1,
+   "seo": 1,
+   "agentic-browsing": 1
+  },
+  "totalTransfer": 1367701,
+  "jsTransfer": 911794,
+  "fontTransfer": 150568,
+  "requests": [
+   {
+    "u": "/",
+    "b": 1527,
+    "start": 1,
+    "end": 5,
+    "enc": 862
+   },
+   {
+    "u": "/assets/index-Cf1qvt_1.js",
+    "b": 673603,
+    "start": 18,
+    "end": 21,
+    "enc": 672902
+   },
+   {
+    "u": "/assets/design-system-CCPrseiA.js",
+    "b": 237491,
+    "start": 18,
+    "end": 23,
+    "enc": 236790
+   },
+   {
+    "u": "/assets/design-system-BF9f1zWa.css",
+    "b": 34535,
+    "start": 18,
+    "end": 23,
+    "enc": 33842
+   },
+   {
+    "u": "/assets/index-DfJxDuAo.css",
+    "b": 35601,
+    "start": 18,
+    "end": 20,
+    "enc": 34908
+   },
+   {
+    "u": "/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2",
+    "b": 23268,
+    "start": 85,
+    "end": 86,
+    "enc": 22588
+   },
+   {
+    "u": "/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2",
+    "b": 24932,
+    "start": 85,
+    "end": 87,
+    "enc": 24252
+   },
+   {
+    "u": "/assets/ibm-plex-serif-latin-400-italic-BCf4TsCA.woff2",
+    "b": 21580,
+    "start": 85,
+    "end": 88,
+    "enc": 20900
+   },
+   {
+    "u": "/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2",
+    "b": 24864,
+    "start": 85,
+    "end": 88,
+    "enc": 24184
+   },
+   {
+    "u": "/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+    "b": 15568,
+    "start": 86,
+    "end": 89,
+    "enc": 14888
+   },
+   {
+    "u": "/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2",
+    "b": 15388,
+    "start": 86,
+    "end": 89,
+    "enc": 14708
+   },
+   {
+    "u": "/assets/sim.worker-B8vq0Fsc.js",
+    "b": 700,
+    "start": 149,
+    "end": 178,
+    "enc": 11438
+   },
+   {
+    "u": "/assets/earth-2k-DHc1lTqd.webp",
+    "b": 232709,
+    "start": 139,
+    "end": 140,
+    "enc": 0
+   },
+   {
+    "u": "/favicon.svg",
+    "b": 967,
+    "start": 150,
+    "end": 151,
+    "enc": 338
+   },
+   {
+    "u": "/assets/ibm-plex-sans-latin-300-normal-b4i7YzLG.woff2",
+    "b": 24968,
+    "start": 260,
+    "end": 261,
+    "enc": 24288
+   }
+  ]
+ },
+ {
+  "file": "lhr-1796336780803-870625.json",
+  "chrome": "Chrome/159.0.0.0",
+  "benchmarkIndex": 3397.5,
+  "fcpMs": 281.4105,
+  "lcpMs": 1462.11575,
+  "cls": 0.018290472338966225,
+  "tbtMs": 0,
+  "siMs": 645.8325355155634,
+  "observedLcpMs": 198,
+  "scores": {
+   "performance": 0.96,
+   "accessibility": 1,
+   "best-practices": 1,
+   "seo": 1,
+   "agentic-browsing": 1
+  },
+  "totalTransfer": 1367701,
+  "jsTransfer": 911794,
+  "fontTransfer": 150568,
+  "requests": [
+   {
+    "u": "/",
+    "b": 1527,
+    "start": 1,
+    "end": 2,
+    "enc": 862
+   },
+   {
+    "u": "/assets/index-Cf1qvt_1.js",
+    "b": 673603,
+    "start": 11,
+    "end": 13,
+    "enc": 672902
+   },
+   {
+    "u": "/assets/design-system-CCPrseiA.js",
+    "b": 237491,
+    "start": 11,
+    "end": 13,
+    "enc": 236790
+   },
+   {
+    "u": "/assets/design-system-BF9f1zWa.css",
+    "b": 34535,
+    "start": 11,
+    "end": 15,
+    "enc": 33842
+   },
+   {
+    "u": "/assets/index-DfJxDuAo.css",
+    "b": 35601,
+    "start": 11,
+    "end": 14,
+    "enc": 34908
+   },
+   {
+    "u": "/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2",
+    "b": 23268,
+    "start": 62,
+    "end": 64,
+    "enc": 22588
+   },
+   {
+    "u": "/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2",
+    "b": 24932,
+    "start": 63,
+    "end": 64,
+    "enc": 24252
+   },
+   {
+    "u": "/assets/ibm-plex-serif-latin-400-italic-BCf4TsCA.woff2",
+    "b": 21580,
+    "start": 63,
+    "end": 64,
+    "enc": 20900
+   },
+   {
+    "u": "/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2",
+    "b": 24864,
+    "start": 63,
+    "end": 65,
+    "enc": 24184
+   },
+   {
+    "u": "/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+    "b": 15568,
+    "start": 63,
+    "end": 65,
+    "enc": 14888
+   },
+   {
+    "u": "/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2",
+    "b": 15388,
+    "start": 63,
+    "end": 66,
+    "enc": 14708
+   },
+   {
+    "u": "/assets/sim.worker-B8vq0Fsc.js",
+    "b": 700,
+    "start": 104,
+    "end": 121,
+    "enc": 11438
+   },
+   {
+    "u": "/assets/earth-2k-DHc1lTqd.webp",
+    "b": 232709,
+    "start": 98,
+    "end": 99,
+    "enc": 0
+   },
+   {
+    "u": "/favicon.svg",
+    "b": 967,
+    "start": 106,
+    "end": 107,
+    "enc": 338
+   },
+   {
+    "u": "/assets/ibm-plex-sans-latin-300-normal-b4i7YzLG.woff2",
+    "b": 24968,
+    "start": 187,
+    "end": 188,
+    "enc": 24288
+   }
+  ]
+ },
+ {
+  "file": "lhr-1796336791279-314166.json",
+  "chrome": "Chrome/159.0.0.0",
+  "benchmarkIndex": 3359.5,
+  "fcpMs": 281.5323,
+  "lcpMs": 1461.2984499999998,
+  "cls": 0.018290472338966225,
+  "tbtMs": 0,
+  "siMs": 621.533190912798,
+  "observedLcpMs": 207,
+  "scores": {
+   "performance": 0.96,
+   "accessibility": 1,
+   "best-practices": 1,
+   "seo": 1,
+   "agentic-browsing": 1
+  },
+  "totalTransfer": 1367701,
+  "jsTransfer": 911794,
+  "fontTransfer": 150568,
+  "requests": [
+   {
+    "u": "/",
+    "b": 1527,
+    "start": 1,
+    "end": 2,
+    "enc": 862
+   },
+   {
+    "u": "/assets/index-Cf1qvt_1.js",
+    "b": 673603,
+    "start": 9,
+    "end": 12,
+    "enc": 672902
+   },
+   {
+    "u": "/assets/design-system-CCPrseiA.js",
+    "b": 237491,
+    "start": 9,
+    "end": 11,
+    "enc": 236790
+   },
+   {
+    "u": "/assets/design-system-BF9f1zWa.css",
+    "b": 34535,
+    "start": 9,
+    "end": 12,
+    "enc": 33842
+   },
+   {
+    "u": "/assets/index-DfJxDuAo.css",
+    "b": 35601,
+    "start": 9,
+    "end": 12,
+    "enc": 34908
+   },
+   {
+    "u": "/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2",
+    "b": 23268,
+    "start": 62,
+    "end": 63,
+    "enc": 22588
+   },
+   {
+    "u": "/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2",
+    "b": 24932,
+    "start": 62,
+    "end": 63,
+    "enc": 24252
+   },
+   {
+    "u": "/assets/ibm-plex-serif-latin-400-italic-BCf4TsCA.woff2",
+    "b": 21580,
+    "start": 62,
+    "end": 64,
+    "enc": 20900
+   },
+   {
+    "u": "/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2",
+    "b": 24864,
+    "start": 62,
+    "end": 65,
+    "enc": 24184
+   },
+   {
+    "u": "/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+    "b": 15568,
+    "start": 62,
+    "end": 63,
+    "enc": 14888
+   },
+   {
+    "u": "/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2",
+    "b": 15388,
+    "start": 62,
+    "end": 65,
+    "enc": 14708
+   },
+   {
+    "u": "/assets/sim.worker-B8vq0Fsc.js",
+    "b": 700,
+    "start": 102,
+    "end": 117,
+    "enc": 11438
+   },
+   {
+    "u": "/assets/earth-2k-DHc1lTqd.webp",
+    "b": 232709,
+    "start": 96,
+    "end": 97,
+    "enc": 0
+   },
+   {
+    "u": "/favicon.svg",
+    "b": 967,
+    "start": 104,
+    "end": 104,
+    "enc": 338
+   },
+   {
+    "u": "/assets/ibm-plex-sans-latin-300-normal-b4i7YzLG.woff2",
+    "b": 24968,
+    "start": 184,
+    "end": 185,
+    "enc": 24288
+   }
+  ]
+ }
+]

@@ -1,0 +1,18 @@
+import { createRequire } from 'node:module';
+const { chromium, devices } = createRequire('<repo>/web/apps/web/package.json')('@playwright/test');
+const b = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal'] });
+for (const [name, viewport] of [['desktop', { width: 1280, height: 720 }], ['phone', { width: 390, height: 844 }]]) {
+  const page = await (await b.newContext({ viewport, reducedMotion: 'reduce' })).newPage();
+  await page.goto('http://127.0.0.1:4561/?v=1&h=400000&k=1&dt=1&d=2o&m=a');
+  await page.locator('main[data-run-seq]').waitFor();
+  // Hold the export between tasks so its in-progress state can be photographed.
+  await page.evaluate(() => { window.MessageChannel = class { port1 = { close() {} }; port2 = { postMessage() {} }; }; });
+  const open = page.getByRole('button', { name: 'Data view' });
+  if (await open.count()) await open.click(); else { console.log(name, 'no Data view button in this layout'); await page.context().close(); continue; }
+  await page.getByRole('button', { name: /Download CSV/ }).click();
+  await page.getByRole('button', { name: /Preparing CSV/ }).waitFor();
+  console.log(name, await page.getByRole('button', { name: /Preparing CSV/ }).textContent(), 'focused', await page.evaluate(() => document.activeElement?.textContent?.slice(0, 20)));
+  await page.screenshot({ path: `${process.argv[2]}/csv-preparing-${name}.jpg`, type: 'jpeg', quality: 70 });
+  await page.context().close();
+}
+await b.close();

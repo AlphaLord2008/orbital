@@ -1,0 +1,13 @@
+# Writes one scratch variant of client.ts (investigation only; never the repository).
+import sys, re
+base = open(sys.argv[1]).read()
+name = sys.argv[3]
+mib = int(name.split('-')[0])
+s = base.replace('const CACHE_BYTES = 160 * 1024 * 1024;', f'const CACHE_BYTES = {mib} * 1024 * 1024;')
+assert mib == 160 or s != base
+if name.endswith('-release'):
+    # Experiment: detach evicted buffers at once instead of waiting for the garbage collector.
+    a = "      this.cache.delete(k);\n      this.cacheBytes -= resultBytes(v);\n"
+    assert s.count(a) == 1
+    s = s.replace(a, a + "      const old = v;\n      setTimeout(() => {\n        for (const b of [old.t, old.x, old.y, old.vx, old.vy, old.exactPath, old.diag.eMaxSoFar, old.diag.hMaxSoFar, old.diag.rMaxSoFar])\n          (b.buffer as unknown as { transfer(n: number): void }).transfer(0);\n      }, 1000);\n")
+open(sys.argv[2], 'w').write(s)

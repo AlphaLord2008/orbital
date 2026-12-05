@@ -1,0 +1,23 @@
+// Does a scan taken during the entrance fade reproduce the contrast failure seen in CI and locally?
+import { createRequire } from 'node:module';
+const req = createRequire('<repo>/web/apps/web/package.json');
+const { chromium, webkit } = req('@playwright/test');
+const AxeBuilder = req('@axe-core/playwright').default;
+for (const [name, type] of [['chromium', chromium], ['webkit', webkit]])
+  for (const [label, url] of [['smoke (Explore, /)', '/'], ['journey (Analyze E1 link)', '/?v=1&h=400000&k=1.1&dt=1&d=2o&m=a']]) {
+    const b = await type.launch();
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await ctx.newPage();
+    // Hold every CSS animation 40 ms into its run from the moment it exists.
+    await page.addInitScript(() => { window.__hold = true; const f = () => { if (window.__hold) for (const a of document.getAnimations()) { a.pause(); a.currentTime = 40; } requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await page.goto('http://127.0.0.1:4700' + url);
+    await page.locator('.orb-tier').first().waitFor({ timeout: 30000 });
+    await page.waitForTimeout(600);
+    const scan = async () => { const r = await new AxeBuilder({ page }).analyze(); return r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 4).map((n) => `${n.target.join(' ')} ${n.any[0]?.data?.fgColor ?? ''} on ${n.any[0]?.data?.bgColor ?? ''} = ${n.any[0]?.data?.contrastRatio ?? ''}`).join(' | ')} (${v.nodes.length} nodes)`); };
+    const held = await scan();
+    const fading = await page.evaluate(() => document.getAnimations().map((a) => `${a.animationName ?? a.transitionProperty} on .${a.effect.target.className}`.slice(0, 70)));
+    await page.evaluate(() => { window.__hold = false; for (const a of document.getAnimations()) a.finish(); });
+    await page.waitForTimeout(300);
+    console.log(`${name} · ${label}\n  held mid-fade: ${held.length ? held.join('\n    ') : 'no violations'}\n  held animations: ${[...new Set(fading)].join('; ') || 'none'}\n  after the fade: ${(await scan()).join('; ') || 'no violations'}`);
+    await b.close();
+  }

@@ -1,0 +1,17 @@
+set -u
+S=<scratch>
+R=<repo>
+p=4320; d=9420
+for rep in 1 2 3; do
+  for v in 160 110 60 0 110-release; do
+    for sc in large ordinary; do
+      if [ $sc = ordinary ] && [ $rep != 1 ]; then continue; fi
+      p=$((p+1)); d=$((d+1))
+      node $R/web/scripts/serve-dist.mjs $S/dist-$v $p >/dev/null 2>&1 & SP=$!
+      sleep 1
+      perl -e 'alarm 300; exec @ARGV' node $S/measure.mjs $p $v $sc $d >> $S/results.jsonl 2>> $S/errors.log || echo "FAILED $v $sc rep $rep" >> $S/errors.log
+      kill $SP; wait $SP 2>/dev/null
+      echo "done $v $sc $rep"
+    done
+  done
+done
