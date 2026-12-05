@@ -247,20 +247,30 @@ export function EvidenceCard({ ev }: { ev: Evidence }) {
       </div>
       <p className="orb-tier-card__claim">{ev.claim}</p>
       {ev.rows.length ? (
-        <table className="orb-gates">
-          <thead>
-            <tr>
-              <th scope="col">Test</th>
-              <th scope="col">Limit</th>
-              <th scope="col">Measured</th>
+        <table className="orb-gates" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">
+                Test
+              </th>
+              <th scope="col" role="columnheader">
+                Limit
+              </th>
+              <th scope="col" role="columnheader">
+                Measured
+              </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {ev.rows.map((row) => (
-              <tr key={row.test}>
-                <td>{row.test}</td>
-                <td className="num">{row.limit}</td>
-                <td className="num">{row.measured}</td>
+              <tr key={row.test} role="row">
+                <td role="cell">{row.test}</td>
+                <td className="num" role="cell">
+                  {row.limit}
+                </td>
+                <td className="num" role="cell">
+                  {row.measured}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -367,20 +377,30 @@ function EvidenceSummary({ ev }: { ev: Evidence }) {
         <strong>Validation evidence{ev.id ? ` · ${ev.id}.` : '.'}</strong> {ev.claim}
       </p>
       {rows.length ? (
-        <table className="orb-gates ev-summary__gates">
-          <thead>
-            <tr>
-              <th scope="col">Test</th>
-              <th scope="col">Limit</th>
-              <th scope="col">Measured</th>
+        <table className="orb-gates ev-summary__gates" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">
+                Test
+              </th>
+              <th scope="col" role="columnheader">
+                Limit
+              </th>
+              <th scope="col" role="columnheader">
+                Measured
+              </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {rows.map((row) => (
-              <tr key={row.test}>
-                <td>{row.test}</td>
-                <td className="num">{row.limit}</td>
-                <td className="num">{row.measured}</td>
+              <tr key={row.test} role="row">
+                <td role="cell">{row.test}</td>
+                <td className="num" role="cell">
+                  {row.limit}
+                </td>
+                <td className="num" role="cell">
+                  {row.measured}
+                </td>
               </tr>
             ))}
           </tbody>
