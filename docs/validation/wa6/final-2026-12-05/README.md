@@ -62,7 +62,7 @@ With the entrance fades (150–200 ms) held 40 ms in, axe reports `color-contras
 
 | Failure | What matches | What is established |
 |---|---|---|
-| Local, **`main`** build, Chromium, smoke axe test (`perf-all.log` "main run 3"; detail in `main-run-3-axe-failure.md`) | Same elements: `.orb-tier`, `.orb-tier__id`; blended colour (contrast 3.91) | That test scans straight after navigation, with no wait: a scan during the fade explains it |
+| Local, **`main`** build, Chromium, smoke axe test (`perf-all.log` "main run 3"; detail in `main-run-3-axe-failure.md`) | One failing node, `.orb-tier__id`, part of the tier badge; contrast 3.91 measured against its text shadow | **Consistent with** a scan during the fade (that test scans straight after navigation, with no wait), but that reading was **not reproduced**: the held scan reports the badge text against the background (2.41 and 1.7) |
 | CI, WebKit, #21, **journey** axe test | Same eight elements as the held scan | **Trigger not established.** That test already waits until no animation is running before it scans, and why it scanned mid-fade, if it did, is not shown. It stays **open** |
 
 No test was changed. The WebKit `page.goto` hang (`../final-2026-12-03/`) also stays **unexplained**; neither recurred on CI for the heads of 2026-12-05.
