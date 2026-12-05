@@ -17,3 +17,5 @@ The first comparison harness was not deterministic (a build differed from itself
 `scene/segment.ts`, used by `Scene.tsx`. `pixels-final.log`: the implemented build against the current one, again 84/84, control 84/84. `segment.test.ts`: equal to building every revolution in advance (circular, ellipse, coarse step, impact, escape; failed before the module existed); two deliberate bugs caught (`seg-mutation.log`). Mutation table, boundary, size (JS 257.12 kB) pass; e2e three browsers 101 passed, 4 skipped; format, lint, unit 244/244.
 
 Memory is measured on the combined build (pull request #19). Not verified: other devices and browsers for pixels and pacing; context loss is covered only by the existing e2e test.
+
+**Correction (2026-12-05).** The sentence above about the first full run of the fixed harness is wrong. The 590 s wrapper limit ended the wrapper, not the comparison, which went on and wrote complete control and prototype sections to `pixels-prototype.log` (84/84 each). The case run separately afterwards (last two lines) repeats one already in the section.
