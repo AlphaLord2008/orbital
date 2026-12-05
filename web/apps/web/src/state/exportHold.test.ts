@@ -133,3 +133,26 @@ describe('runs held during a CSV export', () => {
     expect(t.shownKm()).toBe(500);
   });
 });
+
+describe('a held change is announced', () => {
+  beforeEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const said = 'Writing the CSV. Your latest change runs as soon as the file is ready.';
+  it('once, through the live region, when the first change starts waiting', async () => {
+    const t = await setup();
+    t.s().beginExport();
+    const before = t.s().announcement.seq;
+    t.s().setScenario(t.at(500));
+    expect(t.s().announcement).toEqual({ text: said, seq: before + 1 });
+    t.s().setScenario(t.at(600));
+    expect(t.s().announcement.seq).toBe(before + 1);
+  });
+  it('also when it is a run already computing that has to wait', async () => {
+    const t = await setup();
+    t.s().setScenario(t.at(500));
+    const before = t.s().announcement.seq;
+    t.s().beginExport();
+    expect(t.s().announcement).toEqual({ text: said, seq: before + 1 });
+  });
+});

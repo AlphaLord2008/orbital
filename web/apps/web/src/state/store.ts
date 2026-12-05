@@ -77,6 +77,8 @@ interface State {
 }
 
 const client = new SimClient();
+/** Said through the live region: a notice that appears already filled is not reliably read. */
+const HELD = 'Writing the CSV. Your latest change runs as soon as the file is ready.';
 const reducedMotion =
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -116,7 +118,9 @@ export const useStore = create<State>()((set, get) => ({
     }
     if (get().exporting) {
       client.cancel();
+      const first = !get().held;
       set({ computing: null, held: true }); // `scenario` is the latest asked for
+      if (first) get().announce(HELD);
       return;
     }
     const requested = performance.now();
@@ -210,6 +214,7 @@ export const useStore = create<State>()((set, get) => ({
     const interrupted = client.busy;
     if (interrupted) client.cancel();
     set({ exporting: true, ...(interrupted ? { held: true, computing: null } : {}) });
+    if (interrupted) get().announce(HELD);
   },
   endExport() {
     const { held, scenario, presetId } = get();

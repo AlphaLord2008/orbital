@@ -428,6 +428,10 @@ body,
   left: 50%;
   transform: translateX(-50%);
   width: min(520px, calc(100% - 32px));
+  display: grid;
+  gap: 8px;
+}
+.scene-banner > .orb-banner {
   display: flex;
   align-items: center;
   gap: 8px;

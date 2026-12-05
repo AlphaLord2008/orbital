@@ -78,3 +78,36 @@ test('a long export returns the click at once, holds a change until the file is 
   await expect(page.getByRole('button', { name: /Download CSV/ })).toBeEnabled();
   expect(errors).toEqual([]);
 });
+
+test('an input error during an export does not hide that a change is waiting', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/?v=1&h=400000&k=1&dt=1&d=2o&m=e');
+  await expect(page.locator('main')).toHaveAttribute('data-run-seq', /\d+/, { timeout: 15_000 });
+  await page.getByRole('button', { name: 'Data view' }).click();
+  const button = page.getByRole('button', { name: /Download CSV/ });
+  await expect(button).toBeVisible();
+  // Keep the export unfinished: from here on, its own tasks never run.
+  await page.evaluate(() => {
+    window.MessageChannel = class {
+      port1 = { close: () => undefined };
+      port2 = { postMessage: () => undefined };
+    } as unknown as typeof MessageChannel;
+  });
+  await button.click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: /Scenario$/ }).click();
+  const alt = page
+    .getByRole('dialog', { name: 'Scenario' })
+    .getByLabel('Altitude', { exact: true });
+  await alt.fill('500.000');
+  await alt.press('Enter');
+  const banner = page.locator('.scene-banner');
+  await expect(banner).toContainText('Your latest change runs as soon as the file is ready');
+  await alt.fill('5'); // below the range: the field error takes the banner
+  await alt.press('Enter');
+  await expect(banner).toContainText('fix the altitude');
+  await expect(banner).toContainText('Your latest change runs as soon as the file is ready');
+  await banner.getByRole('button', { name: 'Discard change' }).click();
+  await expect(page.getByText('Your latest change')).toHaveCount(0);
+  await expect(page.locator('main')).toHaveAttribute('data-run-r0', '6778137'); // discarded
+});
