@@ -1,6 +1,7 @@
 /**
  * Main-thread side of the simulation worker: supersession, result cache, watchdog (WA-F3, WA-E4).
  */
+import { ownership as appOwnership, type ResultOwnership } from './lifetime';
 import type { FromWorker, RunResult } from './protocol';
 import type { RunSpec } from './scenario';
 
@@ -14,10 +15,11 @@ export interface RunCallbacks {
   ): void;
 }
 
-const CACHE_BYTES = 160 * 1024 * 1024;
+/** Holds one run at the step budget (about 52 MB), or some twenty ordinary ones. */
+export const CACHE_BYTES = 60 * 1024 * 1024;
 const WATCHDOG_MS = 5000;
 
-function resultBytes(r: RunResult): number {
+export function resultBytes(r: RunResult): number {
   return (
     5 * r.x.byteLength +
     r.exactPath.byteLength +
@@ -43,12 +45,26 @@ export class SimClient {
   private watchdog: ReturnType<typeof setTimeout> | undefined;
   private readonly cache = new Map<string, RunResult>();
   private cacheBytes = 0;
+  private readonly spawnWorker: () => Worker;
+  private readonly ownership: ResultOwnership;
+  private readonly cacheLimit: number;
+
+  constructor(
+    options: { spawn?: () => Worker; ownership?: ResultOwnership; cacheBytes?: number } = {},
+  ) {
+    this.spawnWorker =
+      options.spawn ??
+      (() =>
+        new Worker(new URL('./sim.worker.ts', import.meta.url), {
+          type: 'module',
+          name: 'orbital-sim',
+        }));
+    this.ownership = options.ownership ?? appOwnership;
+    this.cacheLimit = options.cacheBytes ?? CACHE_BYTES;
+  }
 
   private spawn(): Worker {
-    const w = new Worker(new URL('./sim.worker.ts', import.meta.url), {
-      type: 'module',
-      name: 'orbital-sim',
-    });
+    const w = this.spawnWorker();
     w.onmessage = (ev: MessageEvent<FromWorker>) => {
       this.onMessage(ev.data);
     };
@@ -72,6 +88,7 @@ export class SimClient {
       this.cancel();
       this.cache.delete(key); // refresh LRU order
       this.cache.set(key, hit);
+      this.ownership.deliver(hit);
       cb.onResult(hit, true);
       return;
     }
@@ -123,7 +140,10 @@ export class SimClient {
   private onMessage(m: FromWorker): void {
     const a = this.active;
     const id = m.type === 'result' ? m.result.id : m.id;
-    if (!a || id !== a.id) return; // stale
+    if (!a || id !== a.id) {
+      if (m.type === 'result') this.ownership.discard(m.result); // stale: nobody will read it
+      return;
+    }
     if (m.type === 'progress') {
       this.arm();
       a.cb.onProgress(m.done, m.total);
@@ -135,19 +155,29 @@ export class SimClient {
       a.cb.onError(m.kind, m.message, m.field);
       return;
     }
+    this.ownership.deliver(m.result); // before the cache, which may be too small to take it
     this.store(a.key, m.result);
     a.cb.onResult(m.result, false);
   }
 
   private store(key: string, r: RunResult): void {
     const bytes = resultBytes(r);
-    if (bytes > CACHE_BYTES) return;
+    if (bytes > this.cacheLimit) return;
+    this.drop(key);
+    this.ownership.cache(r);
     this.cache.set(key, r);
     this.cacheBytes += bytes;
-    for (const [k, v] of this.cache) {
-      if (this.cacheBytes <= CACHE_BYTES) break;
-      this.cache.delete(k);
-      this.cacheBytes -= resultBytes(v);
+    for (const k of this.cache.keys()) {
+      if (this.cacheBytes <= this.cacheLimit) break;
+      this.drop(k);
     }
+  }
+
+  private drop(key: string): void {
+    const r = this.cache.get(key);
+    if (!r) return;
+    this.cache.delete(key);
+    this.cacheBytes -= resultBytes(r); // measured before release empties the buffers
+    this.ownership.uncache(r);
   }
 }
