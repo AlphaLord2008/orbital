@@ -15,7 +15,7 @@ Main thread plus worker, V8 used heap plus array buffers, decimal MB, no forced 
 | Analyze, playing, 20 runs | 416–515 | 159–183 | 157–183 | 0 |
 | CSV export clicked while a run is computing, 5 times | — | 196–207 | 193–198 | 0 |
 | CSV export alone | 621–658 | 162–171 | 162–171 | 0 |
-| **Inputs during 5 CSV exports in a row** (held) | — | **188–260** | **188–260** | **1** |
+| **Inputs during 5 CSV exports in a row** (held) | — | **188–260** | **188–260** | **1** (2 of 6 counting the earlier trial session, 252 MB) |
 | About 10,800 revolutions, 20 runs | 631–648 | 220–239 | 200–221 | 0 |
 | **About 10,800 revolutions, inputs during 5 exports** | — | **278–303** | **263–303** | **5** |
 | **About 10,800 revolutions, new input every 80 ms** | — | **221–297** | **207–284** | **3** (3 by the safe figure) |
@@ -56,11 +56,16 @@ Format, lint, typecheck, unit 268/268, mutation, engine boundary, build, size (J
 
 One scripted step (preset V0 in one walk) did not run because of an ambiguous selector.
 
-## The colour-contrast failures: cause found (`fade.log`)
+## The colour-contrast failures: a mechanism reproduced (`fade.log`)
 
-Seen on CI WebKit (#21) and once locally on the **`main`** build in Chromium (`perf-all.log`, "main run 3"). With the entrance fades (150–200 ms) held 40 ms in, axe reports `color-contrast` on exactly the failing elements: `.orb-tier` and `.orb-tier__id` on the Explore page, and the same eight Analyze drawer nodes as the #21 failure, in both Chromium and WebKit. Once the fades finish: no violations. The smoke test scans straight after navigation. These are scans taken too early, not colours at rest. **No test was changed**; making the scans wait for the fades needs the owner's approval. Why the journey test's existing wait for animations let it through once is not established.
+With the entrance fades (150–200 ms) held 40 ms in, axe reports `color-contrast` on the tier badge on the Explore page, and on eight Analyze drawer nodes, in both Chromium and WebKit. Once the fades finish: no violations.
 
-**Still unexplained:** the WebKit `page.goto` hang (see `../final-2026-12-03/`). It did not recur in these runs.
+| Failure | What matches | What is established |
+|---|---|---|
+| Local, **`main`** build, Chromium, smoke axe test (`perf-all.log` "main run 3"; detail in `main-run-3-axe-failure.md`) | Same elements: `.orb-tier`, `.orb-tier__id`; blended colour (contrast 3.91) | That test scans straight after navigation, with no wait: a scan during the fade explains it |
+| CI, WebKit, #21, **journey** axe test | Same eight elements as the held scan | **Trigger not established.** That test already waits until no animation is running before it scans, and why it scanned mid-fade, if it did, is not shown. It stays **open** |
+
+No test was changed. The WebKit `page.goto` hang (`../final-2026-12-03/`) also stays **unexplained**; neither recurred on CI for the heads of 2026-12-05.
 
 ## Files
 
