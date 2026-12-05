@@ -130,8 +130,9 @@ Safari on macOS and on iOS, Firefox, Chrome and Edge as installed (Edge also run
 | L3 | Portrait and landscape; notch and home-bar areas respected | iPhone, Android |
 | L4 | All controls reachable, targets at least 44 px; frame rate holds while playing (J7) | class C phone |
 | L5 | Reduced motion on: paused on load, nothing moves by itself (WA-A7) | one desktop, one phone |
-| L6 | The bottom sheet's right-hand button (rate in Explore, Diagnostics in Analyze) is fully on screen and works. **Known to fail** at 320–390 px wide in emulation | iPhone, Android |
-| L7 | Explore / Analyze switch targets (WA-A9: 44 px). **Known: 40 px tall** | iPhone, Android |
+| L6 | Bottom sheet: both row buttons fully on screen and working; Diagnostics, Evidence and Setup sheets with nothing cut off sideways. Failed on `main` in emulation; corrected in pull request #25 | iPhone, Android |
+| L7 | Explore / Analyze switch targets at least 44 × 44 px (WA-A9). 40 px on `main`; corrected in pull request #25 | iPhone, Android |
+| L8 | Seen on `main` in emulation, not changed under the scope freeze: at about 561 × 320 the headline readouts collide; the phone Evidence sheet shows the build line twice. Record whether either appears on a device | phones |
 
 ## 7. Exceptions (only EX-7 is approved; no hardware exception)
 
@@ -147,7 +148,7 @@ The roadmap accepts WA-6 when every §6 budget "is met or has an exception you a
 | EX-6 | Only current browser versions available | WA-N4 previous major version of Chrome, Edge, Firefox and Safari | Test current versions only, and record them |
 | EX-7 | **Approved 2026-12-03 and 2026-12-04** by the owner (Claude Code working session), temporary | §6.2 fonts ≤ 120 KB | Ceilings (bytes): **Explore** 146,000 cold, 186,000 after interaction; **Analyze** 152,000 cold, 186,000 after interaction; **Methodology** 121,000 cold and after interaction. Measured on the combined build: 145,808 / 185,704; 151,040 / 185,704; 120,928 / 120,928. For `web-v0.1.0` only: expires at the first release after it; no new font faces; named in the release notes and "Known limits"; reopened if a physical device or WA-7 shows a consequential loading or readability problem |
 | EX-8 | After classes B and D are measured | §6.1 pixel ratio, texture and MSAA settings for B and D are not implemented | If their §6.2 figures pass, accept the current settings; otherwise implement §6.1 and re-measure |
-| EX-9 | **Owner's ruling, 2026-12-03; no exception approved** | §6.2 heap at the step cap ≤ 250 MB: array buffers count; peak without forced garbage collection; main thread and worker, no buffer counted twice | None. On the combined build (class A, Chromium) three scenarios still exceed it: inputs during repeated CSV exports (2 of 6 sessions including an earlier trial, up to 260 MB); and on about 10,800 revolutions, inputs during exports (5 of 5, up to 303 MB) and rapid inputs (3 of 5, up to 297 MB). [`final-2026-12-05/`](final-2026-12-05/README.md) |
+| EX-9 | **Owner's ruling, 2026-12-03; no exception approved** | §6.2 heap at the step cap ≤ 250 MB: array buffers count; peak without forced garbage collection; main thread and worker, no buffer counted twice | None. On the combined build (class A, Chromium) three scenarios still exceed it: inputs during repeated CSV exports (2 of 6 sessions including an earlier trial, up to 260 MB); and on about 10,800 revolutions, inputs during exports (5 of 5, up to 303 MB) and rapid inputs (3 of 5, up to 297 MB). [`final-2026-12-05/`](final-2026-12-05/README.md). Cause investigated and a one-constant correction measured, not implemented: [`heap-investigation-2026-12-05/`](heap-investigation-2026-12-05/README.md) |
 | EX-10 | Now | §6.3.3 progress display (M5 checks it by eye) and §6.3.4 supersession within one frame: no timing measurement on any class | For §6.3.4, accept the evidence that exists: runs yield between 50,000-step chunks and the last input wins (smoke test). Otherwise a measurement must be written |
 
 EX-1 to EX-3 also leave §6.3 items 2–4 unverified on the missing class.

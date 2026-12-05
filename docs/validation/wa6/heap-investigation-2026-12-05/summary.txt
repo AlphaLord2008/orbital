@@ -1,0 +1,72 @@
+
+## large base 3
+  large: inputs during CSV exports (held), 5 exports             peak [191, 207, 245] safe [191, 206, 245] | worst main heap 185 mAB 55 wk 5
+  CSV export at the step cap                                     peak [166, 199, 201] safe [166, 199, 201] | worst main heap 138 mAB 55 wk 8
+  csvExportMs [482, 469, 451]
+  inputsKept [{'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}]
+  sha {'e84142495f3f 81585696'} click [32, 32, 32]
+
+## large csvbytes 3
+  large: inputs during CSV exports (held), 5 exports             peak [296, 293, 322] safe [296, 293, 322] | worst main heap 258 mAB 60 wk 5
+  CSV export at the step cap                                     peak [236, 227, 190] safe [236, 227, 190] | worst main heap 169 mAB 60 wk 6
+  csvExportMs [376, 385, 385]
+  inputsKept [{'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}]
+  sha {'e84142495f3f 81585696'} click [32, 32, 32]
+
+## large csvsmall 5
+  large: inputs during CSV exports (held), 5 exports             peak [172, 153, 163, 157, 158] safe [170, 153, 163, 157, 158] | worst main heap 43 mAB 55 wk 74
+  CSV export at the step cap                                     peak [158, 161, 158, 155, 157] safe [158, 161, 158, 155, 157] | worst main heap 101 mAB 55 wk 6
+  csvExportMs [484, 489, 488, 478, 486]
+  inputsKept [{'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}]
+  sha {'e84142495f3f 81585696'} click [32, 48, 32, 48, 32]
+
+## large csvsmall+ticks 2
+  large: inputs during CSV exports (held), 5 exports             peak [156, 174] safe [156, 172] | worst main heap 45 mAB 55 wk 75
+  CSV export at the step cap                                     peak [157, 155] safe [157, 155] | worst main heap 97 mAB 55 wk 5
+  csvExportMs [460, 459]
+  inputsKept [{'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}]
+  sha {'e84142495f3f 81585696'} click [32, 32]
+
+## large ticks 3
+  large: inputs during CSV exports (held), 5 exports             peak [207, 180, 236] safe [207, 180, 236] | worst main heap 176 mAB 55 wk 4
+  CSV export at the step cap                                     peak [165, 165, 166] safe [165, 165, 166] | worst main heap 105 mAB 55 wk 6
+  csvExportMs [486, 436, 434]
+  inputsKept [{'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}]
+  sha {'e84142495f3f 81585696'} click [32, 32, 32]
+
+## large ticks+csvbytes 3
+  large: inputs during CSV exports (held), 5 exports             peak [230, 318, 306] safe [230, 318, 306] | worst main heap 251 mAB 60 wk 6
+  CSV export at the step cap                                     peak [217, 250, 245] safe [217, 250, 245] | worst main heap 183 mAB 60 wk 7
+  csvExportMs [412, 374, 374]
+  inputsKept [{'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}]
+  sha {'e84142495f3f 81585696'} click [32, 32, 32]
+
+## revs base 3
+  many revolutions: inputs during CSV exports (held), 5 exports  peak [275, 289, 223] safe [267, 289, 217] | worst main heap 216 mAB 58 wk 14
+  many revolutions: new input every 80 ms x40                    peak [224, 320, 245] safe [204, 303, 228] | worst main heap 154 mAB 59 wk 107
+  inputsKept [{'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}]
+
+## revs csvbytes 3
+  many revolutions: inputs during CSV exports (held), 5 exports  peak [292, 274, 252] safe [292, 274, 252] | worst main heap 219 mAB 63 wk 9
+  many revolutions: new input every 80 ms x40                    peak [316, 227, 232] safe [295, 205, 217] | worst main heap 147 mAB 62 wk 107
+  inputsKept [{'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}]
+
+## revs csvsmall 5
+  many revolutions: inputs during CSV exports (held), 5 exports  peak [185, 186, 186, 188, 200] safe [181, 186, 183, 186, 185] | worst main heap 101 mAB 58 wk 40
+  many revolutions: new input every 80 ms x40                    peak [229, 223, 225, 222, 227] safe [211, 205, 209, 206, 209] | worst main heap 61 mAB 59 wk 109
+  inputsKept [{'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}]
+
+## revs csvsmall+ticks 5
+  many revolutions: inputs during CSV exports (held), 5 exports  peak [195, 181, 189, 195, 189] safe [186, 181, 189, 187, 184] | worst main heap 33 mAB 58 wk 104
+  many revolutions: new input every 80 ms x40                    peak [219, 223, 219, 223, 217] safe [204, 205, 199, 208, 206] | worst main heap 56 mAB 59 wk 108
+  inputsKept [{'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}]
+
+## revs ticks 3
+  many revolutions: inputs during CSV exports (held), 5 exports  peak [298, 234, 280] safe [298, 225, 280] | worst main heap 224 mAB 58 wk 16
+  many revolutions: new input every 80 ms x40                    peak [244, 254, 314] safe [225, 235, 299] | worst main heap 147 mAB 59 wk 108
+  inputsKept [{'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}]
+
+## revs ticks+csvbytes 3
+  many revolutions: inputs during CSV exports (held), 5 exports  peak [293, 224, 270] safe [293, 216, 270] | worst main heap 217 mAB 63 wk 12
+  many revolutions: new input every 80 ms x40                    peak [247, 243, 226] safe [234, 225, 211] | worst main heap 79 mAB 61 wk 106
+  inputsKept [{'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}, {'duringExport': '5/5 last inputs shown'}]

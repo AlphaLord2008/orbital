@@ -115,6 +115,8 @@ Remaining for acceptance: §7 of `docs/validation/wa6/README.md` (classes B–D,
 
 **Update (2026-12-05).** Scene geometry (#23), holding runs during CSV export (in #22) and a phone Data view entry (#24) approved and proposed. On the combined build the heap budget is still missed in three scenarios. Open on phones: the bottom sheet row runs off screen, and the mode switch is 40 px. WA-6 is not accepted. Evidence: `docs/validation/wa6/final-2026-12-05/`.
 
+**Update (2026-12-05, later).** Web Alpha scope freeze (owner): only what completes WA-6, the release candidate, device validation and WA-7. #18 and #19 merged. Approved: #24's header design; the phone sheet and 44 px target corrections (#25); making accessibility scans wait for page transitions; a final heap investigation, whose findings await a decision (`docs/validation/wa6/heap-investigation-2026-12-05/`). The 250 MB budget is unchanged and not yet met; no exception.
+
 ### WA-7 — Usability test (8–12 h)
 
 About five moderated think-aloud sessions on the release candidate (protocol in the proposal §15), with tasks from J1–J5. Report in `docs/validation/usability-alpha.md`.
