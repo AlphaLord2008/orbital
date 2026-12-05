@@ -1,8 +1,8 @@
 # WA-6: investigation of the three remaining heap overruns, 2026-12-05
 
-Owner-approved, final and time-boxed to 60 minutes; the measurements took about 15 (12:25–12:40). **Investigation only: nothing here is implemented. No memory exception; the 250 MB budget is unchanged and, on `main` plus the open pull requests, still missed.**
+Owner-approved, final and time-boxed to 60 minutes; started 12:25:56, last measurement 12:39:08 (`time-record.log`). **Investigation only: nothing here is implemented. No memory exception; the 250 MB budget is unchanged and not met.**
 
-Combined build: `main` at `bf828cb` with the heads of #19–#24 merged locally. MacBook Pro M3 Pro, Chromium 159 (ANGLE Metal). Same metric as before (V8 used heap plus array buffers, main thread plus worker, no forced collection). One machine, one browser.
+Combined build (local merge `f0700e8`, `build-record.log`): `main` at `8a95d43` (with #18) plus #19 `b8853f4`, #20 `ab72db5`, #21 `6494b73`, #23 `155e1e1`, #22 `bca4f5c`, #24 `89e1205`. MacBook Pro M3 Pro, Chromium 159 (ANGLE Metal). Same metric as before (V8 used heap plus array buffers, main thread plus worker, no forced collection). One machine, one browser.
 
 ## Where the memory comes from
 
@@ -19,20 +19,22 @@ Allocation sampling that includes objects later collected, on an unminified buil
 
 ## Candidate corrections, measured (scratch builds, `var.py.txt`)
 
+**These sessions are shorter than the acceptance sessions, and the figures are not comparable with `../final-2026-12-05/`.** In the maximum-size session (`m6.mjs.txt`) the inputs-during-exports phase runs first, on a fresh page; in the acceptance script it runs sixth, after five other phases. The 10,800-revolution session (`m6-revs.mjs.txt`) drops the 20-run phase that came first. **In this shortened maximum-size session the base build never exceeded 250 MB (191, 207, 245), so that overrun was not reproduced here.** The two 10,800-revolution overruns were (289; 320).
+
 Peak MB. "Base" is the combined build.
 
 | Variant | Inputs during exports (1×10⁶, dt 1) | CSV export alone | 10,800 rev: inputs during exports | 10,800 rev: rapid inputs |
 |---|---|---|---|---|
-| Base, 3 sessions | 191–245 (earlier: 188–260, over in 2 of 6) | 166–201 | 223–289 | 224–320 |
+| Base, 3 sessions | 191–245 | 166–201 | 223–289 | 224–320 |
 | Rows encoded into a reused byte buffer, 3 | **293–322 (worse)** | 190–236 | 252–292 | 227–316 |
 | Tick lines built once per run, 3 | 180–236 | 165–166 | 234–298 | 244–314 |
 | Both, 3 | 230–318 (worse) | 217–250 | 224–293 | 226–247 |
 | **CSV chunks of 1,000 rows instead of 20,000, 5** | **153–172** | **155–161** | **185–200** | **222–229** |
 | 1,000-row chunks and tick lines, 5 (2 for the first two columns) | 156–174 | 155–157 | 181–195 | 217–223 |
 
-With 1,000-row chunks every session of the three scenarios was within 250 MB (safe figures at most 211 MB on 10,800 revolutions). The rapid-input scenario improves although it exports nothing: in this session order it follows the export scenario and inherits its garbage. It was **not** measured on its own.
+With 1,000-row chunks every shortened session stayed under 250 MB, with lower peaks than the base in the same protocol (safe figures at most 211 MB on 10,800 revolutions). That is a measured reduction, **not a demonstration that any overrun is fixed**. The rapid-input figures improve although that phase exports nothing; the likely reason is that it follows the export phase and inherits its garbage, but this is a **hypothesis**: the phase was not measured on its own.
 
-Export time at the step cap: 478–488 ms against 451–482 ms; click latency 32–48 ms either way; the step-cap CSV has the same SHA-256 and size (81,585,696 bytes) in every variant. Held inputs ran in every cycle.
+Export time at the step cap: 478–489 ms against 451–482 ms for the base. Click latency 32 ms in the three base sessions, 32–48 ms with 1,000-row chunks. The step-cap CSV has the same SHA-256 and size (81,585,696 bytes) in every variant. Held inputs ran in every cycle.
 
 ## Proposal (the smallest responsible correction)
 

@@ -130,8 +130,8 @@ Safari on macOS and on iOS, Firefox, Chrome and Edge as installed (Edge also run
 | L3 | Portrait and landscape; notch and home-bar areas respected | iPhone, Android |
 | L4 | All controls reachable, targets at least 44 px; frame rate holds while playing (J7) | class C phone |
 | L5 | Reduced motion on: paused on load, nothing moves by itself (WA-A7) | one desktop, one phone |
-| L6 | Bottom sheet: both row buttons fully on screen and working; Diagnostics, Evidence and Setup sheets with nothing cut off sideways. Failed on `main` in emulation; corrected in pull request #25 | iPhone, Android |
-| L7 | Explore / Analyze switch targets at least 44 × 44 px (WA-A9). 40 px on `main`; corrected in pull request #25 | iPhone, Android |
+| L6 | Bottom sheet: both row buttons fully on screen and working; Diagnostics, Evidence and Setup sheets with nothing cut off sideways. Fails on `main` in emulation (row buttons off screen at 320–390 px wide); correction proposed in pull request #25, not merged | iPhone, Android |
+| L7 | Explore / Analyze switch targets at least 44 × 44 px (WA-A9). 40 px on `main`; correction proposed in pull request #25, not merged | iPhone, Android |
 | L8 | Seen on `main` in emulation, not changed under the scope freeze: at about 561 × 320 the headline readouts collide; the phone Evidence sheet shows the build line twice. Record whether either appears on a device | phones |
 
 ## 7. Exceptions (only EX-7 is approved; no hardware exception)
