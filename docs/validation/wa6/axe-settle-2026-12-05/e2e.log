@@ -1,3 +1,6 @@
+# Commands (from web/), commit 2ea5fbb's tree:
+# 1) pnpm --filter @orbital/web exec playwright test            (chromium, firefox, webkit)
+# 2) pnpm --filter @orbital/web exec playwright test smoke journeys -g axe --repeat-each=10   (three browsers)
   4 skipped
   92 passed (1.6m)
   90 passed (2.5m)

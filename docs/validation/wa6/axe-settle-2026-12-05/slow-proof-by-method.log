@@ -1,0 +1,13 @@
+# 2026-12-05 15:53, branch 2ea5fbb, Chromium, animations at 2 %
+# command: pnpm --filter @orbital/web exec playwright test zz_proof --project=chromium --workers=1 --reporter=list
+[smoke old] animations running at scan: 2; violations: color-contrast: .orb-tier, .orb-tier__id
+› smoke, old method: scan straight after navigation (2.0s)
+[smoke new] animations running at scan: 0; violations: none
+› smoke, new method (11.3s)
+[journey old] animations running at scan: 0; violations: none
+› journey, old method: ready, then one look for running animations (11.3s)
+[journey new] animations running at scan: 0; violations: none
+› journey, new method (11.3s)
+  1 failed
+  3 passed (36.8s)
+  × "pnpm recursive exec" failed in <scratch>/wt-axe/web/apps/web
