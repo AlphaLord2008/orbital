@@ -36,6 +36,7 @@ import {
 import { createEarth } from './earth';
 import { EARTH_RADIUS_KM, M_PER_UNIT, packScenePositions } from './frame';
 import { COLORS, makeLine, setLinePositions, setSegment, updateDashes } from './lines';
+import { segmentPositions, type SegmentPositions } from './segment';
 import { insetViewport, type OverlayFrame, type Pt, updateOverlay } from './Overlay';
 
 const reducedMotion =
@@ -44,8 +45,8 @@ const reducedMotion =
 /** Per-result display geometry, built once when a result arrives. */
 interface Prepared {
   result: RunResult;
-  forward: Float32Array[];
-  reversed: Float32Array[];
+  /** Vertices of the segment being drawn; null until the first frame of this run. */
+  segment: SegmentPositions | null;
   exactPath: Float32Array;
   /** Null when the exact solution is unavailable (parabolic band): no ghost, no crossing mark. */
   orbit: analytic.KeplerOrbit | null;
@@ -57,10 +58,6 @@ interface Prepared {
 
 function prepare(result: RunResult): Prepared {
   assertReadable(result);
-  const forward = result.segments.map((s) => packScenePositions(result.x, result.y, s.indices));
-  const reversed = result.segments.map((s) =>
-    packScenePositions(result.x, result.y, Int32Array.from(s.indices).reverse()),
-  );
   const ep = result.exactPath;
   const exactPath = new Float32Array((ep.length / 2) * 3);
   let extent = 0;
@@ -94,8 +91,7 @@ function prepare(result: RunResult): Prepared {
   fitPoints.set([R, 0, 0, -R, 0, 0, 0, R, 0, 0, -R, 0, 0, 0, R, 0, 0, -R], pathPts.length);
   return {
     result,
-    forward,
-    reversed,
+    segment: null,
     exactPath,
     orbit,
     crossing,
@@ -231,7 +227,6 @@ function createView(host: HTMLElement, onContext: (lost: boolean) => void): View
   controls.addEventListener('start', cancelFlight);
 
   const prepared: { current: Prepared | null } = { current: null };
-  const segIdx = { current: -1 };
   /** A preset flight: the view direction turns along a great circle (never through the Earth)
    *  while the distance changes geometrically, so near and far presets feel equally quick. */
   const flight: {
@@ -257,7 +252,6 @@ function createView(host: HTMLElement, onContext: (lost: boolean) => void): View
     prepared.current = next;
     dropResult?.();
     dropResult = drop;
-    segIdx.current = -1;
     setLinePositions(lines.exact, prepared.current.exactPath);
     const L = prepared.current.extentKm * 1.1;
     setLinePositions(lines.axisX, Float32Array.of(0, 0, 0, L, 0, 0));
@@ -435,10 +429,10 @@ function createView(host: HTMLElement, onContext: (lost: boolean) => void): View
     while (si + 1 < res.segments.length && (res.segments[si + 1]?.lo as number) <= k) si++;
     const seg = res.segments[si];
     if (seg) {
-      if (si !== segIdx.current) {
-        setLinePositions(lines.past, p.forward[si] as Float32Array);
-        setLinePositions(lines.future, p.reversed[si] as Float32Array);
-        segIdx.current = si;
+      if (p.segment?.si !== si) {
+        p.segment = segmentPositions(res, si);
+        setLinePositions(lines.past, p.segment.forward);
+        setLinePositions(lines.future, p.segment.reversed);
       }
       const m = seg.indices.length;
       const j = lowerBound(seg.indices, k);
@@ -446,7 +440,7 @@ function createView(host: HTMLElement, onContext: (lost: boolean) => void): View
       lines.past.visible = j > 0;
       lines.future.geometry.instanceCount = Math.max(0, m - 2 - j);
       lines.future.visible = m - 2 - j > 0;
-      const fw = p.forward[si] as Float32Array;
+      const fw = p.segment.forward;
       setSegment(lines.pastJoin, fw[3 * j] as number, 0, fw[3 * j + 2] as number, MX, 0, MZ);
       lines.pastJoin.visible = true;
       if (j + 1 < m) {
