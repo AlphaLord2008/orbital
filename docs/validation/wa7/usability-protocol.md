@@ -36,10 +36,12 @@ Prompts are read aloud and never name controls. "Done when" is what the note-tak
 | Task | Journey | Participant prompt | Done when (observed) |
 |---|---|---|---|
 | **T1** First look | J1 | "Open this link. Tell me what you see and what you think this is." Then: "Where would you go to find out how it works?" | Describes a spacecraft orbiting Earth; opens the methodology page without help. |
-| **T2** Change the orbit | J2 | "Make the satellite orbit higher, and tell me what happens to the time one lap takes. Then find the orbit that keeps pace with Earth's rotation." | Changes altitude; reads the period; reaches the geostationary preset or altitude; says the period matches one day. |
-| **T3** Trust | J3, J4 | "Start from the ISS orbit. Change the step size to the coarse option. Now tell me how much you would trust these numbers, and why." | Finds the step-size control; reads the evidence label and measured error; says in their own words what the label does or does not promise. |
-| **T4** Break it | J3, J6 | "Make the orbit slightly more oval. Then try to make the satellite hit the ground. Then try to type something that doesn't make sense." | Reaches an impact result; makes an invalid entry; reports what the app said and that the previous orbit stayed. |
+| **T2** Change the orbit | J2 | "Make the satellite orbit higher, and tell me what happens to the time one lap takes. Then find the orbit that keeps pace with Earth's rotation." | Changes altitude; reads the period; reaches the geostationary preset or altitude; says the period matches the time Earth takes to turn once (a sidereal day, about 23 h 56 min). |
+| **T3** Trust | J4 | "Start from the ISS orbit. Make the simulation less precise, in whatever way you can find, and see what changes. Now tell me how much you would trust these numbers, and why." | Finds the step-size control; reads the evidence label and measured error; says in their own words what the label does or does not promise. |
+| **T4** Break it | J3, J6 | "Make the orbit slightly more oval. Then try to make the satellite hit the ground. Then try to make it leave Earth for good. Then try to type something that doesn't make sense." | Reaches an impact and an escape result; makes an invalid entry; reports what the app said and that the previous orbit stayed. |
 | **T5** Share | J5 | "You're teaching a class. Send a colleague exactly what you have on screen, and get ready to show it to a room." | Copies the link; finds presentation mode; (moderator opens the link) the colleague's view matches. |
+
+J6 (invalid input) is added to T4 although the roadmap names J1–J5; **[reconcile]**.
 
 ## 6. What is recorded
 
@@ -82,4 +84,5 @@ Release-candidate SHA and preview date; participants (ID, role, device); task ou
 2. Add a phone session (J7), or keep phones to physical-device validation.
 3. The G3 re-check rule (one new participant or the owner's check).
 4. Whether sessions are recorded (consent needed; kept outside the repository).
-5. Reconcile this draft with proposal §15 and say which of the two governs.
+5. Keep J6 in T4, or move it out.
+6. Reconcile this draft with proposal §15 and say which of the two governs.
