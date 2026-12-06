@@ -1770,6 +1770,25 @@ select.orb-select {
   }
 }
 
+/* Short landscape up to 700 px wide: the side panel takes half the width, so the three readouts
+   get about 245 px; a smaller value, unit and gap keep them whole and apart (WA-A9). */
+@media (max-height: 500px) and (min-width: 561px) and (max-width: 700px) {
+  .app--phone .phone-readouts {
+    left: calc(12px + env(safe-area-inset-left));
+  }
+  .app--phone .phone-readouts .orb-primary {
+    column-gap: 8px;
+  }
+  .app--phone .phone-readouts .orb-primary__item dd {
+    font-size: 18px;
+    line-height: 22px;
+  }
+  .app--phone .phone-readouts .orb-primary__item .unit {
+    font-size: 12px;
+    margin-left: 2px;
+  }
+}
+
 /* Narrow phones (320–360 px). */
 @media (max-width: 360px) {
   .phone-readouts .orb-primary__item dd {
