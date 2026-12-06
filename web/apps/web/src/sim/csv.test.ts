@@ -30,8 +30,8 @@ describe('CSV export (WA-F15)', () => {
       expect(await (await runCsv(r)).text()).toBe(expected);
     }
   });
-  it('is unchanged across chunk boundaries (20,000 rows)', async () => {
-    for (const n of [19_999, 20_000, 20_001, 60_000]) {
+  it('is unchanged across chunk boundaries (1,000 rows)', async () => {
+    for (const n of [999, 1_000, 1_001, 60_000]) {
       const r = testResult(1, n);
       const expected = reference(r);
       const blob = await runCsv(r);
@@ -47,12 +47,12 @@ describe('CSV export (WA-F15)', () => {
 });
 
 describe('CSV export leaves the page responsive', () => {
-  it('hands the main thread back before every chunk of 20,000 rows', async () => {
+  it('hands the main thread back before every chunk of 1,000 rows', async () => {
     for (const [n, chunks] of [
       [1, 1],
-      [20_000, 1],
-      [20_001, 2],
-      [100_000, 5],
+      [1_000, 1],
+      [1_001, 2],
+      [5_000, 5],
     ] as const) {
       let pauses = 0;
       await runCsv(testResult(1, n), {
