@@ -69,7 +69,7 @@ for (const size of SIZES) {
     const widths = await page.evaluate(() =>
       [...document.querySelectorAll('.phone-readouts .orb-primary__item')].map(
         (e) =>
-          `${e.textContent ?? ''}: text ${String(e.scrollWidth)} box ${String(e.clientWidth)} (${e.getBoundingClientRect().width.toFixed(2)})`,
+          `${e.textContent}: text ${String(e.scrollWidth)} box ${String(e.clientWidth)} (${e.getBoundingClientRect().width.toFixed(2)})`,
       ),
     );
     expect(found, widths.join(' | ')).toEqual({
