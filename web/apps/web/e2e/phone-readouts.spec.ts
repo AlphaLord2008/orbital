@@ -65,6 +65,19 @@ for (const size of SIZES) {
           : 0,
       };
     });
-    expect(found).toEqual({ count: 3, overlaps: 0, clipped: 0, outside: 0, underSheet: 0 });
+    // The widths go into the failure message; the assertion itself is unchanged.
+    const widths = await page.evaluate(() =>
+      [...document.querySelectorAll('.phone-readouts .orb-primary__item')].map(
+        (e) =>
+          `${e.textContent ?? ''}: text ${String(e.scrollWidth)} box ${String(e.clientWidth)} (${e.getBoundingClientRect().width.toFixed(2)})`,
+      ),
+    );
+    expect(found, widths.join(' | ')).toEqual({
+      count: 3,
+      overlaps: 0,
+      clipped: 0,
+      outside: 0,
+      underSheet: 0,
+    });
   });
 }
