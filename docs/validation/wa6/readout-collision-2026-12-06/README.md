@@ -1,19 +1,19 @@
 # WA-6: headline readout collision in short phone landscape, 2026-12-06
 
-Owner-approved 2026-12-06 (narrow correction with regression coverage). Seen first in the phone-layout work (`../phone-layout-2026-12-05/`), where it was recorded as already present on `main`.
+Owner-approved 2026-12-06 (narrow correction with regression coverage). Seen first in the phone-layout work (`../phone-layout-2026-12-05/`, on #25 until it merges), where it was recorded as already present on `main`.
 
 **Defect.** At 561 × 320, 568 × 320 and 640 × 360 the side panel takes half the width, leaving about 245 px for three readouts at 22 px: the values run into each other ("400.00 km8.435 km/s"). `before-561x320.jpg`.
 
-**Change.** One CSS block in `app.css`, for short landscape from 561 to 700 px wide only: value 18 px (was 22), unit 12 px (was 14), column gap 8 px (was 12), left inset 12 px (was 20). Nothing else, and no other size or the desktop is affected. `after-561x320.jpg`. These sizes sit below the 22 px primary-readout size of `docs/design/`; the 12 px unit is the design floor. This is a layout decision for the owner's record.
+**Change.** One CSS block in `app.css`, for short landscape from 561 to 700 px wide only: value 18 px (was 22) with line height 22 px (was 26), unit 12 px (was 14) with left margin 2 px (was 3), column gap 8 px (was 12), left inset 12 px (was 20). Nothing else, and no other size or the desktop is affected. `after-561x320.jpg`. These sizes sit below the 22 px primary-readout size of `docs/design/`; the 12 px unit is the design floor. This is a layout decision for the owner's record.
 
 **Test** (`e2e/phone-readouts.spec.ts`, 11 sizes): three readouts, none overlapping, none wider than its box, none off screen, none under the sheet. It waits for the layout to stop moving (three identical frames) before one measurement; thresholds are exact. A first version measured too early and failed at random on a different size (`underSheet`); that is why the wait exists.
 
 | Run | Result |
 |---|---|
 | Without the fix, Chromium (`ro-before.log`) | 3 failed (561, 568, 640), 8 passed |
-| With the fix, Chromium, 15 repeats | 165 passed |
+| With the fix, Chromium, 15 repeats | 165 passed (run locally; no log kept) |
 | With the fix, three browsers, 3 repeats (`ro-after.log`) | 99 passed |
-| Existing smoke, journey, performance and render specs, three browsers | 111 passed |
-| Unit 222 passed; format, lint, typecheck pass | |
+| Existing smoke, journey, performance and render specs, three browsers | 111 passed (run locally; no log kept) |
+| Unit 222 passed; format, lint, typecheck pass | (run locally; no log kept; CI is the record) |
 
 **Seen, not changed.** With the readouts shorter, the orbit sits slightly higher at 561 × 320 and the "Spacecraft · not to scale" label touches the scale-bar caption. The Explore / Analyze switch looks tight at this width on `main`; the stacked phone work (#24, #25) changes that header. Emulation only: no physical phone.
