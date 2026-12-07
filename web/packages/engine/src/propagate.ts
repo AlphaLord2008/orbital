@@ -58,6 +58,21 @@ export function stepsForDuration(duration: unknown, dt: unknown): number {
   return n;
 }
 
+/** `ArrayBuffer.prototype.transfer` (ES2024), typed here because the engine's lib is ES2023. */
+type MaybeTransferable = ArrayBuffer & { transfer?: (newByteLength?: number) => ArrayBuffer };
+
+/**
+ * Free the arrays of a run that will never return them (requirements-web-alpha §6.2, heap at
+ * the step cap). `transfer(0)` detaches each buffer and frees its memory now rather than at
+ * the next garbage collection. Where `transfer` is missing, the arrays are left to the GC.
+ */
+function release(arrays: readonly Float64Array[]): void {
+  for (const a of arrays) {
+    const buffer = a.buffer as MaybeTransferable;
+    if (typeof buffer.transfer === 'function') buffer.transfer(0);
+  }
+}
+
 /** Python's round(): half to even (Math.round rounds half up). */
 function pyRound(q: number): number {
   const f = Math.floor(q);
@@ -70,6 +85,9 @@ function pyRound(q: number): number {
 /**
  * Propagate as a generator: yields Progress after every CHUNK_STEPS steps and returns
  * the Trajectory. Errors are thrown exactly as `propagate` throws them.
+ *
+ * Closing the generator before it returns (`return()`, `throw()` or its own error) frees
+ * the state arrays at once (see `release`). A returned Trajectory is never detached.
  */
 export function* propagateChunks(
   r0: unknown,
@@ -105,48 +123,56 @@ export function* propagateChunks(
   let cvy = vy0;
   let status: 'completed' | 'impact' = 'completed';
   let last = n;
+  let returned = false;
 
-  for (let k = 1; k <= n; k++) {
-    uncheckedStep(cx, cy, cvx, cvy, h, m, s);
-    cx = s[0] as number;
-    cy = s[1] as number;
-    cvx = s[2] as number;
-    cvy = s[3] as number;
-    if (!(
-      Number.isFinite(cx) &&
-      Number.isFinite(cy) &&
-      Number.isFinite(cvx) &&
-      Number.isFinite(cvy)
-    )) {
-      throw new RuntimeError(`state became non-finite at step ${String(k)}`);
+  try {
+    for (let k = 1; k <= n; k++) {
+      uncheckedStep(cx, cy, cvx, cvy, h, m, s);
+      cx = s[0] as number;
+      cy = s[1] as number;
+      cvx = s[2] as number;
+      cvy = s[3] as number;
+      if (!(
+        Number.isFinite(cx) &&
+        Number.isFinite(cy) &&
+        Number.isFinite(cvx) &&
+        Number.isFinite(cvy)
+      )) {
+        throw new RuntimeError(`state became non-finite at step ${String(k)}`);
+      }
+      x[k] = cx;
+      y[k] = cy;
+      vx[k] = cvx;
+      vy[k] = cvy;
+      if (Math.sqrt(cx * cx + cy * cy) <= body) {
+        status = 'impact';
+        last = k;
+        break;
+      }
+      if (k % chunkSteps === 0 && k < n) yield { stepsDone: k, stepsTotal: n };
     }
-    x[k] = cx;
-    y[k] = cy;
-    vx[k] = cvx;
-    vy[k] = cvy;
-    if (Math.sqrt(cx * cx + cy * cy) <= body) {
-      status = 'impact';
-      last = k;
-      break;
-    }
-    if (k % chunkSteps === 0 && k < n) yield { stepsDone: k, stepsTotal: n };
+
+    const count = last + 1;
+    const t = new Float64Array(count);
+    for (let k = 0; k < count; k++) t[k] = k * h; // t_k = k * dt, never accumulated
+    const trim = (a: Float64Array) => (count === n + 1 ? a : a.slice(0, count));
+    const trajectory: Trajectory = {
+      t,
+      x: trim(x),
+      y: trim(y),
+      vx: trim(vx),
+      vy: trim(vy),
+      dt: h,
+      nStepsRequested: n,
+      status,
+      tEnd: t[count - 1] as number,
+    };
+    returned = true;
+    return trajectory;
+  } finally {
+    // Closed before returning: nobody can reach these arrays any more, so free them now.
+    if (!returned) release([x, y, vx, vy]);
   }
-
-  const count = last + 1;
-  const t = new Float64Array(count);
-  for (let k = 0; k < count; k++) t[k] = k * h; // t_k = k * dt, never accumulated
-  const trim = (a: Float64Array) => (count === n + 1 ? a : a.slice(0, count));
-  return {
-    t,
-    x: trim(x),
-    y: trim(y),
-    vx: trim(vx),
-    vy: trim(vy),
-    dt: h,
-    nStepsRequested: n,
-    status,
-    tEnd: t[count - 1] as number,
-  };
 }
 
 /** Propagate a two-body orbit with `nSteps` fixed semi-implicit Euler steps (F3–F7). */
