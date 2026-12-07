@@ -1,0 +1,32 @@
+=== main full-chromium run 1 load { 6.28 17.85 14.00 }
+  ✓  29 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (10.8s)
+  29 passed (1.1m)
+=== main full-chromium run 2 load { 26.20 22.01 15.90 }
+  ✓  29 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (9.5s)
+  29 passed (1.1m)
+=== main full-chromium run 3 load { 34.91 25.92 17.85 }
+  ✓  29 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (10.3s)
+  29 passed (1.2m)
+=== main near-escape alone x5
+  ✓  1 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (6.1s)
+  ✓  2 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (6.1s)
+  ✓  3 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (6.2s)
+  ✓  4 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (5.7s)
+  ✓  5 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (6.1s)
+  5 passed (31.8s)
+=== merge full-chromium run 1 load { 24.96 26.90 19.29 }
+  ✓  34 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (11.2s)
+  34 passed (1.3m)
+=== merge full-chromium run 2 load { 34.24 30.15 21.21 }
+  ✓  34 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (14.7s)
+  34 passed (1.4m)
+=== merge full-chromium run 3 load { 33.93 31.93 22.83 }
+  ✓  34 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (11.7s)
+  34 passed (1.5m)
+=== merge near-escape alone x5
+  ✓  1 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (6.2s)
+  ✓  2 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (6.3s)
+  ✓  3 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (6.3s)
+  ✓  4 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (6.2s)
+  ✓  5 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (6.2s)
+  5 passed (33.0s)

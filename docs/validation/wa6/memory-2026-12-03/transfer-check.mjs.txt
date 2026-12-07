@@ -1,0 +1,23 @@
+// Does backingStorageSize move with a transferred buffer (no GC)?
+import { createRequire } from 'node:module';
+const { chromium } = createRequire('<repo>/web/apps/web/package.json')('@playwright/test');
+const browser = await chromium.launch({ channel: 'chromium', args: ['--remote-debugging-port=9499'] });
+const page = await browser.newPage();
+await page.goto('http://127.0.0.1:4399/methodology.html');
+const { webSocketDebuggerUrl } = await (await fetch('http://127.0.0.1:9499/json/version')).json();
+const ws = new WebSocket(webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
+let id = 0; const w = new Map(); const workers = [];
+ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) w.get(m.id)?.(m); if (m.method === 'Target.attachedToTarget' && m.params.targetInfo.type === 'worker') workers.push(m.params.sessionId); };
+const send = (method, params = {}, sessionId) => new Promise((r) => { const i = ++id; w.set(i, r); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
+const t = (await send('Target.getTargets')).result.targetInfos.find((x) => x.type === 'page' && x.url.includes('4399'));
+const main = (await send('Target.attachToTarget', { targetId: t.targetId, flatten: true })).result.sessionId;
+await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }, main);
+const ev = async (expression, s) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, s)).result;
+await ev(`new Promise((r) => { const u = URL.createObjectURL(new Blob(['onmessage=(e)=>{ if(e.data==="make"){self.b=new Float64Array(5e6).fill(1);postMessage("made")} else {postMessage(self.b,[self.b.buffer])} }'])); self.k = new Worker(u); k.onmessage=()=>r(); k.postMessage('make'); })`, main);
+await new Promise((r) => setTimeout(r, 500));
+const read = async () => { const m = (await send('Runtime.getHeapUsage', {}, main)).result.backingStorageSize / 1e6; const k = (await send('Runtime.getHeapUsage', {}, workers[0])).result.backingStorageSize / 1e6; return { mainMB: Math.round(m), workerMB: Math.round(k), sumMB: Math.round(m + k) }; };
+console.log('before transfer', JSON.stringify(await read()));
+await ev(`new Promise((r) => { k.onmessage=(e)=>{ self.got=e.data; r() }; k.postMessage('send') })`, main);
+console.log('after transfer', JSON.stringify(await read()), errorsNote());
+function errorsNote() { return 'workers attached: ' + workers.length; }
+ws.close(); await browser.close();

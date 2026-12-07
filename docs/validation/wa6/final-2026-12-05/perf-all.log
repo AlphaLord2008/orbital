@@ -1,0 +1,39 @@
+=== main run 1
+[perf] {"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)","fps":60.00225008437817,"frameIntervalMs":{"p50":16.699999999999818,"p95":16.799999999999272,"p99":16.800000000000182,"max":16.80000000000109},"framesOver2xBudget":0,"longTasks":{"count":0,"blockingMs":0,"maxMs":0},"inputLatencyMs":{"worst":64,"interactions":27,"worstInteraction":{"event":"pointerdown","target":"","atMs":37,"inputDelay":1,"processing":0,"presentation":63}},"earthTexture":{"beforeInteractions":"2k","after":"2k","downloads":[{"file":"earth-2k","startMs":-9922,"endMs":-9920}]}}
+[chromium] input→orbit p95 19 ms over 12 runs: 15, 15, 15, 15, 15, 15, 15, 16, 16, 17, 19, 19
+  ✓  13 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (743ms)
+  13 passed (36.5s)
+=== combined run 1
+[perf] {"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)","fps":60.002250084378176,"frameIntervalMs":{"p50":16.699999999999818,"p95":16.700000000000728,"p99":16.800000000000182,"max":16.800000000000182},"framesOver2xBudget":0,"longTasks":{"count":0,"blockingMs":0,"maxMs":0},"inputLatencyMs":{"worst":48,"interactions":27,"worstInteraction":{"event":"pointerdown","target":"","atMs":75,"inputDelay":0,"processing":0,"presentation":47}},"earthTexture":{"beforeInteractions":"2k","after":"2k","downloads":[{"file":"earth-2k","startMs":-9911,"endMs":-9910}]}}
+[chromium] input→orbit p95 19 ms over 12 runs: 14, 14, 14, 14, 14, 14, 15, 15, 15, 15, 16, 19
+  ✓  13 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (724ms)
+  13 passed (37.0s)
+=== main run 2
+[perf] {"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)","fps":60.00225008437817,"frameIntervalMs":{"p50":16.699999999999818,"p95":16.700000000000728,"p99":16.800000000000182,"max":16.80000000000109},"framesOver2xBudget":0,"longTasks":{"count":0,"blockingMs":0,"maxMs":0},"inputLatencyMs":{"worst":64,"interactions":27,"worstInteraction":{"event":"pointerdown","target":"","atMs":38,"inputDelay":2,"processing":0,"presentation":62}},"earthTexture":{"beforeInteractions":"2k","after":"2k","downloads":[{"file":"earth-2k","startMs":-9918,"endMs":-9917}]}}
+[chromium] input→orbit p95 20 ms over 12 runs: 14, 15, 15, 15, 15, 15, 15, 15, 16, 16, 17, 20
+  ✓  13 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (754ms)
+  13 passed (37.1s)
+=== combined run 2
+[perf] {"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)","fps":60.00225008437817,"frameIntervalMs":{"p50":16.699999999999818,"p95":16.799999999999272,"p99":16.800000000000182,"max":16.80000000000109},"framesOver2xBudget":0,"longTasks":{"count":0,"blockingMs":0,"maxMs":0},"inputLatencyMs":{"worst":48,"interactions":27,"worstInteraction":{"event":"pointerdown","target":"","atMs":41,"inputDelay":1,"processing":0,"presentation":47}},"earthTexture":{"beforeInteractions":"2k","after":"2k","downloads":[{"file":"earth-2k","startMs":-9912,"endMs":-9911}]}}
+[chromium] input→orbit p95 21 ms over 12 runs: 14, 14, 14, 15, 15, 15, 16, 16, 18, 19, 20, 21
+  ✓  13 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (759ms)
+  13 passed (36.8s)
+=== main run 3
+[perf] {"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)","fps":60.002250084378176,"frameIntervalMs":{"p50":16.699999999999818,"p95":16.700000000000728,"p99":16.800000000000182,"max":16.800000000000182},"framesOver2xBudget":0,"longTasks":{"count":0,"blockingMs":0,"maxMs":0},"inputLatencyMs":{"worst":48,"interactions":27,"worstInteraction":{"event":"pointerdown","target":"","atMs":44,"inputDelay":1,"processing":0,"presentation":46}},"earthTexture":{"beforeInteractions":"2k","after":"2k","downloads":[{"file":"earth-2k","startMs":-9918,"endMs":-9917}]}}
+  ✘  10 [chromium] › e2e/smoke.spec.ts:68:1 › no automatically detectable accessibility violations (axe) (662ms)
+[chromium] input→orbit p95 20 ms over 12 runs: 14, 15, 15, 15, 16, 16, 16, 16, 16, 16, 19, 20
+  ✓  13 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (728ms)
+  1 failed
+  12 passed (37.5s)
+=== combined run 3
+[perf] {"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)","fps":60.002250084378176,"frameIntervalMs":{"p50":16.699999999999818,"p95":16.700000000000728,"p99":16.800000000000182,"max":16.80000000000109},"framesOver2xBudget":0,"longTasks":{"count":0,"blockingMs":0,"maxMs":0},"inputLatencyMs":{"worst":48,"interactions":27,"worstInteraction":{"event":"pointerdown","target":"","atMs":75,"inputDelay":0,"processing":0,"presentation":48}},"earthTexture":{"beforeInteractions":"2k","after":"2k","downloads":[{"file":"earth-2k","startMs":-9916,"endMs":-9915}]}}
+[chromium] input→orbit p95 19 ms over 12 runs: 14, 14, 14, 14, 15, 15, 15, 15, 15, 15, 15, 19
+  ✓  13 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (735ms)
+  13 passed (36.6s)
+Checking assertions against 1 URL(s), 3 total run(s)
+All results processed!
+runQ.sh: line 9: 35482 Terminated: 15          node $R/web/scripts/serve-dist.mjs $S/mem/dist-160 4690 > /dev/null 2>&1  (wd: <scratch>/wt-all/web/apps/web)
+runQ.sh: line 9: 35483 Terminated: 15          node $R/web/scripts/serve-dist.mjs $S/s5/dist-all 4691 > /dev/null 2>&1  (wd: <scratch>/wt-all/web/apps/web)
+FCP 283 LCP 1465 CLS 0.0182 TBT 0 a11y 1 perf 0.95
+FCP 282 LCP 1456 CLS 0.0176 TBT 0 a11y 1 perf 0.96
+FCP 281 LCP 1455 CLS 0.0176 TBT 0 a11y 1 perf 0.96

@@ -8,6 +8,7 @@
  * beside the strip and in its accessible description.
  */
 import { R_EARTH } from '@orbital/engine';
+import { assertReadable } from '../sim/lifetime';
 import type { RunResult } from '../sim/protocol';
 
 export const MIN_SPAN_KM = 1000;
@@ -42,13 +43,26 @@ export function altitudeScale(minKm: number, maxKm: number): AltScale {
   return { lo, hi, step };
 }
 
-/** Altitude [km] of every computed sample. */
-export function altitudes(r: RunResult): Float64Array {
-  const n = r.x.length;
-  const a = new Float64Array(n);
-  for (let k = 0; k < n; k++)
-    a[k] = (Math.hypot(r.x[k] as number, r.y[k] as number) - R_EARTH) / 1000;
-  return a;
+/** Altitude [km] of computed sample k. */
+export function altitudeAt(r: Pick<RunResult, 'x' | 'y'>, k: number): number {
+  return (Math.hypot(r.x[k] as number, r.y[k] as number) - R_EARTH) / 1000;
+}
+
+function envelopeOf(
+  n: number,
+  at: (k: number) => number,
+  cols: number,
+): { min: Float64Array; max: Float64Array } {
+  const c = Math.max(1, Math.min(cols, n));
+  const min = new Float64Array(c).fill(Infinity);
+  const max = new Float64Array(c).fill(-Infinity);
+  for (let k = 0; k < n; k++) {
+    const j = Math.min(c - 1, Math.floor((k * c) / n));
+    const x = at(k);
+    if (x < (min[j] as number)) min[j] = x;
+    if (x > (max[j] as number)) max[j] = x;
+  }
+  return { min, max };
 }
 
 /**
@@ -57,17 +71,16 @@ export function altitudes(r: RunResult): Float64Array {
  * of its true height, never an alias of a different shape.
  */
 export function envelope(v: Float64Array, cols: number): { min: Float64Array; max: Float64Array } {
-  const n = v.length;
-  const c = Math.max(1, Math.min(cols, n));
-  const min = new Float64Array(c).fill(Infinity);
-  const max = new Float64Array(c).fill(-Infinity);
-  for (let k = 0; k < n; k++) {
-    const j = Math.min(c - 1, Math.floor((k * c) / n));
-    const x = v[k] as number;
-    if (x < (min[j] as number)) min[j] = x;
-    if (x > (max[j] as number)) max[j] = x;
-  }
-  return { min, max };
+  return envelopeOf(v.length, (k) => v[k] as number, cols);
+}
+
+/** The envelope of the run's altitude [km], read from the samples without an array of its own. */
+export function altitudeEnvelope(
+  r: RunResult,
+  cols: number,
+): { min: Float64Array; max: Float64Array } {
+  assertReadable(r);
+  return envelopeOf(r.x.length, (k) => altitudeAt(r, k), cols);
 }
 
 /**

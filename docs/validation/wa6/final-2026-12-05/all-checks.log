@@ -1,0 +1,39 @@
+# Combined build (local, never pushed): 2077084 = main + #18 c645845, #19 f17a30b, #20 ab72db5, #21 6494b73, scene d8e6354, #22 681a483, phone 89e1205. 2026-12-05
+$ prettier --check .
+All matched files use Prettier code style!
+$ eslint --max-warnings 0 .
+$ pnpm -r run typecheck
+$ tsc -p tsconfig.json && tsc -p tsconfig.test.json
+$ tsc -p tsconfig.json && tsc -p tsconfig.node.json
+typecheck ok
+ Test Files  23 passed (23)
+      Tests  268 passed (268)
+$ node scripts/mutation-check.mjs
+mutation: all caught
+$ node scripts/check-engine-boundary.mjs
+Engine boundary check passed (8 source file(s) scanned).
+build ok
+  Size:       257.81 kB gzipped
+  Size:       14.61 kB gzipped
+ Test Files  18 passed (18)
+      Tests  504 passed (504)
+278 passed in 3.69s
+check: 6/6 cases pass; registered results not rewritten
+=== e2e three browsers, run 1, load { 2.35 2.66 2.61 }
+  ✓   43 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape (20.2s)
+  ✓   86 [firefox] › e2e/smoke.spec.ts:149:1 › near-escape (2.2s)
+  ✓  129 [webkit] › e2e/smoke.spec.ts:149:1 › near-escape (1.3s)
+  4 skipped
+  125 passed (1.8m)
+=== e2e three browsers, run 2, load { 26.78 12.41 6.50 }
+  ✓   43 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape (21.7s)
+  ✓   86 [firefox] › e2e/smoke.spec.ts:149:1 › near-escape (2.4s)
+  ✓  129 [webkit] › e2e/smoke.spec.ts:149:1 › near-escape (1.7s)
+  4 skipped
+  125 passed (1.8m)
+=== e2e three browsers, run 3, load { 34.81 20.70 10.52 }
+  ✓   43 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape (26.2s)
+  ✓   86 [firefox] › e2e/smoke.spec.ts:149:1 › near-escape (2.2s)
+  ✓  129 [webkit] › e2e/smoke.spec.ts:149:1 › near-escape (1.7s)
+  4 skipped
+  125 passed (2.0m)

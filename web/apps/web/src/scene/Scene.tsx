@@ -16,6 +16,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { hermite, sampleIndex } from '../sim/display';
+import { assertReadable, ownership } from '../sim/lifetime';
 import type { RunResult } from '../sim/protocol';
 import { useStore } from '../state/store';
 import { group } from '../ui/format';
@@ -55,6 +56,7 @@ interface Prepared {
 }
 
 function prepare(result: RunResult): Prepared {
+  assertReadable(result);
   const forward = result.segments.map((s) => packScenePositions(result.x, result.y, s.indices));
   const reversed = result.segments.map((s) =>
     packScenePositions(result.x, result.y, Int32Array.from(s.indices).reverse()),
@@ -245,9 +247,16 @@ function createView(host: HTMLElement, onContext: (lost: boolean) => void): View
   };
 
   /** Build display geometry for a new result (also called before a camera fit, so it fits the new run). */
+  // The scene reads samples on its own frames, after React has moved on, so it holds the result
+  // it has prepared until it prepares the next one.
+  let dropResult: (() => void) | null = null;
   const sync = (r: RunResult | null) => {
     if (!r || prepared.current?.result === r) return;
-    prepared.current = prepare(r);
+    const next = prepare(r); // first: if it throws, nothing is left held
+    const drop = ownership.hold(r);
+    prepared.current = next;
+    dropResult?.();
+    dropResult = drop;
     segIdx.current = -1;
     setLinePositions(lines.exact, prepared.current.exactPath);
     const L = prepared.current.extentKm * 1.1;
@@ -391,6 +400,7 @@ function createView(host: HTMLElement, onContext: (lost: boolean) => void): View
       return false;
     }
     const res = p.result;
+    assertReadable(res);
     const n = res.x.length;
     const dt = res.run.dt;
     const t = Math.min(st.t, res.tEnd);
@@ -656,6 +666,7 @@ function createView(host: HTMLElement, onContext: (lost: boolean) => void): View
       cancelAnimationFrame(raf);
       cancelAnimationFrame(pendingCamera);
       unsubscribe();
+      dropResult?.();
       ro.disconnect();
       controls.removeEventListener('start', cancelFlight);
       controls.dispose();
