@@ -1791,6 +1791,10 @@ select.orb-select {
 
 /* Narrow phones (320–360 px). */
 @media (max-width: 360px) {
+  /* At 320 px the three values need 282 px of the 280 px available (measured on CI's fonts). */
+  .phone-readouts .orb-primary {
+    column-gap: 6px;
+  }
   .phone-readouts .orb-primary__item dd {
     font-size: 21px;
     line-height: 26px;

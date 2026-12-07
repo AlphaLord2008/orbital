@@ -6,6 +6,8 @@ Owner-approved 2026-12-06 (narrow correction with regression coverage). Seen fir
 
 **Change.** One CSS block in `app.css`, for short landscape from 561 to 700 px wide only: value 18 px (was 22) with line height 22 px (was 26), unit 12 px (was 14) with left margin 2 px (was 3), column gap 8 px (was 12), left inset 12 px (was 20). Nothing else, and no other size or the desktop is affected. `after-561x320.jpg`. These sizes sit below the 22 px primary-readout size of `docs/design/`; the 12 px unit is the design floor. This is a layout decision for the owner's record.
 
+**Second change, found by CI.** On CI's Linux Chromium the test failed at 320 × 568, which the landscape rule does not touch: the three values need 282 px (88 + 86 + 84 + two 12 px gaps) in 280 px, so the altitude text overflowed its box by 2 px (`text 88 box 86`; the same values measure about 2 px narrower on the author's Mac). The column gap is now 6 px at 360 px and narrower (`@media (max-width: 360px)` block, gap only). Local fonts could not reproduce the failure; the fix was checked on the same measurement, and CI is the confirmation.
+
 **Test** (`e2e/phone-readouts.spec.ts`, 11 sizes): three readouts, none overlapping, none wider than its box, none off screen, none under the sheet. It waits for the layout to stop moving (three identical frames) before one measurement; thresholds are exact. A first version measured too early and failed at random on a different size (`underSheet`); that is why the wait exists. The test uses a circular 400 km orbit so the values stay constant: the first CI run failed at 320 × 568 because the elliptical orbit it used had grown past 1 000 km, and its altitude ("1 409.28 km") no longer fit.
 
 | Run | Result |
