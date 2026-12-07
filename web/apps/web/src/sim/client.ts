@@ -80,6 +80,11 @@ export class SimClient {
     return this.worker;
   }
 
+  /** A run has been asked for and its answer has not arrived. */
+  get busy(): boolean {
+    return this.active !== null;
+  }
+
   /** Start a run. A newer call supersedes the previous one within one message. */
   run(spec: RunSpec, cb: RunCallbacks): void {
     const key = runKey(spec);
