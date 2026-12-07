@@ -1,0 +1,25 @@
+# Local integration (not pushed): d59a316 (contains #18 and #20) + fe1a670. 2026-12-03
+$ prettier --check .
+All matched files use Prettier code style!
+$ eslint --max-warnings 0 .
+$ pnpm -r run typecheck
+$ tsc -p tsconfig.json && tsc -p tsconfig.test.json
+$ tsc -p tsconfig.json && tsc -p tsconfig.node.json
+typecheck ok
+ Test Files  20 passed (20)
+      Tests  256 passed (256)
+$ node scripts/mutation-check.mjs
+mutation: all caught
+$ node scripts/check-engine-boundary.mjs
+Engine boundary check passed (8 source file(s) scanned).
+build ok
+  Size:       257.46 kB gzipped
+  Size:       14.54 kB gzipped
+ Test Files  18 passed (18)
+      Tests  504 passed (504)
+  ✓   36 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (19.9s)
+  ✓   72 [firefox] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (1.8s)
+  ✓  108 [webkit] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (1.5s)
+  4 skipped
+  104 passed (1.7m)
+278 passed in 3.79s

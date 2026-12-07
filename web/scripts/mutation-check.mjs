@@ -61,6 +61,27 @@ const MUTATIONS = [
     from: 'KEPLER_TOLERANCE = 1e-15;',
     to: 'KEPLER_TOLERANCE = 1e-6;',
   },
+  {
+    id: 'M8',
+    what: 'closed run not released (arrays left to GC; requirements-web-alpha §6.2 heap)',
+    file: 'propagate.ts',
+    from: 'if (!returned) release([x, y, vx, vy]);',
+    to: 'if (!returned) release([]);',
+  },
+  {
+    id: 'M9',
+    what: 'arrays released on completion too (returned Trajectory detached)',
+    file: 'propagate.ts',
+    from: 'if (!returned) release([x, y, vx, vy]);',
+    to: 'release([x, y, vx, vy]);',
+  },
+  {
+    id: 'M10',
+    what: 'transfer() instead of transfer(0) (memory moved to a new buffer, not freed)',
+    file: 'propagate.ts',
+    from: 'buffer.transfer(0);',
+    to: 'buffer.transfer();',
+  },
 ];
 
 let survived = 0;

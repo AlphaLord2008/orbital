@@ -1,0 +1,63 @@
+diff --git a/web/apps/web/src/scene/Scene.tsx b/web/apps/web/src/scene/Scene.tsx
+index ceb0ae2..a60600e 100644
+--- a/web/apps/web/src/scene/Scene.tsx
++++ b/web/apps/web/src/scene/Scene.tsx
+@@ -44,8 +44,8 @@ const reducedMotion =
+ /** Per-result display geometry, built once when a result arrives. */
+ interface Prepared {
+   result: RunResult;
+-  forward: Float32Array[];
+-  reversed: Float32Array[];
++  /** SCRATCH PROTOTYPE: only the revolution being drawn. */
++  current: { si: number; forward: Float32Array; reversed: Float32Array } | null;
+   exactPath: Float32Array;
+   /** Null when the exact solution is unavailable (parabolic band): no ghost, no crossing mark. */
+   orbit: analytic.KeplerOrbit | null;
+@@ -57,10 +57,6 @@ interface Prepared {
+ 
+ function prepare(result: RunResult): Prepared {
+   assertReadable(result);
+-  const forward = result.segments.map((s) => packScenePositions(result.x, result.y, s.indices));
+-  const reversed = result.segments.map((s) =>
+-    packScenePositions(result.x, result.y, Int32Array.from(s.indices).reverse()),
+-  );
+   const ep = result.exactPath;
+   const exactPath = new Float32Array((ep.length / 2) * 3);
+   let extent = 0;
+@@ -94,8 +90,7 @@ function prepare(result: RunResult): Prepared {
+   fitPoints.set([R, 0, 0, -R, 0, 0, 0, R, 0, 0, -R, 0, 0, 0, R, 0, 0, -R], pathPts.length);
+   return {
+     result,
+-    forward,
+-    reversed,
++    current: null,
+     exactPath,
+     orbit,
+     crossing,
+@@ -435,9 +430,14 @@ function createView(host: HTMLElement, onContext: (lost: boolean) => void): View
+     while (si + 1 < res.segments.length && (res.segments[si + 1]?.lo as number) <= k) si++;
+     const seg = res.segments[si];
+     if (seg) {
+-      if (si !== segIdx.current) {
+-        setLinePositions(lines.past, p.forward[si] as Float32Array);
+-        setLinePositions(lines.future, p.reversed[si] as Float32Array);
++      if (si !== segIdx.current || p.current?.si !== si) {
++        p.current = {
++          si,
++          forward: packScenePositions(res.x, res.y, seg.indices),
++          reversed: packScenePositions(res.x, res.y, Int32Array.from(seg.indices).reverse()),
++        };
++        setLinePositions(lines.past, p.current.forward);
++        setLinePositions(lines.future, p.current.reversed);
+         segIdx.current = si;
+       }
+       const m = seg.indices.length;
+@@ -446,7 +446,7 @@ function createView(host: HTMLElement, onContext: (lost: boolean) => void): View
+       lines.past.visible = j > 0;
+       lines.future.geometry.instanceCount = Math.max(0, m - 2 - j);
+       lines.future.visible = m - 2 - j > 0;
+-      const fw = p.forward[si] as Float32Array;
++      const fw = (p.current as NonNullable<Prepared['current']>).forward;
+       setSegment(lines.pastJoin, fw[3 * j] as number, 0, fw[3 * j + 2] as number, MX, 0, MZ);
+       lines.pastJoin.visible = true;
+       if (j + 1 < m) {

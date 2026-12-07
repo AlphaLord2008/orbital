@@ -1,0 +1,87 @@
+// Read-only measurement probe (not a repo test): fonts by first orbit, large-run latency, heap at the step cap.
+import { createRequire } from 'node:module';
+const app = '<repo>/web/apps/web';
+const { chromium } = createRequire(app + '/package.json')('@playwright/test');
+const base = 'http://127.0.0.1:4175';
+const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const open = async (url, viewport = { width: 1280, height: 720 }) => {
+  const ctx = await browser.newContext({ viewport });
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    window.__p = { long: [], first: null };
+    new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__p.long.push(e.duration); }).observe({ type: 'longtask', buffered: true });
+    new MutationObserver((_, o) => {
+      if (document.querySelector('main[data-run-seq]')) { window.__p.first = performance.now(); o.disconnect(); }
+    }).observe(document, { subtree: true, childList: true, attributes: true });
+  });
+  await page.goto(base + url);
+  await page.waitForSelector('main[data-run-seq]', { timeout: 30000 });
+  return { ctx, page };
+};
+const resources = (page) => page.evaluate(() => ({
+  firstOrbitMs: Math.round(window.__p.first),
+  list: performance.getEntriesByType('resource').map((e) => ({ f: e.name.split('/').pop(), start: Math.round(e.startTime), end: Math.round(e.responseEnd), body: e.encodedBodySize })),
+}));
+const out = {};
+// 1. Fonts, Explore (default) and after opening Analyze.
+{
+  const { ctx, page } = await open('/');
+  out.renderer = await page.evaluate(() => { const g = document.createElement('canvas').getContext('webgl2'); const x = g.getExtension('WEBGL_debug_renderer_info'); return String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)); });
+  out.browser = browser.version();
+  await page.waitForTimeout(3000);
+  const r = await resources(page);
+  const fonts = r.list.filter((e) => /\.woff2?$/.test(e.f));
+  out.explore = { firstOrbitMs: r.firstOrbitMs, fonts, fontBytes: fonts.reduce((s, e) => s + e.body, 0), fontBytesStartedBeforeFirstOrbit: fonts.filter((e) => e.start <= r.firstOrbitMs).reduce((s, e) => s + e.body, 0) };
+  await page.getByRole('radio', { name: /Analyze/ }).click();
+  await page.waitForTimeout(2000);
+  const f2 = (await resources(page)).list.filter((e) => /\.woff2?$/.test(e.f));
+  out.afterAnalyze = { fontBytes: f2.reduce((s, e) => s + e.body, 0), added: f2.slice(fonts.length).map((e) => e.f) };
+  await ctx.close();
+}
+{
+  const { ctx, page } = await open('/?v=1&h=400000&k=1&dt=1&d=2o&m=a');
+  await page.waitForTimeout(3000);
+  const f = (await resources(page)).list.filter((e) => /\.woff2?$/.test(e.f));
+  out.analyzeColdLoad = { fonts: f.map((e) => `${e.f} ${e.body}`), fontBytes: f.reduce((s, e) => s + e.body, 0) };
+  await ctx.close();
+}
+// 2 and 3. Large runs (999,000 steps) and heap.
+{
+  const { ctx, page } = await open('/?v=1&h=400000&k=1&dt=1&d=999000s&m=e');
+  const cdp = await ctx.newCDPSession(page);
+  const main = page.locator('main');
+  const attr = async (n) => Number(await main.getAttribute(n));
+  const heap = async (gc) => { if (gc) await cdp.send('HeapProfiler.collectGarbage'); const h = await cdp.send('Runtime.getHeapUsage'); return { usedMB: +(h.usedSize / 1e6).toFixed(1), backingStoreMB: +((h.backingStorageSize ?? NaN) / 1e6).toFixed(1) }; };
+  out.large = { coldMs: await attr('data-run-ms'), steps: await attr('data-run-steps'), runs: [], heap: [] };
+  await page.waitForTimeout(2000);
+  out.large.heap.push({ at: 'after cold run', ...(await heap(false)) });
+  const chip = page.getByRole('button', { name: /Scenario$/ });
+  if ((await chip.getAttribute('aria-expanded')) !== 'true') await chip.click();
+  const alt = page.getByLabel('Altitude', { exact: true });
+  let peakUsed = 0, peakBack = 0;
+  for (let i = 0; i < 20; i++) {
+    const before = await attr('data-run-seq');
+    await alt.fill((500 + 17 * i).toFixed(3));
+    await page.evaluate(() => {
+      window.__p.long.length = 0; window.__p.frames = []; window.__p.on = true;
+      let last = performance.now();
+      const tick = (n) => { window.__p.frames.push(n - last); last = n; if (window.__p.on) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+    await alt.press('Enter');
+    await page.waitForFunction((b) => Number(document.querySelector('main').dataset.runSeq) > b, before, { timeout: 30000, polling: 'raf' });
+    await page.waitForTimeout(400);
+    const p = await page.evaluate(() => { window.__p.on = false; return { long: window.__p.long.map(Math.round), maxFrame: Math.max(...window.__p.frames.slice(1)), frames: window.__p.frames.slice(1) }; });
+    const h = await heap(false); peakUsed = Math.max(peakUsed, h.usedMB); peakBack = Math.max(peakBack, h.backingStoreMB);
+    out.large.runs.push({ ms: await attr('data-run-ms'), steps: await attr('data-run-steps'), cached: await main.getAttribute('data-run-cached'), longTasks: p.long, maxFrameMs: +p.maxFrame.toFixed(1), frames: p.frames });
+  }
+  const q = (a, f) => { const s = [...a].sort((x, y) => x - y); return s[Math.ceil(f * s.length) - 1]; };
+  const ms = out.large.runs.map((r) => r.ms), fr = out.large.runs.flatMap((r) => r.frames);
+  out.large.summary = { n: ms.length, p50: q(ms, 0.5), p95: q(ms, 0.95), max: Math.max(...ms), longTasks: out.large.runs.flatMap((r) => r.longTasks), frameP95: q(fr, 0.95), frameMax: Math.max(...fr) };
+  for (const r of out.large.runs) delete r.frames;
+  out.large.heap.push({ at: 'peak over 20 runs (no forced GC)', usedMB: peakUsed, backingStoreMB: peakBack });
+  out.large.heap.push({ at: 'after 20 runs, forced GC', ...(await heap(true)) });
+  await ctx.close();
+}
+console.log(JSON.stringify(out, null, 1));
+await browser.close();

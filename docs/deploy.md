@@ -29,6 +29,38 @@ Never commit the token. It belongs only in GitHub secrets.
 
 Without the secrets, the Deploy workflow runs but every job is skipped with a notice. CI is unaffected.
 
+## Release-candidate preview (manual, owner only)
+
+Gives one build an HTTPS address for device testing **without changing production**: `versions upload` stores a Worker version and does not deploy it. The Deploy workflow stays disabled. Use no other wrangler command than the two below: the others can change what production serves.
+
+**The address is unlisted, not private:** anyone who has it can open it. Restricting it needs Cloudflare Access, an account setting that would also block the automated device runs unless they were given credentials. This repository and the naming pattern are public.
+
+`SHA` is the full hash of the release-candidate commit on `main`, with CI green on exactly that commit. Run from your clone, in zsh, one line at a time, and stop if a line fails:
+
+```sh
+setopt interactive_comments
+SHA=                                                # paste the full commit hash after "="
+PROD=https://orbital-web.harshuvaibhav.workers.dev
+curl -s $PROD/ | grep -Eo '/assets/index-[A-Za-z0-9_-]+\.js' | head -1   # production, before
+
+git fetch origin
+git merge-base --is-ancestor "${SHA:?set SHA first}" origin/main && echo "on main"   # must print
+git worktree add --detach ../orbital-rc "${SHA:?set SHA first}"
+cd ../orbital-rc/web
+fnm exec --using=../.nvmrc -- pnpm install --frozen-lockfile
+env -u GITHUB_SHA fnm exec --using=../.nvmrc -- pnpm build               # stamps $SHA into the page
+cd apps/web
+fnm exec --using=../../../.nvmrc -- npx --yes wrangler@4.165.0 login     # opens your browser
+fnm exec --using=../../../.nvmrc -- npx --yes wrangler@4.165.0 versions upload \
+  --preview-alias wa6-rc --message "WA-6 RC @ ${SHA:0:7}" 2>&1 | ../../scripts/redact-log.sh
+
+curl -s $PROD/ | grep -Eo '/assets/index-[A-Za-z0-9_-]+\.js' | head -1   # must equal "before"
+RC=https://wa6-rc-orbital-web.harshuvaibhav.workers.dev                  # use the URL wrangler prints
+curl -sI $RC/ | grep -i -E 'content-security-policy|x-robots-tag'
+```
+
+Record `$SHA`, the version ID and the URL, then open the URL and check the build hash (Analyze view). A new candidate is a new upload: note its hash and re-test whatever the change affects. Cloudflare's current documentation steers aliased version URLs towards its newer "Previews" feature; this keeps the pinned wrangler command that `deploy.yml` uses. The procedure has not yet been run by hand from a local machine.
+
 ## Rolling back
 
 Use **Actions → Deploy → Run workflow**, choose action `rollback` and paste a version ID (from **Workers & Pages → orbital-web → Deployments**, or `npx wrangler versions list` on your own machine, never in CI); the run prints which bundle production serves afterwards. To deploy any ref to production by hand (also how the Worker was first created), run it with action `deploy` on that ref. Rehearsed 2026-11-25 (ADR-0006 §3).
