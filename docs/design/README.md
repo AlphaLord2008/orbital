@@ -21,6 +21,10 @@ Harshith Vaibhav approved the consolidated WA-6B hybrid (six screens: Explore, E
 - **Tier marks.** Check in a circle (validated), ring and dot (tested), triangle (none), as in the design-system artifact.
 - **Motion.** Panels and popovers enter in 150–200 ms (ease-out); camera presets fly as before; nothing animates under `prefers-reduced-motion`.
 
+## WA-6 amendment (approved 2026-12-05)
+
+Harshith Vaibhav approved the responsive phone header of pull request #24: below 440 px of header width the "ORBITAL" lettering is visually hidden; the logo stays and "ORBITAL" stays the accessible page heading. This makes room for the phone Data view button (WA-A2).
+
 ## Screens (revision 2)
 
 | ID | Mode | Screen | What it proves |

@@ -1,0 +1,10 @@
+# 2026-12-05 16:42: phone-layout.spec.ts against #24 (89e1205) with only the 44 px switch patched in; Chromium.
+# 8 failed, 3 passed. Failures: row button right edge beyond the viewport (320, 561, 568, 667), sheet or sheet-body overflow (360, 640, 844, 932).
+- 320×568-e: Error: expect(received).toBeLessThanOrEqual(expected) Expected: <= 320.5 Received:    341.390625 
+- 360×640-e: Error: Analyze, Diagnostics sheet + Received  + 1 -   "body": 0, +   "body": 26,     "headerOutside": 0,     "headerOverlaps": 0,     "page": 0,     "sheet": 0,     "sheetOutside": 0, 
+- 561×320-e: Error: expect(received).toBeLessThanOrEqual(expected) Expected: <= 561.5 Received:    592.4375 
+- 568×320-e: Error: expect(received).toBeLessThanOrEqual(expected) Expected: <= 568.5 Received:    595.9375 
+- 640×360-e: Error: Explore, sheet closed + Received  + 1     "body": 0,     "headerOutside": 0,     "headerOverlaps": 0,     "page": 0, -   "sheet": 0, +   "sheet": 9,     "sheetOutside": 0, 
+- 667×375-e: Error: expect(received).toBeLessThanOrEqual(expected) Expected: <= 667.5 Received:    674.890625 
+- 844×390-e: Error: Analyze, Diagnostics sheet + Received  + 1 -   "body": 0, +   "body": 6,     "headerOutside": 0,     "headerOverlaps": 0,     "page": 0,     "sheet": 0,     "sheetOutside": 0, 
+- 932×430-e: Error: Analyze, Diagnostics sheet + Received  + 1 -   "body": 0, +   "body": 6,     "headerOutside": 0,     "headerOverlaps": 0,     "page": 0,     "sheet": 0,     "sheetOutside": 0, 

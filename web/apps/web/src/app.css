@@ -647,7 +647,8 @@ body,
   color: var(--on-accent);
 }
 .modes--touch .modes__item {
-  height: 40px;
+  min-width: 44px;
+  height: 44px;
   padding: 0 14px;
 }
 .hud-nav {
@@ -1694,6 +1695,11 @@ select.orb-select {
   display: flex;
   gap: 10px;
 }
+/* The sheet's one column is the sheet's width, never its widest content's: the timeline strip
+   would otherwise hold it at 406 px and push the row's right-hand button off the screen. */
+.phone-sheet {
+  grid-template-columns: minmax(0, 1fr);
+}
 .chip--phone {
   flex: 1;
   min-width: 0;
@@ -1936,5 +1942,95 @@ select.orb-select {
   }
   .pres-readouts .readouts__body {
     gap: 12px;
+  }
+}
+
+/* A narrow phone sheet cannot hold the three evidence columns, whose numbers never wrap: each test
+   takes a line of its own, with its limit and measured value beneath. */
+.app--phone .ev-summary {
+  container: gates-summary / inline-size;
+}
+.app--phone .orb-tier-card {
+  container: gates-card / inline-size;
+}
+@container gates-summary (max-width: 349px) {
+  .app--phone .ev-summary .orb-gates,
+  .app--phone .ev-summary .orb-gates thead,
+  .app--phone .ev-summary .orb-gates tbody {
+    display: block;
+  }
+  .app--phone .ev-summary .orb-gates tr {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 12px;
+    border-top: 1px solid var(--line-hairline);
+  }
+  .app--phone .ev-summary .orb-gates td {
+    border-top: 0;
+  }
+  .app--phone .ev-summary .orb-gates :is(th, td):first-child {
+    flex: 0 0 100%;
+    padding-bottom: 0;
+  }
+  .app--phone .ev-summary .orb-gates :is(th, td):not(:first-child) {
+    padding-left: 0;
+  }
+}
+@container gates-card (max-width: 285px) {
+  .app--phone .orb-tier-card .orb-gates,
+  .app--phone .orb-tier-card .orb-gates thead,
+  .app--phone .orb-tier-card .orb-gates tbody {
+    display: block;
+  }
+  .app--phone .orb-tier-card .orb-gates tr {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 12px;
+    border-top: 1px solid var(--line-hairline);
+  }
+  .app--phone .orb-tier-card .orb-gates td {
+    border-top: 0;
+  }
+  .app--phone .orb-tier-card .orb-gates :is(th, td):first-child {
+    flex: 0 0 100%;
+    padding-bottom: 0;
+  }
+  .app--phone .orb-tier-card .orb-gates :is(th, td):not(:first-child) {
+    padding-left: 0;
+  }
+}
+/* The summary's footer wraps too: the status and the link to the full table need not share a line. */
+.app--phone .ev-summary__foot {
+  flex-wrap: wrap;
+}
+.app--phone .ev-summary__foot > * {
+  min-width: 0;
+  white-space: normal;
+}
+
+/* The narrowest landscape with the side panel (561–600 px): the header is about 280 px. */
+@media (max-height: 500px) and (min-width: 561px) and (max-width: 600px) {
+  .app--phone .hud-header--phone {
+    gap: 2px;
+    padding-left: calc(8px + env(safe-area-inset-left));
+    padding-right: 4px;
+  }
+  .app--phone .hud-header--phone .modes ~ .navbtn + .navbtn {
+    margin-left: 0;
+  }
+  .app--phone .hud-header--phone .modes--touch .modes__item {
+    padding: 0 6px;
+  }
+  .app--phone .hud-header--phone .wm {
+    flex: none;
+  }
+  .app--phone .phone-sheet__tabs .tabs--touch {
+    gap: 12px;
+  }
+  /* Labels and their unwrappable values no longer share a line: the value goes beneath. */
+  .app--phone .phone-sheet .orb-kv {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
