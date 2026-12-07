@@ -1,0 +1,248 @@
+date=2026-12-03T22:29:13Z
+17:29  up 51 days, 21 hrs, 4 users, load averages: 2.87 3.63 3.29
+{
+ "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)",
+ "browser": "159.0.8154.6",
+ "explore": {
+  "firstOrbitMs": 124,
+  "fonts": [
+   {
+    "f": "ibm-plex-sans-latin-400-normal-CDDApCn2.woff2",
+    "start": 48,
+    "end": 59,
+    "body": 22588
+   },
+   {
+    "f": "ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2",
+    "start": 48,
+    "end": 60,
+    "body": 24252
+   },
+   {
+    "f": "ibm-plex-sans-latin-500-normal-6ng42L7E.woff2",
+    "start": 48,
+    "end": 60,
+    "body": 24184
+   },
+   {
+    "f": "ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+    "start": 48,
+    "end": 61,
+    "body": 14888
+   },
+   {
+    "f": "ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2",
+    "start": 48,
+    "end": 61,
+    "body": 14708
+   },
+   {
+    "f": "ibm-plex-serif-latin-400-italic-BCf4TsCA.woff2",
+    "start": 127,
+    "end": 160,
+    "body": 20900
+   },
+   {
+    "f": "ibm-plex-sans-latin-300-normal-b4i7YzLG.woff2",
+    "start": 127,
+    "end": 161,
+    "body": 24288
+   }
+  ],
+  "fontBytes": 145808,
+  "fontBytesStartedBeforeFirstOrbit": 100620
+ },
+ "afterAnalyze": {
+  "fontBytes": 175328,
+  "added": [
+   "ibm-plex-serif-latin-400-normal-BIGslYFI.woff2",
+   "ibm-plex-sans-greek-400-normal-_efipK4i.woff2"
+  ]
+ },
+ "analyzeColdLoad": {
+  "fonts": [
+   "ibm-plex-sans-latin-400-normal-CDDApCn2.woff2 22588",
+   "ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2 24252",
+   "ibm-plex-sans-latin-500-normal-6ng42L7E.woff2 24184",
+   "ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2 14888",
+   "ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2 14708",
+   "ibm-plex-serif-latin-400-italic-BCf4TsCA.woff2 20900",
+   "ibm-plex-serif-latin-400-normal-BIGslYFI.woff2 19580",
+   "ibm-plex-sans-greek-400-normal-_efipK4i.woff2 9940"
+  ],
+  "fontBytes": 151040
+ },
+ "large": {
+  "coldMs": 206.8,
+  "steps": 999000,
+  "runs": [
+   {
+    "ms": 201.2,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.8
+   },
+   {
+    "ms": 228.5,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 33.3
+   },
+   {
+    "ms": 190.6,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.8
+   },
+   {
+    "ms": 206.6,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.8
+   },
+   {
+    "ms": 198,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.8
+   },
+   {
+    "ms": 190.8,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.8
+   },
+   {
+    "ms": 197.9,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.8
+   },
+   {
+    "ms": 199,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.8
+   },
+   {
+    "ms": 200,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 33.3
+   },
+   {
+    "ms": 192.9,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.7
+   },
+   {
+    "ms": 201.6,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.8
+   },
+   {
+    "ms": 196.9,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 33.3
+   },
+   {
+    "ms": 197.1,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.8
+   },
+   {
+    "ms": 203.4,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.7
+   },
+   {
+    "ms": 196.1,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.8
+   },
+   {
+    "ms": 189.4,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.8
+   },
+   {
+    "ms": 193.1,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.8
+   },
+   {
+    "ms": 199.1,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.8
+   },
+   {
+    "ms": 194.5,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.8
+   },
+   {
+    "ms": 193.5,
+    "steps": 999000,
+    "cached": "false",
+    "longTasks": [],
+    "maxFrameMs": 16.8
+   }
+  ],
+  "heap": [
+   {
+    "at": "after cold run",
+    "usedMB": 7.7,
+    "backingStoreMB": 67.1
+   },
+   {
+    "at": "peak over 20 runs (no forced GC)",
+    "usedMB": 14.6,
+    "backingStoreMB": 315.3
+   },
+   {
+    "at": "after 20 runs, forced GC",
+    "usedMB": 7.5,
+    "backingStoreMB": 172
+   }
+  ],
+  "summary": {
+   "n": 20,
+   "p50": 197.1,
+   "p95": 206.6,
+   "max": 228.5,
+   "longTasks": [],
+   "frameP95": 16.700000000000728,
+   "frameMax": 33.30000000000109
+  }
+ }
+}
+probe exit=0

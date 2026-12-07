@@ -1,0 +1,22 @@
+# CSV branch, working tree with the hold. First full run, made while the pixel comparison ran on the same machine (load about 36): 102 passed, 2 failed, 4 skipped. Failures: near-escape test over 30 s; rapid-inputs input->orbit p95 1527.6 ms against its < 1000 ms guard.
+=== quiet rerun 1, load { 3.95 15.54 13.89 }
+  ✓   36 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape (19.3s)
+  ✓   72 [firefox] › e2e/smoke.spec.ts:149:1 › near-escape (2.3s)
+[chromium] input→orbit p95 352 ms over 12 runs: 110, 113, 127, 130, 179, 181, 198, 201, 223, 262, 338, 352
+  ✓  108 [webkit] › e2e/smoke.spec.ts:149:1 › near-escape (1.4s)
+  4 skipped
+  104 passed (1.6m)
+=== quiet rerun 2, load { 27.65 21.47 16.42 }
+  ✓   36 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape (21.0s)
+  ✓   72 [firefox] › e2e/smoke.spec.ts:149:1 › near-escape (2.0s)
+[chromium] input→orbit p95 312 ms over 12 runs: 108, 140, 152, 161, 174, 182, 193, 193, 234, 254, 274, 312
+  ✓  108 [webkit] › e2e/smoke.spec.ts:149:1 › near-escape (1.7s)
+  4 skipped
+  104 passed (1.6m)
+=== quiet rerun 3, load { 32.78 25.72 18.67 }
+  ✓   36 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape (19.3s)
+  ✓   72 [firefox] › e2e/smoke.spec.ts:149:1 › near-escape (2.2s)
+[chromium] input→orbit p95 312 ms over 12 runs: 88, 132, 136, 143, 177, 185, 191, 193, 229, 244, 253, 312
+  ✓  108 [webkit] › e2e/smoke.spec.ts:149:1 › near-escape (1.4s)
+  4 skipped
+  104 passed (1.6m)

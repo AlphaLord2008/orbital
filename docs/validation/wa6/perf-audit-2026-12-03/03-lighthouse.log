@@ -1,0 +1,25 @@
+date=2026-12-03T22:25:58Z head=45d9854272f76ed755a869d3d5a7ba4abc7054c5 CHROME_PATH=~/Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing
+17:25  up 51 days, 20:57, 4 users, load averages: 5.48 3.58 3.15
+$ lhci autorun
+✅  .lighthouseci/ directory writable
+✅  Configuration file found
+✅  Chrome installation found
+⚠️   GitHub token not set
+Healthcheck passed!
+
+Started a web server with "node ../../scripts/serve-dist.mjs dist 4174"...
+Running Lighthouse 3 time(s) on http://127.0.0.1:4174/
+Run #1...done.
+Run #2...done.
+Run #3...done.
+Done running Lighthouse!
+
+Checking assertions against 1 URL(s), 3 total run(s)
+
+All results processed!
+
+Dumping 3 reports to disk at ~/Developer/orbital/web/apps/web/.lighthouseci...
+Done writing reports to disk.
+
+Done running autorun.
+lhci exit=0

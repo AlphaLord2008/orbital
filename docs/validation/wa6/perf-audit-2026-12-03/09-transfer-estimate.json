@@ -1,0 +1,81 @@
+{
+ "note": "gzip applied to text assets offline; fonts and textures as stored; headers excluded; every request of the Lighthouse run, including two fonts requested just after the first orbit",
+ "totalEstimatedBytes": 643177,
+ "rows": [
+  {
+   "file": "/",
+   "rawBytes": 862,
+   "estimatedWireBytes": 437
+  },
+  {
+   "file": "/assets/index-Cf1qvt_1.js",
+   "rawBytes": 672902,
+   "estimatedWireBytes": 172226
+  },
+  {
+   "file": "/assets/design-system-CCPrseiA.js",
+   "rawBytes": 236790,
+   "estimatedWireBytes": 74236
+  },
+  {
+   "file": "/assets/design-system-BF9f1zWa.css",
+   "rawBytes": 33842,
+   "estimatedWireBytes": 5838
+  },
+  {
+   "file": "/assets/index-DfJxDuAo.css",
+   "rawBytes": 34908,
+   "estimatedWireBytes": 7418
+  },
+  {
+   "file": "/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2",
+   "rawBytes": 22588,
+   "estimatedWireBytes": 22588
+  },
+  {
+   "file": "/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2",
+   "rawBytes": 24252,
+   "estimatedWireBytes": 24252
+  },
+  {
+   "file": "/assets/ibm-plex-serif-latin-400-italic-BCf4TsCA.woff2",
+   "rawBytes": 20900,
+   "estimatedWireBytes": 20900
+  },
+  {
+   "file": "/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2",
+   "rawBytes": 24184,
+   "estimatedWireBytes": 24184
+  },
+  {
+   "file": "/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2",
+   "rawBytes": 14888,
+   "estimatedWireBytes": 14888
+  },
+  {
+   "file": "/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2",
+   "rawBytes": 14708,
+   "estimatedWireBytes": 14708
+  },
+  {
+   "file": "/assets/sim.worker-B8vq0Fsc.js",
+   "rawBytes": 11438,
+   "estimatedWireBytes": 4952
+  },
+  {
+   "file": "/assets/earth-2k-DHc1lTqd.webp",
+   "rawBytes": 232028,
+   "estimatedWireBytes": 232028
+  },
+  {
+   "file": "/favicon.svg",
+   "rawBytes": 338,
+   "estimatedWireBytes": 234
+  },
+  {
+   "file": "/assets/ibm-plex-sans-latin-300-normal-b4i7YzLG.woff2",
+   "rawBytes": 24288,
+   "estimatedWireBytes": 24288
+  }
+ ]
+}

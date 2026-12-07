@@ -16,7 +16,7 @@ import { bucketOf } from '../sim/diagnostics';
 import { niceCeil, runningMaxPoints, tick } from './DriftPlot';
 import { group } from './format';
 import { Scrubber, useAltitudes, usePlayback, useWidth } from './Transport';
-import { envelope, envelopePath, kmLabel, timeTicks } from './strip';
+import { altitudeEnvelope, envelopePath, kmLabel, timeTicks } from './strip';
 
 /** Left gutter (y labels) and right margin of both figures [px]. */
 const GL = 78;
@@ -34,7 +34,7 @@ export function Figures({ ev }: { ev: Evidence }) {
   const descId = useId();
   const w = Math.max(1, W - GL - GR);
   const cols = Math.max(1, Math.floor(w / 2));
-  const env = useMemo(() => (alts ? envelope(alts.a, cols) : null), [alts, cols]);
+  const env = useMemo(() => (alts ? altitudeEnvelope(alts.r, cols) : null), [alts, cols]);
   const jNow = Math.min(cols - 1, Math.floor(p.frac * cols));
   // Fig. 2 paths change when the playhead enters another 2 px column; Fig. 3's band and the
   // running maximum up to the last whole bucket change once per bucket. Not every frame.

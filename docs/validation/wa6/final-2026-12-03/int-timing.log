@@ -1,0 +1,22 @@
+# Full Chromium e2e on the local integration build
+=== run 1 load { 26.54 25.61 17.38 }
+  ✓   2 [chromium] › e2e/csv.spec.ts:8:1 › a long export returns the click at once, survives closing the sheet and chang
+  ✓  22 [chromium] › e2e/memory.spec.ts:75:1 › after large runs have been released, every reader works on the run on scr
+  ✓  23 [chromium] › e2e/memory.spec.ts:103:1 › inputs committed faster than runs arrive leave only the last run on scre
+  ✓  21 [chromium] › e2e/memory.spec.ts:57:1 › large runs replace each other while playing: nothing reads a released res
+  ✓  36 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape (8.1s)
+  36 passed (1.2m)
+=== run 2 load { 30.04 27.63 18.88 }
+  ✓   3 [chromium] › e2e/csv.spec.ts:8:1 › a long export returns the click at once, survives closing the sheet and chang
+  ✓  22 [chromium] › e2e/memory.spec.ts:75:1 › after large runs have been released, every reader works on the run on scr
+  ✓  23 [chromium] › e2e/memory.spec.ts:103:1 › inputs committed faster than runs arrive leave only the last run on scre
+  ✓  21 [chromium] › e2e/memory.spec.ts:57:1 › large runs replace each other while playing: nothing reads a released res
+  ✓  36 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape (9.9s)
+  36 passed (1.2m)
+=== run 3 load { 34.90 30.23 20.59 }
+  ✓   1 [chromium] › e2e/csv.spec.ts:8:1 › a long export returns the click at once, survives closing the sheet and chang
+  ✓  22 [chromium] › e2e/memory.spec.ts:75:1 › after large runs have been released, every reader works on the run on scr
+  ✓  23 [chromium] › e2e/memory.spec.ts:103:1 › inputs committed faster than runs arrive leave only the last run on scre
+  ✓  21 [chromium] › e2e/memory.spec.ts:57:1 › large runs replace each other while playing: nothing reads a released res
+  ✓  36 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape (9.3s)
+  36 passed (1.2m)
