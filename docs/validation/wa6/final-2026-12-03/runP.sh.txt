@@ -1,0 +1,7 @@
+S=<scratch>/mem
+R=<repo>
+p=4550; d=9650
+for rep in 1 2 3; do p=$((p+1)); d=$((d+1)); node $R/web/scripts/serve-dist.mjs $S/dist-proto $p >/dev/null 2>&1 & SP=$!; sleep 1
+  perl -e 'alarm 150; exec @ARGV' node $S/final-revs.mjs $p proto revs $d >> $S/resultsP.jsonl 2>> $S/errorsP.log || echo FAILED >> $S/errorsP.log
+  kill $SP; wait $SP 2>/dev/null; done
+exit 0

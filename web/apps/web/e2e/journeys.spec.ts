@@ -305,6 +305,58 @@ test('no automatically detectable accessibility violations on every Analyze tab 
   await axeScan(page); // the scenario popover
 });
 
+/**
+ * Close the open dialog and press "?" in the same browser task. The dialog's native `close` event
+ * is queued, so the key always arrives before it: the race needs no timing to reproduce. Resolves
+ * once that event has fired, so what follows also shows a late event does no harm.
+ */
+async function closeThenAskForShortcuts(page: Page, how: 'button' | 'escape'): Promise<void> {
+  await page.evaluate(async (how) => {
+    const d = document.querySelector<HTMLDialogElement>('dialog[open]');
+    if (!d) throw new Error('no open dialog');
+    const closed = new Promise((resolve) => {
+      d.addEventListener('close', resolve, { once: true });
+    });
+    if (how === 'button') d.querySelector<HTMLButtonElement>('button[aria-label="Close"]')?.click();
+    else d.requestClose(); // Escape's own sequence: `cancel`, then close
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '?', bubbles: true }));
+    await closed;
+    await new Promise(requestAnimationFrame);
+  }, how);
+}
+
+for (const how of ['button', 'escape'] as const) {
+  test(`a key pressed as a dialog closes is not lost (${how})`, async ({ page }) => {
+    await ready(page);
+    const opener = page.getByRole('button', { name: 'Data view' });
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog', { name: 'Data view' })).toBeVisible();
+    const sheet = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    await closeThenAskForShortcuts(page, how); // another dialog
+    await expect(sheet).toBeVisible();
+    await closeThenAskForShortcuts(page, how); // the same dialog again
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog')).toHaveCount(0);
+  });
+}
+
+test('closing a dialog returns focus to the button that opened it', async ({ page }) => {
+  await ready(page);
+  const opener = page.getByRole('button', { name: 'Data view' });
+  const dialog = page.getByRole('dialog', { name: 'Data view' });
+  for (const close of ['Escape', 'Enter']) {
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    if (close === 'Enter') await dialog.getByRole('button', { name: 'Close' }).focus();
+    await page.keyboard.press(close);
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+  }
+});
+
 test('keyboard: the scenario popover opens, edits and closes from the keyboard; Analyze tabs follow the arrow keys', async ({
   page,
 }) => {

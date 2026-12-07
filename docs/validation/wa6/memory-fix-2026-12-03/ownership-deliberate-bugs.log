@@ -1,0 +1,5 @@
+# Deliberate bugs in the ownership rule; unit tests under apps/web/src/sim. Each must fail.
+release ignores the screen:       Tests  4 failed | 37 passed (41)
+release ignores holders:       Tests  1 failed | 40 passed (41)
+release ignores the cache:       Tests  2 failed | 39 passed (41)
+late results are kept:       Tests  1 failed | 40 passed (41)

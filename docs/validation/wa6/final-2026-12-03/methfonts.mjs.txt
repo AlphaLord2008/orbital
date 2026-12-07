@@ -1,0 +1,18 @@
+import { createRequire } from 'node:module';
+const { chromium } = createRequire('<repo>/web/apps/web/package.json')('@playwright/test');
+const browser = await chromium.launch({ channel: 'chromium' });
+for (const [name, viewport] of [['desktop', { width: 1280, height: 720 }], ['wide', { width: 1920, height: 1080 }], ['phone', { width: 390, height: 844 }]]) {
+  const page = await (await browser.newContext({ viewport })).newPage();
+  const fonts = new Map();
+  page.on('response', async (r) => { if (/\.woff2?$/.test(r.url())) fonts.set(r.url().split('/').pop(), (await r.body()).length); });
+  await page.goto('http://127.0.0.1:4531/methodology.html'); await page.waitForTimeout(2500);
+  const sum = () => [...fonts.values()].reduce((a, b) => a + b, 0);
+  const rows = [`cold ${sum()}`];
+  await page.evaluate(async () => { for (let y = 0; y <= document.body.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } }); await page.waitForTimeout(800); rows.push(`scrolled ${sum()}`);
+  await page.evaluate(() => { for (const d of document.querySelectorAll('details')) d.open = true; }); await page.waitForTimeout(800); rows.push(`all details open ${sum()}`);
+  const links = await page.locator('a[href^="#"]').all(); let clicked = 0; for (const l of links) { if (await l.isVisible()) { await l.click(); clicked++; await page.waitForTimeout(80); } } await page.waitForTimeout(800); rows.push(`${clicked} in-page links ${sum()}`);
+  for (let i = 0; i < 40; i++) await page.keyboard.press('Tab'); await page.mouse.move(200, 200); await page.waitForTimeout(500); rows.push(`tab and hover ${sum()}`);
+  console.log(name, JSON.stringify(rows), 'faces', fonts.size, [...fonts.keys()].map((k) => k.replace(/-[A-Za-z0-9_-]{8}\.woff2$/, '')).join(','));
+  await page.context().close();
+}
+await browser.close();

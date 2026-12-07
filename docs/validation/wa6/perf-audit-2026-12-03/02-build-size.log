@@ -1,0 +1,127 @@
+$ pnpm --filter @orbital/web run build
+$ vite build
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 81 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                                        0.86 kB │ gzip:   0.43 kB
+dist/methodology.html                                                  0.95 kB │ gzip:   0.48 kB
+dist/assets/ibm-plex-mono-vietnamese-500-normal-C8zxqsMH.woff          5.61 kB
+dist/assets/ibm-plex-mono-vietnamese-400-normal-DDuiU_S-.woff          5.62 kB
+dist/assets/ibm-plex-mono-cyrillic-ext-500-normal-BIfNGwUT.woff        5.77 kB
+dist/assets/ibm-plex-mono-cyrillic-ext-400-normal-DMdlQ8Kv.woff        5.82 kB
+dist/assets/ibm-plex-mono-vietnamese-400-normal-BulugwFq.woff2         5.86 kB
+dist/assets/ibm-plex-mono-vietnamese-500-normal-DZ4AoWbu.woff2         6.04 kB
+dist/assets/ibm-plex-serif-vietnamese-400-normal-BY9Vij9A.woff         6.11 kB
+dist/assets/ibm-plex-serif-vietnamese-400-normal-DGubAMUE.woff2        6.15 kB
+dist/assets/ibm-plex-sans-vietnamese-400-normal-fK1oJ5dG.woff          6.39 kB
+dist/assets/ibm-plex-serif-vietnamese-400-italic-BSp0Db6W.woff2        6.40 kB
+dist/assets/ibm-plex-serif-vietnamese-400-italic-1VBVfWB7.woff         6.40 kB
+dist/assets/ibm-plex-sans-vietnamese-300-normal-CkYRZD2a.woff          6.44 kB
+dist/assets/ibm-plex-sans-vietnamese-600-normal-DgdngZtN.woff          6.58 kB
+dist/assets/ibm-plex-sans-vietnamese-500-normal-BEb3_waV.woff          6.58 kB
+dist/assets/ibm-plex-mono-cyrillic-ext-400-normal-xuaO2J-f.woff2       6.91 kB
+dist/assets/ibm-plex-mono-cyrillic-ext-500-normal-BqneJy0T.woff2       6.97 kB
+dist/assets/ibm-plex-mono-cyrillic-400-normal-CEL4l2ZJ.woff            7.20 kB
+dist/assets/ibm-plex-mono-cyrillic-500-normal-Ael50iVv.woff            7.20 kB
+dist/assets/ibm-plex-serif-cyrillic-ext-400-normal-BcBv-TKp.woff       7.38 kB
+dist/assets/ibm-plex-sans-vietnamese-400-normal-DG4YqDda.woff2         8.20 kB
+dist/assets/ibm-plex-sans-vietnamese-300-normal-SDfX6ktj.woff2         8.23 kB
+dist/assets/ibm-plex-mono-cyrillic-400-normal-BSMlKf0J.woff2           8.35 kB
+dist/assets/ibm-plex-sans-vietnamese-500-normal-e4dixQRQ.woff2         8.41 kB
+dist/assets/ibm-plex-mono-cyrillic-500-normal-Bq9vWWag.woff2           8.46 kB
+dist/assets/ibm-plex-sans-vietnamese-600-normal-DpPYBSTl.woff2         8.46 kB
+dist/assets/ibm-plex-serif-cyrillic-ext-400-italic-CPw2or01.woff       8.51 kB
+dist/assets/ibm-plex-sans-greek-400-normal-D9ESIMu3.woff               8.76 kB
+dist/assets/ibm-plex-serif-cyrillic-ext-400-normal-CxUI4jC_.woff2      8.92 kB
+dist/assets/ibm-plex-sans-greek-500-normal-CuWXN6rf.woff               9.14 kB
+dist/assets/ibm-plex-sans-greek-300-normal-STc8XiDr.woff               9.17 kB
+dist/assets/ibm-plex-sans-greek-600-normal-D-CqTdkO.woff               9.22 kB
+dist/assets/ibm-plex-sans-greek-400-normal-_efipK4i.woff2              9.94 kB
+dist/assets/ibm-plex-serif-cyrillic-ext-400-italic-o20Cx6Xj.woff2     10.06 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-400-normal-Dsrv2Tcn.woff       10.28 kB
+dist/assets/ibm-plex-sans-greek-600-normal-DzTrcv_p.woff2             10.36 kB
+dist/assets/ibm-plex-sans-greek-500-normal-JMMifIXV.woff2             10.37 kB
+dist/assets/ibm-plex-sans-greek-300-normal-J-CBqZoJ.woff2             10.41 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-300-normal-Bbd5v1xK.woff       10.50 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-500-normal-DB5PtV2g.woff       10.59 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-600-normal-Bz0x94Yp.woff       10.61 kB
+dist/assets/ibm-plex-serif-cyrillic-400-normal-C7IY3oUc.woff          10.91 kB
+dist/assets/sim.worker-B8vq0Fsc.js                                    11.43 kB
+dist/assets/ibm-plex-mono-latin-ext-400-normal-D3D2R8hC.woff          11.76 kB
+dist/assets/ibm-plex-mono-latin-ext-500-normal-CZ70TYgx.woff          11.76 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-400-normal-g30qAdWV.woff2      12.14 kB
+dist/assets/ibm-plex-serif-cyrillic-400-normal-CPQ8oqB-.woff2         12.28 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-600-normal-DUMzJB7m.woff2      12.30 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-300-normal-DqmgDkIN.woff2      12.30 kB
+dist/assets/ibm-plex-sans-cyrillic-ext-500-normal-Cs5J6C77.woff2      12.30 kB
+dist/assets/ibm-plex-serif-cyrillic-400-italic-CygxzOWU.woff          12.64 kB
+dist/assets/ibm-plex-mono-latin-400-normal-CvHOgSBP.woff              13.14 kB
+dist/assets/ibm-plex-mono-latin-500-normal-CB9ihrfo.woff              13.15 kB
+dist/assets/ibm-plex-mono-latin-ext-400-normal-BmRBH3aV.woff2         13.34 kB
+dist/assets/ibm-plex-mono-latin-ext-500-normal-CAhNIIs5.woff2         13.43 kB
+dist/assets/ibm-plex-sans-cyrillic-400-normal-BTotfTJu.woff           13.51 kB
+dist/assets/ibm-plex-serif-latin-ext-400-normal-DwktX9jl.woff         13.78 kB
+dist/assets/ibm-plex-sans-cyrillic-300-normal-LoaTnByX.woff           13.80 kB
+dist/assets/ibm-plex-sans-cyrillic-500-normal-ByOcLdNv.woff           13.85 kB
+dist/assets/ibm-plex-sans-cyrillic-600-normal-BGq0mW3O.woff           13.88 kB
+dist/assets/ibm-plex-serif-cyrillic-400-italic-C_ad97oI.woff2         14.22 kB
+dist/assets/ibm-plex-sans-latin-ext-400-normal-RBey6euL.woff          14.36 kB
+dist/assets/ibm-plex-mono-latin-400-normal-DMJ8VG8y.woff2             14.70 kB
+dist/assets/ibm-plex-sans-latin-ext-500-normal-D0aIdm-b.woff          14.73 kB
+dist/assets/ibm-plex-sans-latin-ext-600-normal-DIrixKbi.woff          14.77 kB
+dist/assets/ibm-plex-sans-cyrillic-400-normal-DZqxrq2p.woff2          14.80 kB
+dist/assets/ibm-plex-mono-latin-500-normal-DSY6xOcd.woff2             14.88 kB
+dist/assets/ibm-plex-sans-latin-ext-300-normal-B8Zgwjh3.woff          14.90 kB
+dist/assets/ibm-plex-serif-latin-ext-400-italic-4IJS-XHX.woff         14.90 kB
+dist/assets/ibm-plex-sans-cyrillic-300-normal-RhT0Ayi3.woff2          14.96 kB
+dist/assets/ibm-plex-sans-cyrillic-500-normal-CocWQlwt.woff2          15.00 kB
+dist/assets/ibm-plex-sans-cyrillic-600-normal-71GNu3SW.woff2          15.04 kB
+dist/assets/ibm-plex-serif-latin-ext-400-normal-CNMooFZX.woff2        15.47 kB
+dist/assets/ibm-plex-sans-latin-ext-400-normal-C5H60-Va.woff2         15.98 kB
+dist/assets/ibm-plex-serif-latin-ext-400-italic-hOoDEQwh.woff2        16.29 kB
+dist/assets/ibm-plex-sans-latin-ext-600-normal-DOrvGEcy.woff2         16.44 kB
+dist/assets/ibm-plex-sans-latin-ext-500-normal-DakdToA3.woff2         16.45 kB
+dist/assets/ibm-plex-sans-latin-ext-300-normal-BLFuR0P1.woff2         16.53 kB
+dist/assets/ibm-plex-serif-latin-400-normal-BB-zNvJB.woff             18.50 kB
+dist/assets/ibm-plex-serif-latin-400-normal-BIGslYFI.woff2            19.58 kB
+dist/assets/ibm-plex-serif-latin-400-italic-Dd68USph.woff             20.12 kB
+dist/assets/ibm-plex-serif-latin-400-italic-BCf4TsCA.woff2            20.90 kB
+dist/assets/ibm-plex-sans-latin-400-normal-CYLoc0-x.woff              22.10 kB
+dist/assets/ibm-plex-sans-latin-400-normal-CDDApCn2.woff2             22.58 kB
+dist/assets/ibm-plex-sans-latin-600-normal-Cu4Hd6ag.woff              23.87 kB
+dist/assets/ibm-plex-sans-latin-500-normal-BgVn5rGT.woff              23.91 kB
+dist/assets/ibm-plex-sans-latin-300-normal-C9Of02-5.woff              23.94 kB
+dist/assets/ibm-plex-sans-latin-500-normal-6ng42L7E.woff2             24.18 kB
+dist/assets/ibm-plex-sans-latin-600-normal-CuJfVYMP.woff2             24.25 kB
+dist/assets/ibm-plex-sans-latin-300-normal-b4i7YzLG.woff2             24.28 kB
+dist/assets/earth-2k-DHc1lTqd.webp                                   232.02 kB
+dist/assets/earth-4k-BA6MpsyQ.webp                                   853.20 kB
+dist/assets/earth-8k-DCDCZsMY.webp                                 3,245.48 kB
+dist/assets/methodology-BWCzPebk.css                                   4.16 kB │ gzip:   1.36 kB
+dist/assets/design-system-BF9f1zWa.css                                33.84 kB │ gzip:   5.84 kB
+dist/assets/index-DfJxDuAo.css                                        34.90 kB │ gzip:   7.46 kB
+dist/assets/methodology-Zc6mGkdG.js                                   17.22 kB │ gzip:   5.56 kB │ map:    39.04 kB
+dist/assets/design-system-CCPrseiA.js                                236.79 kB │ gzip:  75.09 kB │ map: 1,097.85 kB
+dist/assets/index-Cf1qvt_1.js                                        672.90 kB │ gzip: 173.34 kB │ map: 3,313.62 kB
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 166ms
+build exit=0
+$ pnpm --filter @orbital/web run size
+$ size-limit
+  
+  JS (all chunks, gzip) — budget: first-route JS ≤ 300 KB (requirements §6.2)
+  Size limit: 300 kB
+  Size:       256.15 kB gzipped
+  
+  CSS (gzip)
+  Size limit: 40 kB
+  Size:       14.54 kB gzipped
+  
+size exit=0

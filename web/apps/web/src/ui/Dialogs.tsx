@@ -1,8 +1,9 @@
 /** Data view with CSV export (WA-A2, WA-F15) and the keyboard shortcut sheet (WA-A5). */
 import { useEffect, useRef } from 'react';
-import type { RunResult } from '../sim/protocol';
+import { flushSync } from 'react-dom';
 import type { Scenario } from '../sim/scenario';
 import { useStore } from '../state/store';
+import { dismissCsvFailure, downloadCsv, useCsv } from './downloadCsv';
 import { group } from './format';
 import * as I from './icons';
 import { sampleView } from './runView';
@@ -14,45 +15,42 @@ function Modal(p: { id: string; title: string; children: React.ReactNode; wide?:
     const d = ref.current;
     if (d && !d.open) d.showModal();
   }, []);
+  // The dialog's `close` event is queued, so waiting for it would leave the store saying "open"
+  // after the sheet has gone, and shortcut keys pressed in between would be ignored. Close and
+  // clear the state in one step: close() first, which returns focus to the opener, then flush so
+  // that a sheet asked for next is a new element.
+  const dismiss = () => {
+    ref.current?.close();
+    flushSync(() => {
+      setDialog('none');
+    });
+  };
   return (
     <dialog
       ref={ref}
       className={`orb-panel app-dialog${p.wide ? ' app-dialog--wide' : ''}`}
       aria-label={p.title} // not aria-labelledby: see the note above Panel in App.tsx
+      onCancel={(e) => {
+        e.preventDefault(); // Escape
+        dismiss();
+      }}
       onClose={() => {
-        setDialog('none');
+        // A close the browser made without `cancel`. A late event from a dismissed sheet finds no
+        // element here and must not close its successor.
+        if (ref.current && !ref.current.open) setDialog('none');
       }}
     >
       <header className="orb-panel__header">
         <h2 className="orb-panel__title" id={`${p.id}-t`}>
           {p.title}
         </h2>
-        <button
-          className="orb-iconbtn"
-          aria-label="Close"
-          onClick={() => {
-            ref.current?.close();
-          }}
-        >
+        <button className="orb-iconbtn" aria-label="Close" onClick={dismiss}>
           <I.Close />
         </button>
       </header>
       <div className="orb-panel__body">{p.children}</div>
     </dialog>
   );
-}
-
-/** Full-precision CSV: SI units, shortest round-trip decimals (every float64 recovers exactly). */
-export function runCsv(r: RunResult): Blob {
-  const parts: string[] = ['t_s,x_m,y_m,vx_m_per_s,vy_m_per_s\n'];
-  const n = r.x.length;
-  for (let i = 0; i < n; i += 20_000) {
-    let chunk = '';
-    for (let k = i; k < Math.min(n, i + 20_000); k++)
-      chunk += `${String(r.t[k])},${String(r.x[k])},${String(r.y[k])},${String(r.vx[k])},${String(r.vy[k])}\n`;
-    parts.push(chunk);
-  }
-  return new Blob(parts, { type: 'text/csv' });
 }
 
 function csvName(s: Scenario): string {
@@ -65,6 +63,9 @@ function DataView() {
   const r = useStore((s) => s.result);
   const rs = useStore((s) => s.resultScenario);
   const t = useStore((s) => s.t);
+  const csv = useCsv((s) => s.state);
+  const csvRows = useCsv((s) => s.rows);
+  useEffect(() => dismissCsvFailure, []); // a past failure is not shown on the next opening
   if (!r || !rs)
     return (
       <Modal id="dv" title="Data view">
@@ -116,19 +117,22 @@ function DataView() {
       </div>
       <button
         className="orb-btn orb-btn--secondary dv-csv"
+        // aria-disabled, not disabled: the button keeps focus while the file is written.
+        aria-disabled={csv === 'preparing'}
         onClick={() => {
-          const url = URL.createObjectURL(runCsv(r));
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = csvName(rs);
-          a.click();
-          setTimeout(() => {
-            URL.revokeObjectURL(url);
-          }, 10_000);
+          downloadCsv(r, csvName(rs));
         }}
       >
-        Download CSV · {group(n)} rows
+        {csv === 'preparing'
+          ? `Preparing CSV · ${group(csvRows)} rows`
+          : `Download CSV · ${group(n)} rows`}
       </button>
+      {csv === 'preparing' ? (
+        <p className="orb-caption">New runs wait until the file is ready.</p>
+      ) : null}
+      {csv === 'failed' ? (
+        <p className="orb-caption">The CSV could not be written. Try again.</p>
+      ) : null}
     </Modal>
   );
 }

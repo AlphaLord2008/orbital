@@ -107,6 +107,14 @@ Accessibility (axe zero, keyboard and screen-reader passes); responsive layouts;
 
 Remaining for acceptance: §7 of `docs/validation/wa6/README.md` (classes B–D, real phone, screen readers, stock Safari and Firefox).
 
+**Update (2026-12-03).** PRs #11 and #12 are merged; WA-6 is still not accepted. A budget audit (`docs/validation/wa6/perf-audit-2026-12-03/`) found first-view fonts over budget (145.8 KB, ≤ 120 KB) and §6.1 render quality for classes B and D not implemented. Device checklist and proposed exceptions (none approved): `docs/validation/wa6/device-validation.md`. Production release stays after WA-7 and G3.
+
+**Update (2026-12-03, later).** Owner's heap ruling: array buffers count, peak without forced collection, main thread plus worker; no exception approved, and `main` misses the budget (`docs/validation/wa6/memory-2026-12-03/`). Font exception EX-7 approved in principle; ceilings await final approval. Pull request #20 reduces the peak but does not yet meet the budget.
+
+**Update (2026-12-03, evening).** EX-7 approved with exact ceilings (temporary). Engine (#21) and CSV responsiveness (#22) changes proposed. On the combined build the heap budget is still missed with about 10,800 revolutions and when new runs arrive during a step-cap CSV export; a scene proposal awaits approval. The phone layout cannot open the Data view (WA-A2). Release-candidate upload on hold. Evidence: `docs/validation/wa6/final-2026-12-03/`.
+
+**Update (2026-12-05).** Scene geometry (#23), holding runs during CSV export (in #22) and a phone Data view entry (#24) approved and proposed. On the combined build the heap budget is still missed in three scenarios. Open on phones: the bottom sheet row runs off screen, and the mode switch is 40 px. WA-6 is not accepted. Evidence: `docs/validation/wa6/final-2026-12-05/`.
+
 ### WA-7 — Usability test (8–12 h)
 
 About five moderated think-aloud sessions on the release candidate (protocol in the proposal §15), with tasks from J1–J5. Report in `docs/validation/usability-alpha.md`.
