@@ -1,0 +1,16 @@
+date=2026-12-03T22:28:27Z
+17:28  up 51 days, 20:59, 4 users, load averages: 3.96 3.90 3.36
+
+Running 7 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/smoke.spec.ts:22:1 › shell renders with the build commit and engine conformance (279ms)
+  ✓  2 [chromium] › e2e/smoke.spec.ts:42:1 › production security headers are served (142ms)
+  ✓  3 [chromium] › e2e/smoke.spec.ts:54:1 › the CSP is enforced: an injected inline script is blocked and reported (185ms)
+  ✓  4 [chromium] › e2e/smoke.spec.ts:68:1 › no automatically detectable accessibility violations (axe) (536ms)
+  ✓  5 [chromium] › e2e/smoke.spec.ts:74:1 › the worker computes the ISS preset and the readouts show sample values (J1) (352ms)
+[chromium] input→orbit p95 21 ms over 12 runs: 14, 14, 14, 14, 14, 14, 15, 15, 15, 15, 18, 21
+  ✓  6 [chromium] › e2e/smoke.spec.ts:96:1 › rapid inputs: the last input wins and every run is timed (WA-F3, WA-N2) (3.4s)
+  ✓  7 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (707ms)
+
+  7 passed (6.3s)
+hw smoke exit=0

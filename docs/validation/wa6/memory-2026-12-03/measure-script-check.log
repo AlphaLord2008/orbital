@@ -1,0 +1,5 @@
+# memory-measure.mjs script check: local build of the fix, Playwright Chromium. Checks that the script works; NOT device evidence.
+Sampling http://127.0.0.1:4491/?v=1&h=400000&k=1&dt=1&d=1000000s&m=e in Chrome/159.0.8154.6. Perform the steps, then press Ctrl+C.
+{"browser":"Chrome/159.0.8154.6","url":"http://127.0.0.1:4491/?v=1&h=400000&k=1&dt=1&d=1000000s&m=e","samples":435,"samplesIncludingWorker":435,"longestGapMs":20,"peak":{"totalMB":166,"mainHeapMB":10,"mainBuffersMB":82,"workerHeapMB":3,"workerBuffersMB":71},"limitMB":250}
+# Rerun after safePeakMB was added (same limits: local build, Playwright Chromium; NOT device evidence).
+{"browser":"Chrome/159.0.8154.6","url":"http://127.0.0.1:4491/?v=1&h=400000&k=1&dt=1&d=1000000s&m=e","samples":452,"samplesIncludingWorker":452,"longestGapMs":37,"peak":{"totalMB":167,"mainHeapMB":10,"mainBuffersMB":83,"workerHeapMB":3,"workerBuffersMB":70},"safePeakMB":166,"limitMB":250}

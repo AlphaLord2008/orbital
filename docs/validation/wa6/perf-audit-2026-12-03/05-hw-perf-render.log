@@ -1,0 +1,15 @@
+date=2026-12-03T22:27:14Z
+17:27  up 51 days, 20:58, 4 users, load averages: 6.40 4.16 3.40
+
+Running 6 tests using 1 worker
+
+[perf] {"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)","fps":60.00150003750093,"frameIntervalMs":{"p50":16.699999999999818,"p95":16.799999999999272,"p99":16.800000000000182,"max":16.80000000000109},"framesOver2xBudget":0,"longTasks":{"count":0,"blockingMs":0,"maxMs":0},"inputLatencyMs":{"worst":64,"interactions":27,"worstInteraction":{"event":"pointerdown","target":"","atMs":98,"inputDelay":0,"processing":0,"presentation":64}},"earthTexture":{"beforeInteractions":"2k","after":"2k","downloads":[{"file":"earth-2k","startMs":-9922,"endMs":-9921}]}}
+  ✓  1 [chromium] › e2e/perf.spec.ts:97:1 › playback: frame rate, pacing, long tasks and input latency (13.4s)
+  ✓  2 [chromium] › e2e/perf.spec.ts:256:1 › liveness check: a frozen renderer fails it (6.9s)
+  ✓  3 [chromium] › e2e/render.spec.ts:98:5 › pixel ratio 1 › the 3D view fills the window, the marker sits on the rendered orbit, and both survive a resize (3.5s)
+  ✓  4 [chromium] › e2e/render.spec.ts:98:5 › pixel ratio 2 › the 3D view fills the window, the marker sits on the rendered orbit, and both survive a resize (3.4s)
+  ✓  5 [chromium] › e2e/render.spec.ts:145:1 › WebGL context loss shows a message, and the view draws the orbit again after restore (WA-E5) (2.7s)
+  ✓  6 [chromium] › e2e/render.spec.ts:193:1 › without WebGL the app says so and every readout still works (WA-N4) (553ms)
+
+  6 passed (31.1s)
+hw perf+render exit=0
