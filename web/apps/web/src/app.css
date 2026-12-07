@@ -1557,6 +1557,7 @@ select.orb-select {
 
 /* ---------- Phone (WA-A12): one bottom sheet, 44 px targets, safe areas ---------- */
 .hud-header--phone {
+  container-type: inline-size;
   height: 60px;
   gap: 10px;
   padding: 0 calc(8px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
@@ -1567,6 +1568,30 @@ select.orb-select {
 }
 .hud-header--phone .modes {
   margin-left: auto;
+}
+/* The two icon buttons sit together, so the mode switch keeps its room (WA-A2: Data view). */
+.hud-header--phone .modes ~ .navbtn + .navbtn {
+  margin-left: -8px;
+}
+/* A narrow header (most phones, and beside the landscape side panel) has no room for the
+   lettered wordmark next to the controls: the mark stays, the name stays the page heading. */
+@container (max-width: 439px) {
+  .hud-header--phone .wm__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* Dialogs on phones keep 44 px targets (WA-A12). */
+.app--phone .app-dialog .orb-iconbtn {
+  width: 44px;
+  height: 44px;
+}
+.app--phone .dv-csv {
+  min-height: 44px;
 }
 .phone-readouts {
   position: absolute;
@@ -1782,9 +1807,6 @@ select.orb-select {
   }
   .phone-readouts .orb-primary__item .unit {
     font-size: 12px;
-  }
-  .hud-header--phone .wm__name {
-    display: none;
   }
   .modes--touch .modes__item {
     padding: 0 12px;
