@@ -3,6 +3,7 @@ import { MU_EARTH, R_EARTH } from '@orbital/engine';
 import { useMemo } from 'react';
 import { evidenceFor, type Evidence } from '../evidence/tiers';
 import { sampleIndex } from '../sim/display';
+import { assertReadable } from '../sim/lifetime';
 import type { RunResult } from '../sim/protocol';
 import type { Scenario } from '../sim/scenario';
 import { useStore } from '../state/store';
@@ -20,6 +21,7 @@ export interface SampleView {
 }
 
 export function sampleView(r: RunResult, t: number): SampleView {
+  assertReadable(r);
   const n = r.x.length;
   const k = sampleIndex(Math.min(t, r.tEnd), r.run.dt, n);
   const x = r.x[k] as number;

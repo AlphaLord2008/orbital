@@ -84,7 +84,13 @@ async function run(req: RunRequest): Promise<void> {
   while (!step.done) {
     post({ type: 'progress', id, done: step.value.stepsDone, total: step.value.stepsTotal });
     await tick();
-    if (latest !== id) return; // superseded or cancelled
+    if (latest !== id) {
+      // Superseded or cancelled: closing the run makes the engine free its arrays now,
+      // not at the next garbage collection (requirements-web-alpha §6.2, heap at the step cap).
+      // Called through Iterator, whose return() takes no value (Generator's demands a Trajectory).
+      (gen as Iterator<unknown>).return?.();
+      return;
+    }
     step = gen.next();
   }
   const traj = step.value;

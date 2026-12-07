@@ -1,0 +1,12 @@
+# release.test.ts with the change, rerun 2026-12-04
+      Tests  11 passed (11)
+| M1 | mu x (1 + 1e-9) | caught: 70 failing test(s) in acceptance.test.ts, conformance.test.ts, domain.test.ts, engine.test.ts, validation.test.ts |
+| M2 | force law 1/r^2 -> 1/r^2.000001 (propagator) | caught: 21 failing test(s) in acceptance.test.ts, conformance.test.ts, engine.test.ts, validation.test.ts |
+| M3 | update order swapped (position uses the old velocity) | caught: 27 failing test(s) in acceptance.test.ts, conformance.test.ts, engine.test.ts, validation.test.ts |
+| M4 | off-by-one time (t_k = (k + 1) dt) | caught: 20 failing test(s) in acceptance.test.ts, conformance.test.ts, validation.test.ts |
+| M5 | impact test <= -> < | caught: 1 failing test(s) in engine.test.ts |
+| M6 | gravity sign flipped (validated step) | caught: 5 failing test(s) in acceptance.test.ts, engine.test.ts |
+| M7 | Kepler tolerance 1e-15 -> 1e-6 (analytic) | caught: 10 failing test(s) in domain.test.ts, validation.test.ts |
+| M8 | closed run not released (arrays left to GC; requirements-web-alpha §6.2 heap) | caught: 3 failing test(s) in release.test.ts |
+| M9 | arrays released on completion too (returned Trajectory detached) | caught: 25 failing test(s) in acceptance.test.ts, conformance.test.ts, engine.test.ts, release.test.ts, validation.test.ts |
+| M10 | transfer() instead of transfer(0) (memory moved to a new buffer, not freed) | caught: 3 failing test(s) in release.test.ts |
