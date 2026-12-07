@@ -1,7 +1,7 @@
 /** Data view with CSV export (WA-A2, WA-F15) and the keyboard shortcut sheet (WA-A5). */
 import { useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
-import type { RunResult } from '../sim/protocol';
+import { runCsv } from '../sim/csv';
 import type { Scenario } from '../sim/scenario';
 import { useStore } from '../state/store';
 import { group } from './format';
@@ -51,19 +51,6 @@ function Modal(p: { id: string; title: string; children: React.ReactNode; wide?:
       <div className="orb-panel__body">{p.children}</div>
     </dialog>
   );
-}
-
-/** Full-precision CSV: SI units, shortest round-trip decimals (every float64 recovers exactly). */
-export function runCsv(r: RunResult): Blob {
-  const parts: string[] = ['t_s,x_m,y_m,vx_m_per_s,vy_m_per_s\n'];
-  const n = r.x.length;
-  for (let i = 0; i < n; i += 20_000) {
-    let chunk = '';
-    for (let k = i; k < Math.min(n, i + 20_000); k++)
-      chunk += `${String(r.t[k])},${String(r.x[k])},${String(r.y[k])},${String(r.vx[k])},${String(r.vy[k])}\n`;
-    parts.push(chunk);
-  }
-  return new Blob(parts, { type: 'text/csv' });
 }
 
 function csvName(s: Scenario): string {
