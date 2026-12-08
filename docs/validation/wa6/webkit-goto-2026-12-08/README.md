@@ -119,4 +119,52 @@ WebKit job only, written to `server-log/` and uploaded only when the job fails (
 
 ## Reproduction
 
-PR #32 (draft, investigation): a static page, no ORBITAL code, served by the same test server with ORBITAL's headers, nine variants on the CI runner image (COOP on and off, 1, 2 and 4 workers, new context or one context, keep-alive on or off, CPU load). Results will be appended here.
+PR #32 (draft, investigation): a static page, no ORBITAL code, served by the same test server with ORBITAL's headers, variants on the CI runner image. Results are in the next section.
+
+## Reproduction results (2026-12-08, appended)
+
+Setup (PR #32): `web/spikes/webkit-goto-repro/`. A static page (HTML, one stylesheet, one script) served by `scripts/serve-dist.mjs` with ORBITAL's `_headers`, or one variant of them. Each worker launches its own WebKit and navigates in a loop; a navigation that does not reach the awaited event within 10 s is a stall. Runner: ubuntu-24.04, Node 26.13.1, Playwright 1.65.1, WebKit 27.2 (the e2e job's image and versions). 15 minutes per variant. Two full runs of the first nine variants (the second after adding variants J to P) plus six more variants. Raw JSON and server logs are the workflow artifacts of PR #32 (retention 14 days).
+
+| Variant | COOP | Workers | Context | Other | Run 1 stalls / navigations | Run 2 stalls / navigations |
+|---|---|---|---|---|---|---|
+| A | same-origin | 2 | new per navigation | | 5 / 4,966 | 8 / 4,812 |
+| B | removed | 2 | new | | 0 / 9,658 | 0 / 6,255 |
+| C | same-origin | 1 | new | | 1 / 3,364 | 0 / 2,693 |
+| D | same-origin | 4 | new | | 22 / 5,512 | 10 / 3,643 |
+| E | removed | 4 | new | | 0 / 11,908 | 0 / 11,740 |
+| F | same-origin | 2 | one context, new page | | 63 / 4,650 | 60 / 4,890 |
+| G | same-origin | 2 | new | `Connection: close` | 5 / 4,348 | 4 / 4,652 |
+| H | same-origin | 2 | new | 2 busy-loop processes | 13 / 2,843 | 20 / 3,109 |
+| I | removed | 2 | new | 2 busy-loop processes | 0 / 6,972 | 0 / 4,149 |
+| J | same-origin | 2 | one context | waits for `commit` | not run | 63 / 6,042 |
+| K | same-origin | 2 | one context | waits for `domcontentloaded` | not run | 63 / 5,461 |
+| M | unsafe-none | 2 | one context | | not run | 0 / 8,706 |
+| N | same-origin-allow-popups | 2 | one context | | not run | 57 / 4,968 |
+| P | removed | 2 | one context | control for F, J, K, M, N | not run | 0 / 11,051 |
+| L | same-origin | 2 | one context | 60 s timeout, one more `goto` after a stall | not run | **never ran**: the job hung in the browser install step and was cancelled at the 35-minute limit (not the reproduction); re-pushed with a step time limit |
+
+Totals: COOP `same-origin` 337 stalls in 60,985 navigations (0.55 %); header removed 0 in 61,733 (95 % upper bound about 0.005 % by the rule of three); `unsafe-none` 0 in 8,706; `same-origin-allow-popups` 57 in 4,968 (1.15 %).
+
+### Established by the reproduction (Linux CI runner, WebKit 27.2, Playwright 1.65.1)
+
+1. **The stall reproduces without any ORBITAL application code**, and appears only with a `Cross-Origin-Opener-Policy` header other than `unsafe-none`. Header removed or `unsafe-none`: no stall in 70,439 navigations across five variants; `same-origin` or `same-origin-allow-popups`: stalls in every variant that ran enough navigations. Two independent runs agree in direction and rough size.
+2. **Same signature as the suite's occurrence.** For the 36 stalls in run 2 that could be matched unambiguously to one server request (the others overlapped another worker's navigation and are not used): the request reached the server within 10 ms of `goto` starting, the server finished a `200` response, none was aborted, and no subresource was requested afterwards.
+3. **Waiting for another event does not avoid it.** Waiting for `commit` (63 stalls in 6,042) or `domcontentloaded` (63 in 5,461) stalls as often as waiting for `load` (60 in 4,890): the navigation does not commit. Using `domcontentloaded` in the test helper is not a remedy.
+4. **Connection handling is not a contributor in this reproduction.** One request per connection (`Connection: close`): 9 in 9,000 against 13 in 9,778 with keep-alive.
+5. **Concurrency and CPU load raise the rate** (per navigation, both runs combined): 1 worker 0.017 %, 2 workers 0.13 %, 4 workers 0.35 %, 2 workers with 2 busy-loop processes 0.55 %. Directional only: few events in the low cells, one runner per variant.
+6. **Context lifecycle matters.** A new page in an existing context stalled at 1.29 %, ten times the 0.13 % of a new context per navigation; the matching header-removed control had 0 in 11,051.
+7. With a new context per navigation, header-on navigations are slower (median 129 to 476 ms against 25 to 47 ms with the header off), which fits extra work per navigation. With one context and a new page the medians are about the same (38 to 40 ms against 25 ms). That is an observation; the mechanism was not observed.
+
+### Not established
+
+- That this is the defect in WebKit bug 327297. The trigger is similar (a COOP browsing-context-group switch); the details differ (that report is `location.replace` between two documents, on WebKit 26.6). It is the closest match found, not a confirmed one.
+- The mechanism (for example a process swap that fails). The diagnostics in PR #33 record the protocol events that would show it and have not yet caught a stall.
+- Whether stock Safari, macOS or iOS are affected. A local macOS Playwright WebKit run (2,981 navigations, 4 workers, 4 busy-loop processes, header on) had 0 stalls; at the Linux rates (0.02 % to 1.3 %) that is too few navigations to say.
+- Chromium and Firefox in the reproduction: not run (the suite has shown no such stall in either).
+- Whether a stalled navigation ever completes, and whether one more `goto` gets through (variant L, not yet run).
+- Which context pattern ORBITAL's tests are closest to: each test gets a new context, but a test may navigate several times on one page.
+- Whether production users could meet it: the reproduction is Playwright's Linux WebKit, not a user's browser.
+
+### Where this leaves the decision
+
+ADR-0006 §4 specifies `Cross-Origin-Opener-Policy: same-origin`, and `e2e/smoke.spec.ts` asserts it, so the test server and production serve it by design. Nothing here changes either: removing it from the test server would stop testing the production header policy, and removing it from production would revise ADR-0006 and an existing assertion. Those are the owner's decisions. The issue stays open until one is taken and the effect is measured.
