@@ -1,0 +1,74 @@
+# WA-6 investigation only: does a newer Playwright WebKit build still stall? Same reproduction as
+# webkit-goto-repro.yml, but with the newest Playwright pre-release that satisfies the repository's
+# 7-day release-age rule, installed in this job only (nothing is committed to package.json or the
+# lockfile). Runs only when this file changes. Not a required check; not meant to be merged.
+name: WebKit goto reproduction, newer Playwright (investigation)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/webkit-goto-repro-newer.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webkit-goto-repro-newer-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PLAYWRIGHT_NEWER: 1.66.0-alpha-2026-11-30
+
+jobs:
+  repro-newer:
+    name: repro-newer ${{ matrix.v.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        v:
+          - { name: F-newer-coop-on-w2-reuse-context, coop: 'on', workers: 2, ctx: reuse }
+          - { name: D-newer-coop-on-w4, coop: 'on', workers: 4, ctx: new }
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      # Replace Playwright in this job's checkout only. pnpm's 7-day release-age rule still applies.
+      - run: pnpm --filter @orbital/web add --save-exact --save-dev "@playwright/test@${PLAYWRIGHT_NEWER}"
+        timeout-minutes: 10
+      - run: pnpm --filter @orbital/web exec playwright install --with-deps webkit
+        timeout-minutes: 10
+      - name: Versions in use
+        shell: bash
+        run: |
+          { echo '```'; pnpm --filter @orbital/web exec playwright --version; ls ~/.cache/ms-playwright; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Run the reproduction (15 minutes)
+        shell: bash
+        timeout-minutes: 30
+        run: >
+          node spikes/webkit-goto-repro/run.mjs
+          --name '${{ matrix.v.name }}' --coop ${{ matrix.v.coop }} --workers ${{ matrix.v.workers }}
+          --ctx ${{ matrix.v.ctx }} --ka on --load 0 --until load --probe off --timeout 10000 --seconds 900
+          --out repro-out | tee repro-out.txt
+      - if: always()
+        run: |
+          { echo '```'; cat repro-out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repro-newer-${{ matrix.v.name }}
+          path: |
+            web/repro-out
+            web/repro-out.txt
+          retention-days: 14
