@@ -1,0 +1,704 @@
+{
+  "config": {
+    "name": "N-coop-allow-popups-reuse",
+    "coop": "allow-popups",
+    "ka": "on",
+    "ctx": "reuse",
+    "workers": 2,
+    "seconds": 900,
+    "load": 0,
+    "timeoutMs": 10000,
+    "until": "load",
+    "probe": "off",
+    "port": 4400,
+    "out": "repro-out"
+  },
+  "sentHeaders": [
+    "Cross-Origin-Opener-Policy: same-origin-allow-popups"
+  ],
+  "runner": {
+    "node": "v26.13.1",
+    "playwright": "1.65.1",
+    "platform": "linux"
+  },
+  "elapsedSeconds": 907,
+  "navigations": 6745,
+  "stalls": 69,
+  "loadMs": {
+    "median": 29,
+    "p95": 53,
+    "p99": 125,
+    "max": 218
+  },
+  "stallDetails": [
+    {
+      "worker": 1,
+      "iter": 18,
+      "startedAt": "2026-12-08T20:21:15.771Z",
+      "ms": 10001,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 60,
+      "startedAt": "2026-12-08T20:21:34.430Z",
+      "ms": 10003,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 63,
+      "startedAt": "2026-12-08T20:21:45.158Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (21 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 70,
+      "startedAt": "2026-12-08T20:21:56.625Z",
+      "ms": 10001,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (22 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 97,
+      "startedAt": "2026-12-08T20:22:12.267Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (22 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 425,
+      "startedAt": "2026-12-08T20:22:18.164Z",
+      "ms": 10002,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 3,
+        "nth": 426,
+        "arrivedAfterMs": 4,
+        "finish": 200,
+        "finishMs": 1,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 347,
+      "startedAt": "2026-12-08T20:23:10.505Z",
+      "ms": 10001,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 354,
+      "startedAt": "2026-12-08T20:23:21.996Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 784,
+      "startedAt": "2026-12-08T20:23:32.472Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 795,
+      "startedAt": "2026-12-08T20:23:44.724Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (22 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 531,
+      "startedAt": "2026-12-08T20:23:58.564Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 852,
+      "startedAt": "2026-12-08T20:24:03.748Z",
+      "ms": 10001,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 22,
+        "nth": 59,
+        "arrivedAfterMs": 4,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 867,
+      "startedAt": "2026-12-08T20:24:16.710Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 871,
+      "startedAt": "2026-12-08T20:24:27.577Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 751,
+      "startedAt": "2026-12-08T20:24:40.199Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 763,
+      "startedAt": "2026-12-08T20:24:52.549Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 777,
+      "startedAt": "2026-12-08T20:25:05.391Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 1090,
+      "startedAt": "2026-12-08T20:25:09.557Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 30,
+        "nth": 219,
+        "arrivedAfterMs": 2,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 800,
+      "startedAt": "2026-12-08T20:25:18.635Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (15 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 1127,
+      "startedAt": "2026-12-08T20:25:24.694Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 37,
+        "nth": 37,
+        "arrivedAfterMs": 3,
+        "finish": 200,
+        "finishMs": 1,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 897,
+      "startedAt": "2026-12-08T20:25:45.088Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 1247,
+      "startedAt": "2026-12-08T20:25:54.109Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (15 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 999,
+      "startedAt": "2026-12-08T20:26:10.961Z",
+      "ms": 10001,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 1403,
+      "startedAt": "2026-12-08T20:26:30.411Z",
+      "ms": 10001,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 1410,
+      "startedAt": "2026-12-08T20:26:41.872Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 1168,
+      "startedAt": "2026-12-08T20:26:47.486Z",
+      "ms": 10002,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 45,
+        "nth": 171,
+        "arrivedAfterMs": 5,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 1187,
+      "startedAt": "2026-12-08T20:27:01.407Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 1216,
+      "startedAt": "2026-12-08T20:27:17.277Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 1250,
+      "startedAt": "2026-12-08T20:27:34.191Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 1755,
+      "startedAt": "2026-12-08T20:27:45.344Z",
+      "ms": 10002,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (22 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 1834,
+      "startedAt": "2026-12-08T20:28:11.493Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 1500,
+      "startedAt": "2026-12-08T20:28:25.191Z",
+      "ms": 10001,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 1512,
+      "startedAt": "2026-12-08T20:28:37.686Z",
+      "ms": 10001,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 2029,
+      "startedAt": "2026-12-08T20:28:51.019Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (25 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 1581,
+      "startedAt": "2026-12-08T20:28:57.834Z",
+      "ms": 10001,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 65,
+        "nth": 71,
+        "arrivedAfterMs": 4,
+        "finish": 200,
+        "finishMs": 1,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 1682,
+      "startedAt": "2026-12-08T20:29:27.500Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 2206,
+      "startedAt": "2026-12-08T20:29:30.892Z",
+      "ms": 10002,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 67,
+        "nth": 177,
+        "arrivedAfterMs": 3,
+        "finish": 200,
+        "finishMs": 1,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 2216,
+      "startedAt": "2026-12-08T20:29:42.959Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 1877,
+      "startedAt": "2026-12-08T20:30:10.056Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 1895,
+      "startedAt": "2026-12-08T20:30:23.657Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 1914,
+      "startedAt": "2026-12-08T20:30:37.641Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (10 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 2494,
+      "startedAt": "2026-12-08T20:30:38.828Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 75,
+        "nth": 278,
+        "arrivedAfterMs": 3,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 2503,
+      "startedAt": "2026-12-08T20:30:50.697Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 1999,
+      "startedAt": "2026-12-08T20:30:59.652Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (15 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 2020,
+      "startedAt": "2026-12-08T20:31:13.850Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 2023,
+      "startedAt": "2026-12-08T20:31:24.548Z",
+      "ms": 10001,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 2771,
+      "startedAt": "2026-12-08T20:31:39.996Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 2175,
+      "startedAt": "2026-12-08T20:31:59.699Z",
+      "ms": 10001,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 2904,
+      "startedAt": "2026-12-08T20:32:11.392Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 2251,
+      "startedAt": "2026-12-08T20:32:20.461Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (16 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 2307,
+      "startedAt": "2026-12-08T20:32:41.121Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (23 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 2360,
+      "startedAt": "2026-12-08T20:33:01.485Z",
+      "ms": 10005,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 3260,
+      "startedAt": "2026-12-08T20:33:16.706Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (18 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 2403,
+      "startedAt": "2026-12-08T20:33:18.892Z",
+      "ms": 10002,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 99,
+        "nth": 43,
+        "arrivedAfterMs": 3,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 3306,
+      "startedAt": "2026-12-08T20:33:34.855Z",
+      "ms": 10002,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 2503,
+      "startedAt": "2026-12-08T20:33:44.100Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (15 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 3320,
+      "startedAt": "2026-12-08T20:33:46.761Z",
+      "ms": 10001,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 105,
+        "nth": 14,
+        "arrivedAfterMs": 3,
+        "finish": 200,
+        "finishMs": 1,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 2541,
+      "startedAt": "2026-12-08T20:34:00.192Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 3420,
+      "startedAt": "2026-12-08T20:34:11.408Z",
+      "ms": 10003,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 2637,
+      "startedAt": "2026-12-08T20:34:24.139Z",
+      "ms": 10001,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 3524,
+      "startedAt": "2026-12-08T20:34:37.250Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (2 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 2653,
+      "startedAt": "2026-12-08T20:34:37.349Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 114,
+        "nth": 18,
+        "arrivedAfterMs": 2,
+        "finish": 200,
+        "finishMs": 1,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 2682,
+      "startedAt": "2026-12-08T20:34:53.133Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 3605,
+      "startedAt": "2026-12-08T20:34:59.948Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 116,
+        "nth": 81,
+        "arrivedAfterMs": 5,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 2707,
+      "startedAt": "2026-12-08T20:35:06.447Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 120,
+        "nth": 25,
+        "arrivedAfterMs": 4,
+        "finish": 200,
+        "finishMs": 1,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 3701,
+      "startedAt": "2026-12-08T20:35:26.064Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (22 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 2795,
+      "startedAt": "2026-12-08T20:35:31.573Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 124,
+        "nth": 88,
+        "arrivedAfterMs": 3,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 2798,
+      "startedAt": "2026-12-08T20:35:42.235Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 2848,
+      "startedAt": "2026-12-08T20:36:02.085Z",
+      "ms": 9999,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (24 document requests in the window)"
+    }
+  ],
+  "serverLog": {
+    "lines": 14036,
+    "requests": 6889,
+    "aborted": 0
+  }
+}

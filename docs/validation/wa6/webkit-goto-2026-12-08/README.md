@@ -170,3 +170,22 @@ Totals: COOP `same-origin` 337 stalls in 60,985 navigations (0.55 %); header rem
 ### Where this leaves the decision
 
 ADR-0006 §4 specifies `Cross-Origin-Opener-Policy: same-origin`, and `e2e/smoke.spec.ts` asserts it, so the test server and production serve it by design. Nothing here changes either: removing it from the test server would stop testing the production header policy, and removing it from production would revise ADR-0006 and an existing assertion. Those are the owner's decisions. The issue stays open until one is taken and the effect is measured.
+
+## Third run and variant L (2026-12-08, appended)
+
+A third run of all fifteen variants on the CI runner (same image and versions; this time variant L ran). Per-variant summaries are in `repro-results/run3/`. Per variant, run 3 stalls / navigations: A 2 / 3,663; B 0 / 9,741; C 0 / 2,206; D 10 / 4,338; E 0 / 11,934; F 64 / 5,843; G 2 / 3,213; H 11 / 2,164; I 0 / 5,988; J 68 / 6,835; K 83 / 6,635; **L 27 / 3,843**; M 0 / 11,145; N 69 / 6,745; P 0 / 8,908. It agrees with runs 1 and 2 in direction and size for every variant.
+
+Totals over the three runs (all runs, all variants):
+
+| COOP header | Stalls / navigations | Rate |
+|---|---|---|
+| `same-origin` | 604 / 99,725 | 0.61 % |
+| `same-origin-allow-popups` | 126 / 11,713 | 1.08 % |
+| removed | 0 / 98,304 | 0 (95 % upper bound about 0.003 % by the rule of three) |
+| `unsafe-none` | 0 / 19,851 | 0 |
+
+All 730 stalls were `page.goto` timeouts (703 of 10 s and the 27 of variant L at 60 s); no other navigation error and no setup error occurred. Rates over three runs: 1 worker 0.012 % (1 / 8,263), 2 workers 0.11 % (15 / 13,441), 4 workers 0.31 % (42 / 13,493), 2 workers with 2 busy-loop processes 0.54 % (44 / 8,116); `Connection: close` 0.09 % (11 / 12,213), with no sign of an effect; one context with a new page per navigation (variant F) 1.22 % (187 / 15,383), about ten times the new-context case.
+
+**Variant L (60 s timeout, one more `goto` after a stall):** none of its 27 stalled navigations completed within 60 s, so these are not slow loads that finish a little late. Afterwards `page.url()` was still `about:blank` in all 27, and one more `goto` on the same page succeeded in all 27 (24 to 27 ms in the cases listed first, about 25 ms in general). That one more `goto` is a diagnostic here, not a proposed remedy: a retry in the suite is outside what the owner allows, and it would hide the defect instead of explaining it. It matches the bug report's remark that calling `location.replace()` again "usually gets the navigation through".
+
+The PR #32 script was revised after review (other errors and setup errors counted apart, narrower server matching, time limits); a fourth run with it is in progress, and the three runs above used the earlier versions.
