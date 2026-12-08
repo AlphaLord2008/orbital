@@ -1,0 +1,11 @@
+date=2026-12-03T22:27:45Z
+17:27  up 51 days, 20:59, 4 users, load averages: 5.45 4.13 3.41
+
+Running 2 tests using 1 worker
+
+[perf] {"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)","fps":60.002250084378176,"frameIntervalMs":{"p50":16.699999999999818,"p95":16.799999999999272,"p99":16.800000000000182,"max":16.800000000000182},"framesOver2xBudget":0,"longTasks":{"count":0,"blockingMs":0,"maxMs":0},"inputLatencyMs":{"worst":48,"interactions":27,"worstInteraction":{"event":"pointerdown","target":"","atMs":43,"inputDelay":1,"processing":0,"presentation":46}},"earthTexture":{"beforeInteractions":"2k","after":"2k","downloads":[{"file":"earth-2k","startMs":-9917,"endMs":-9916}]}}
+  ✓  1 [chromium] › e2e/perf.spec.ts:97:1 › playback: frame rate, pacing, long tasks and input latency (13.2s)
+  ✓  2 [chromium] › e2e/perf.spec.ts:256:1 › liveness check: a frozen renderer fails it (6.8s)
+
+  2 passed (20.6s)
+hw perf run 2 exit=0

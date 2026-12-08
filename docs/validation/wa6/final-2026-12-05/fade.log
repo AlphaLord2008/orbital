@@ -1,0 +1,17 @@
+# main build (45d9854). CSS animations held 40 ms in, then finished. Playwright browsers, local, 2026-12-05.
+chromium · smoke (Explore, /)
+  held mid-fade: color-contrast: .orb-tier #4f5257 on #0e1317 = 2.41 | .orb-tier__id #373c44 on #0e1317 = 1.7 (2 nodes)
+  held animations: fade on .hud-readouts hud-layer; fade on .hud-bottom hud-layer
+  after the fade: no violations
+chromium · journey (Analyze E1 link)
+  held mid-fade: color-contrast: .orb-tier #26292e on #101319 = 1.27 | .orb-tier__id #1d2027 on #101319 = 1.14 | #_r_3_ #26292e on #0c1015 = 1.3 | .sent-field:nth-child(1) > .orb-num.orb-num--inline > .orb-num__unit #1d2027 on #0c1015 = 1.17 (8 nodes)
+  held animations: background-color on .modes__item; color on .modes__item; slide-left on .drawer hud-panel hud-panel--right hud-layer; fade on .tabpanel; slide-up on .dock hud-panel hud-layer
+  after the fade: no violations
+webkit · smoke (Explore, /)
+  held mid-fade: color-contrast: .orb-tier #4f5257 on #0e1317 = 2.41 | .orb-tier__id #373c44 on #0e1317 = 1.7 (2 nodes)
+  held animations: fade on .hud-readouts hud-layer; fade on .hud-bottom hud-layer
+  after the fade: no violations
+webkit · journey (Analyze E1 link)
+  held mid-fade: color-contrast: .orb-tier #26292e on #101319 = 1.27 | .orb-tier__id #1d2027 on #101319 = 1.14 | #_r_3_ #26292e on #0c1015 = 1.3 | .sent-field:nth-child(1) > .orb-num.orb-num--inline > .orb-num__unit #1d2027 on #0c1015 = 1.17 (8 nodes)
+  held animations: background-color on .modes__item; color on .modes__item; slide-left on .drawer hud-panel hud-panel--right hud-layer; fade on .tabpanel; slide-up on .dock hud-panel hud-layer
+  after the fade: no violations

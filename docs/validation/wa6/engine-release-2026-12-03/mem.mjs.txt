@@ -1,0 +1,14 @@
+import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+const { propagateChunks, MU_EARTH, R_EARTH } = await import(pathToFileURL(join(process.argv[2], 'index.ts')).href);
+const r = R_EARTH + 400_000;
+const MB = (b) => (b / 2 ** 20).toFixed(1);
+const base = process.memoryUsage().arrayBuffers;
+const seen = [];
+for (let i = 0; i < 5; i++) {
+  const gen = propagateChunks([r, 0], [0, Math.sqrt(MU_EARTH / r)], 1.0, 1_000_000, MU_EARTH, R_EARTH);
+  gen.next();
+  gen.return(undefined);
+  seen.push(MB(process.memoryUsage().arrayBuffers - base));
+}
+console.log(process.argv[2].split('/').pop(), 'arrayBuffers above baseline after each abandoned run (MiB):', seen.join(', '));

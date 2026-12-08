@@ -1,0 +1,7 @@
+# 2026-12-06 12:08 phone-readouts.spec.ts on main's CSS (no fix), Chromium
+  ✘   6 [chromium] › e2e/phone-readouts.spec.ts:22:3 › phone readouts 561×320: three values, no collision (1.4s)
+  ✘   7 [chromium] › e2e/phone-readouts.spec.ts:22:3 › phone readouts 568×320: three values, no collision (1.5s)
+  ✘   8 [chromium] › e2e/phone-readouts.spec.ts:22:3 › phone readouts 640×360: three values, no collision (1.5s)
+  3 failed
+  8 passed (4.7s)
+  × "pnpm recursive exec" failed in <worktree>/web/apps/web

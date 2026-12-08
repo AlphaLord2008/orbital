@@ -1,0 +1,15 @@
+import json,collections
+R=[json.loads(l) for f in ('results.jsonl','results2.jsonl','results3.jsonl') for l in open(f) if l.startswith('{')]
+by=collections.defaultdict(list)
+for r in R:
+    if r['errors']: print('ERR',r['label'],r['scenario'],r['errors'][:3])
+    by[(r['scenario'],r['label'])].append(r['phase'])
+for (sc,v),ps in sorted(by.items()):
+    if sc=='large' and not v.endswith('releaseall'): continue
+    print('\n##',sc,v,'sessions',len(ps))
+    for name in ps[0]:
+        if name=='csvSha256': print(' csv',[p[name] for p in ps]); continue
+        if name.startswith('retained'): print(' retained',ps[0][name]); continue
+        g=lambda k:[p[name].get(k) for p in ps]
+        print(' %s: peak %s safe %s fresh_p95 %s runs %s hits %s hit_p95 %s'%(name,g('peakTotalMB'),g('transferSafePeakMB'),g('freshP95ms'),g('runs'),g('hits'),g('hitP95ms')))
+        print('    atPeak',g('atPeak')[0])

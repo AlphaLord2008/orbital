@@ -152,6 +152,16 @@ function Header({ phone }: { phone: boolean }) {
       <header className="hud-header hud-header--phone hud-layer" data-occludes="top">
         <Wordmark tagline={false} />
         <ModeSwitch touch />
+        <button
+          className="navbtn navbtn--icon navbtn--touch"
+          aria-label="Data view"
+          title="Data view"
+          onClick={() => {
+            setDialog('data');
+          }}
+        >
+          <I.Table />
+        </button>
         <a
           className="navbtn navbtn--icon navbtn--touch"
           href="methodology.html"

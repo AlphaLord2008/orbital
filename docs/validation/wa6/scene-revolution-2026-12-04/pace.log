@@ -1,0 +1,16 @@
+10,800 revs (dt 60) 10,000× current 1 {"fps":60,"p95":16.7,"max":16.8,"long":0,"advanced":50330.000000000015}
+10,800 revs (dt 60) 10,000× change 1 {"fps":60,"p95":16.7,"max":16.8,"long":0,"advanced":50331.00000000003}
+10,800 revs (dt 60) 10,000× current 2 {"fps":60,"p95":16.8,"max":16.8,"long":0,"advanced":50331}
+10,800 revs (dt 60) 10,000× change 2 {"fps":60,"p95":16.7,"max":16.8,"long":0,"advanced":50331.000000000015}
+10,800 revs (dt 60) Fit current 1 {"fps":60,"p95":16.8,"max":16.8,"long":0,"advanced":15099300.000000037}
+10,800 revs (dt 60) Fit change 1 {"fps":60,"p95":16.7,"max":16.8,"long":0,"advanced":15099300.000000104}
+10,800 revs (dt 60) Fit current 2 {"fps":60,"p95":16.7,"max":16.8,"long":0,"advanced":15099300.00000002}
+10,800 revs (dt 60) Fit change 2 {"fps":60,"p95":16.7,"max":16.8,"long":0,"advanced":15099300.00000007}
+181 revs (dt 1) 10,000× current 1 {"fps":60,"p95":16.7,"max":16.8,"long":0,"advanced":50331}
+181 revs (dt 1) 10,000× change 1 {"fps":60,"p95":16.8,"max":16.8,"long":0,"advanced":50331}
+181 revs (dt 1) 10,000× current 2 {"fps":60,"p95":16.7,"max":16.8,"long":0,"advanced":50331.00000000002}
+181 revs (dt 1) 10,000× change 2 {"fps":60,"p95":16.7,"max":16.8,"long":0,"advanced":50331}
+181 revs (dt 1) Fit current 1 {"fps":60,"p95":16.8,"max":16.8,"long":0,"advanced":251655.0000000016}
+181 revs (dt 1) Fit change 1 {"fps":60,"p95":16.7,"max":16.8,"long":0,"advanced":251655.00000000017}
+181 revs (dt 1) Fit current 2 {"fps":60,"p95":16.7,"max":16.8,"long":0,"advanced":251660.0000000014}
+181 revs (dt 1) Fit change 2 {"fps":60,"p95":16.7,"max":16.8,"long":0,"advanced":251655.00000000134}
