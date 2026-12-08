@@ -5,8 +5,8 @@
 // a header set by several matching rules is joined with ", "), so local tests run under
 // the same CSP and caching headers as production. Not a production server.
 import { createServer } from 'node:http';
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { extname, join, normalize, resolve, sep } from 'node:path';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 
 const [dirArg = 'dist', portArg = '4173'] = process.argv.slice(2);
 const root = resolve(dirArg);
@@ -64,6 +64,58 @@ export function headersFor(rules, path) {
   return out;
 }
 
+/**
+ * Diagnostics only (WA-6): with ORBITAL_SERVER_LOG set, one JSON line per event, so that a
+ * navigation that never completes can be matched against what the server saw. Records
+ * connections (open and close), request arrival (method, path and query, which connection and
+ * how many requests it had carried), response finish (status, declared length) and a response
+ * that closed before it finished. It records no headers, bodies or addresses beyond the
+ * loopback port, and it changes nothing about how a request is answered.
+ */
+export function instrumentServer(server, write, now = () => new Date()) {
+  const conns = new WeakMap();
+  let nextConn = 0;
+  const log = (event, fields) =>
+    write(
+      JSON.stringify({
+        t: now().toISOString(),
+        up: Math.round(process.uptime() * 1000),
+        event,
+        ...fields,
+      }) + '\n',
+    );
+  server.on('connection', (socket) => {
+    const c = { id: ++nextConn, requests: 0 };
+    conns.set(socket, c);
+    log('conn-open', { conn: c.id, port: socket.remotePort });
+    socket.on('close', (hadError) =>
+      log('conn-close', { conn: c.id, requests: c.requests, hadError }),
+    );
+  });
+  server.on('clientError', (err, socket) => {
+    log('client-error', { conn: conns.get(socket)?.id, code: err.code });
+  });
+  // First in line, so the arrival time is taken before the handler runs.
+  server.prependListener('request', (req, res) => {
+    const c = conns.get(req.socket) ?? { id: 0, requests: 0 };
+    const n = ++c.requests;
+    const started = Date.now();
+    const fields = { conn: c.id, nth: n, method: req.method, url: req.url };
+    log('req', fields);
+    res.on('finish', () =>
+      log('res-finish', {
+        ...fields,
+        status: res.statusCode,
+        length: res.getHeader('content-length') ?? null,
+        ms: Date.now() - started,
+      }),
+    );
+    res.on('close', () => {
+      if (!res.writableFinished) log('res-aborted', { ...fields, ms: Date.now() - started });
+    });
+  });
+}
+
 const headersFile = join(root, '_headers');
 const rules = existsSync(headersFile) ? parseHeaders(readFileSync(headersFile, 'utf8')) : [];
 
@@ -89,6 +141,12 @@ const server = createServer((req, res) => {
 });
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split(sep).join('/'))) {
+  const logPath = process.env['ORBITAL_SERVER_LOG'];
+  if (logPath) {
+    mkdirSync(dirname(resolve(logPath)), { recursive: true });
+    const out = createWriteStream(resolve(logPath), { flags: 'a' });
+    instrumentServer(server, (line) => out.write(line));
+  }
   server.listen(port, '127.0.0.1', () => {
     console.log(
       `Serving ${root} with ${rules.length} _headers rule(s) on http://127.0.0.1:${port}`,
