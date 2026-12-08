@@ -1,0 +1,11 @@
+import { test } from '@playwright/test';
+const sizes = [[320,568],[360,640],[390,844],[561,320],[568,320],[640,360],[667,375],[844,390]];
+for (const [w,h] of sizes) for (const [name,url] of [['LEO k1','/?v=1&h=400000&k=1&dt=1&d=2o&m=e'],['GEO k1','/?v=1&h=35786000&k=1&dt=60&d=2o&m=e']] as const)
+test(`m ${w}x${h} ${name}`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h });
+  await page.goto(url);
+  await page.waitForSelector('main[data-run-seq]');
+  await page.waitForTimeout(800);
+  const r = await page.evaluate(() => [...document.querySelectorAll('.phone-readouts .orb-primary__item')].map((e) => e.scrollWidth - e.clientWidth));
+  console.log('R', w, h, name, JSON.stringify(r));
+});
