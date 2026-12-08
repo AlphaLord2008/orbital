@@ -60,11 +60,43 @@ Content-Security-Policy: default-src 'self'; script-src 'self'; worker-src 'self
 X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
 Permissions-Policy: camera=(), microphone=(), geolocation=()
-Cross-Origin-Opener-Policy: same-origin
 Strict-Transport-Security: max-age=31536000; includeSubDomains
 ```
 
 WA-1 must show the stack runs under this policy with no violations. No `'unsafe-inline'` for scripts.
+
+The list above is the set to be served after amendment 4a below, which removed `Cross-Origin-Opener-Policy: same-origin`. Until the implementation pull request of 4a merges, `public/_headers` and the live site still send it. §3 records what was served and checked on 2026-11-25 and is not changed.
+
+## 4a. Amendment: no `Cross-Origin-Opener-Policy` (Accepted 2026-12-08, rev 4)
+
+**Status.** Approved by Harshith on 2026-12-08, with the conditions below. The header removal, the test assertion and the Deploy check are a separate implementation pull request; the Deploy workflow stays disabled and production deployment needs the owner's authorization.
+
+**Decision.** `Cross-Origin-Opener-Policy` is removed from the header list in this section, in production and in the end-to-end test server together (the test server applies `public/_headers`, so one change covers both). The end-to-end test asserts the header is absent, and the Deploy workflow's header check fails if it is present. Every other header above, the browsers tested, all other test assertions, timeouts and acceptance criteria are unchanged.
+
+**Why.**
+
+- Web Alpha uses nothing that depends on it. By repository search on 2026-12-08: no COEP, `crossOriginIsolated`, `SharedArrayBuffer`, `Atomics`, popup, cross-origin window relationship, cookie, browser storage or framing; one same-origin dedicated worker; no planned Web Alpha capability needs isolation (`docs/validation/wa6/coop-assessment-2026-12-08/`, §2).
+- In Playwright's Linux WebKit on the CI runner the header makes a navigation sometimes never commit. A reproduction with no ORBITAL application code, run four times, gave 881 stalls in 142,423 navigations with `same-origin`, 188 in 18,226 with `same-origin-allow-popups`, 0 in 135,368 with the header removed and 0 in 31,094 with `unsafe-none`. Waiting for `commit` or `domcontentloaded` stalls as often as `load`; a stalled navigation did not complete in 60 s; one request per connection made no difference. It matches the signature of the recurring WebKit end-to-end timeouts (five occurrences; only the fifth has a server log, and there the server answered `200` in 1 ms). Evidence: `docs/validation/wa6/webkit-goto-2026-12-08/`.
+- No fix exists in a stable release. Stable Playwright 1.65.2 ships the WebKit build in use (revision 2388); the newest eligible pre-release (WebKit 2403) still stalls at the same rate; the related WebKit bugs (327297, 325840, 331241, 331250) were open on 2026-12-08. The stable Playwright version in use is retained and the pre-release is not adopted.
+
+**Hosting environment (checked 2026-12-08, live production on `workers.dev`).** The six headers in the list above were served exactly as in `public/_headers` on `/`, on a missing path and on an asset. No `Set-Cookie` was sent on any of the three. Cloudflare adds `report-to` and `nel` (Network Error Logging with `success_fraction` 0.0, reports of failed loads that the browser sends to Cloudflare), `alt-svc`, `cf-cache-status`, `cf-ray` and `server`; it adds no COEP, CORP, `X-Frame-Options` or COOP of its own. None of these affects this assessment. One day, one location, the temporary domain only: repeat the check when the custom domain is chosen (before WA-8).
+
+**Accepted residual risks.**
+
+1. A page that opens ORBITAL keeps a window reference and could later navigate that tab to another page (low impact; ORBITAL holds no per-user state).
+2. Process separation from a cross-origin opener is lost; ORBITAL's process holds nothing secret.
+3. ORBITAL cannot become cross-origin isolated while COOP is not sent; nothing uses or plans to use that.
+4. The effect on stock Safari, on macOS and iPhone, was not established.
+
+**Conditions of the approval.**
+
+1. Implementation pull request: remove the header from `public/_headers`; change `e2e/smoke.spec.ts` to assert it is absent; correct the Deploy workflow's COOP check so that it fails when the header is present; preserve all other headers, the browsers covered, all other assertions, timeouts and acceptance criteria.
+2. A separate, narrowly scoped pull request fixes the existing Deploy `unsafe-inline` check, which cannot fail under `bash -e`, with regression verification.
+3. The validation plan in `docs/validation/wa6/coop-assessment-2026-12-08/` §8 is completed, including production-test parity and independent review.
+4. Stock Safari on macOS **and** on iPhone is validated before public release (`docs/validation/wa6/device-validation.md` §5); no exception is approved for it.
+5. Production deployment stays disabled until the owner authorizes it.
+
+**Reinstating the header.** Add it back (with COEP if isolation is needed) through a new revision of this ADR when Web Alpha gains per-user state (accounts, saved scenarios, browser storage), opens windows or links to other origins, needs cross-origin isolation, or when a stable Playwright/WebKit release is shown not to stall (then on its merits).
 
 ## 5. Cost
 
@@ -77,3 +109,4 @@ About $10–15/year for the domain. Everything else is $0 at Web Alpha scale.
 | 1 | 2026-11-23 | Provisionally accepted. |
 | 2 | 2026-11-25 | WA-1: Workers Static Assets chosen over Pages; documentation checks done; temporary workers.dev domain; deploy, header check, Lighthouse and rollback workflows. |
 | 3 | 2026-11-25 | Accepted: first deploys, preview URL, live header, e2e and Lighthouse checks, and rollback rehearsal all passed. `wrangler deployments list` removed from the workflow because it prints the account e-mail into public Actions logs; the one affected run's logs were deleted. |
+| 4 | 2026-12-08 | Amendment 4a accepted by the owner: `Cross-Origin-Opener-Policy` removed from §4 (WebKit navigation stall; no use in Web Alpha); decision, evidence, hosting check, residual risks and conditions recorded. The header stays served until the implementation pull request merges. |
