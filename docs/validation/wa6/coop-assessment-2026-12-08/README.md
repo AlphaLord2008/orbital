@@ -1,6 +1,6 @@
 # Cross-Origin-Opener-Policy: assessment and proposed amendment to ADR-0006 §4 (2026-12-08)
 
-**Status: proposal for the owner's decision. Nothing in this document is implemented.** It does not edit ADR-0006, a test, a workflow or a header. A revised ADR, a changed acceptance assertion and a deployment-header change each need the owner's written approval (CLAUDE.md, non-negotiable 2).
+**Status: approved by the owner on 2026-12-08 with conditions (§11). Nothing in this document is implemented; the approved amendment is recorded in ADR-0006 §4a (a separate pull request) and the implementation is a further pull request.** This document keeps its original proposal wording as evidence. It does not edit ADR-0006, a test, a workflow or a header. A revised ADR, a changed acceptance assertion and a deployment-header change each need the owner's written approval (CLAUDE.md, non-negotiable 2).
 
 Evidence behind the question: `docs/validation/wa6/webkit-goto-2026-12-08/README.md` (PR #33) and the reproduction in PR #32. **Merge order if approved:** PR #33 first, because that note is not yet on `main` and item 5 of §7 appends to it.
 
@@ -124,3 +124,24 @@ All 83 stalls were `page.goto` timeouts; no other navigation error and no setup 
 3. Whether to fix the existing `deploy.yml:130` check separately (§7 item 4a).
 4. Whether to run the optional real-Safari measurement (§8) before or after the change.
 5. Whether to adopt a stable Playwright release when one carries a newer WebKit (none exists today).
+
+## 11. Owner's decision and conditions (2026-12-08, appended)
+
+Amendment 4a is approved on these conditions. Where each is handled:
+
+| # | Condition | Handled in |
+|---|---|---|
+| 1 | Remove COOP consistently from production and the end-to-end test server | Implementation PR (one `_headers` line; the test server reads the same file) |
+| 2 | Update ADR-0006: decision, experimental evidence, accepted residual risks, reinstatement conditions | ADR-0006 §4a and revision row 4 (amendment PR) |
+| 3 | Change the smoke-test assertion to verify COOP is absent (explicitly approved) | Implementation PR, `e2e/smoke.spec.ts:50` |
+| 4 | Correct the Deploy COOP header check so that it fails when the policy is violated (explicitly approved) | Implementation PR, `.github/workflows/deploy.yml:132`, with a regression test |
+| 5 | Fix the defective `unsafe-inline` deployment check in a separate, narrowly scoped PR with regression verification | Separate PR (§7 item 4a); a regression test runs the check on fixture headers |
+| 6 | Preserve all other security headers, browser coverage, test assertions, timeouts and acceptance criteria | Implementation PR diff; checked in the validation plan |
+| 7 | Check whether the hosting environment adds cookies or other security headers | ADR-0006 §4a "Hosting environment": no `Set-Cookie`; Cloudflare adds `report-to`, `nel`, `alt-svc`, `cf-cache-status`, `cf-ray`, `server`, and no COEP, CORP, `X-Frame-Options` or COOP. One day, one location, temporary domain; repeat when the custom domain is chosen |
+| 8 | Complete the validation plan (§8), including production-test parity and independent review | Implementation PR; results reported there |
+| 9 | Stock Safari on macOS and iPhone before public release | `docs/validation/wa6/device-validation.md` §5 update; ADR condition 4; not run |
+| 10 | Retain the stable Playwright version; do not adopt the pre-release | ADR-0006 §4a; nothing changed in `package.json` or the lockfile |
+| 11 | Retain PR #32 as investigation evidence without merging its experimental workflow | PR #32 stays an open draft |
+| 12 | Independent review of the final proposal before implementation | Done for this document and the ADR amendment; see the amendment PR |
+
+No further large-scale reproduction campaign is planned.
