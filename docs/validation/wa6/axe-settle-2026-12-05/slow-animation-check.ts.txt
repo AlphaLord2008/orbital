@@ -1,0 +1,25 @@
+import { test as base, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { transitionsDone } from './ui';
+
+const slow = async (page: import('@playwright/test').Page) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Animation.enable');
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.02 });
+};
+for (const url of ['/', '/?v=1&h=400000&k=1.1&dt=1&d=2o&m=a']) {
+  base(`slowed animations, scan as before ${url}`, async ({ page }) => {
+    await slow(page);
+    await page.goto(url);
+    if (url !== '/') await expect(page.locator('.orb-tier').first()).toBeAttached();
+    else await page.locator('.orb-tier').first().waitFor({ state: 'attached' });
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  });
+  base(`slowed animations, scan after transitionsDone ${url}`, async ({ page }) => {
+    await slow(page);
+    await page.goto(url);
+    await expect(page.locator('main')).toHaveAttribute('data-run-seq', /\d+/, { timeout: 15_000 });
+    await transitionsDone(page);
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  });
+}

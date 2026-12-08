@@ -1,0 +1,49 @@
+/** Proof for the axe synchronization: every animation slowed to 2 % through the DevTools protocol. */
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { transitionsDone } from './ui';
+
+const ANALYZE = '/?v=1&h=400000&k=1.1&dt=1&d=2o&m=a';
+
+async function slow(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Animation.enable');
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.02 });
+}
+const ready = (page: Page) =>
+  expect(page.locator('main')).toHaveAttribute('data-run-seq', /\d+/, { timeout: 15_000 });
+async function scan(page: Page, label: string) {
+  const t0 = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length);
+  const r = await new AxeBuilder({ page }).analyze();
+  const found = r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+  console.log(`[${label}] animations running at scan: ${String(t0)}; violations: ${found.length ? found.join(' | ') : 'none'}`);
+  expect(found).toEqual([]);
+}
+
+test('smoke, old method: scan straight after navigation', async ({ page }) => {
+  await slow(page);
+  await page.goto('/');
+  await page.locator('.orb-tier').first().waitFor({ state: 'attached' }); // so the scan has the badge
+  await scan(page, 'smoke old');
+});
+test('smoke, new method', async ({ page }) => {
+  await slow(page);
+  await page.goto('/');
+  await ready(page);
+  await transitionsDone(page);
+  await scan(page, 'smoke new');
+});
+test('journey, old method: ready, then one look for running animations', async ({ page }) => {
+  await slow(page);
+  await page.goto(ANALYZE);
+  await ready(page);
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+  await scan(page, 'journey old');
+});
+test('journey, new method', async ({ page }) => {
+  await slow(page);
+  await page.goto(ANALYZE);
+  await ready(page);
+  await transitionsDone(page);
+  await scan(page, 'journey new');
+});
