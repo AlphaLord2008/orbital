@@ -1,0 +1,23 @@
+# 2026-12-06 16:51 local checks on wa6/csv-chunk 9221bbf (from web/); Chromium only
+## pnpm format:check
+All matched files use Prettier code style!
+exit 
+## pnpm lint
+$ eslint --max-warnings 0 .
+exit 
+## pnpm typecheck
+exit 
+## pnpm test
+ Test Files  21 passed (21)
+      Tests  257 passed (257)
+exit 
+## pnpm build
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+exit 
+## pnpm size
+  Size:       257.8 kB gzipped
+  Size:       14.54 kB gzipped
+exit 
+## playwright --project=chromium
+[37/37] [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B)
+  37 passed (1.3m)
