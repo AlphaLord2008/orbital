@@ -1,6 +1,6 @@
 # Reproduction results: per-variant summaries (2026-12-08)
 
-`run1/` to `run4/` hold one JSON per variant: its configuration, the headers sent, navigation and stall counts, load-time percentiles, and each stall (worker, iteration, start time, duration, error, server view). They come from the artifacts of PR #32 (`web/spikes/webkit-goto-repro/`), two runs on the CI runner image. The server logs (132 MB) are not committed; they stay workflow artifacts for 14 days.
+`run1/` to `run4/` hold one JSON per variant: its configuration, the headers sent, navigation and stall counts, load-time percentiles, and each stall (worker, iteration, start time, duration, error, server view). They come from the artifacts of PR #32 (`web/spikes/webkit-goto-repro/`), four runs on the CI runner image. The server logs (132 MB) are not committed; they stay workflow artifacts for 14 days.
 
 Caveats, so the files are read correctly:
 

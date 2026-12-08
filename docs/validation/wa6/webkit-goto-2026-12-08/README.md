@@ -91,7 +91,7 @@ Run 48131547431, job 147709612747, PR #27 merged with `main` (head eb3e4f0, whic
 | 18:38:02.591 | server | connection 43 closes, 6.0 s after the response, no error |
 | 18:38:26.584 | trace | 30 s after `goto` started; the test times out at 18:38:26.5 |
 
-Whole run, from the server log: 793 requests and 793 finished responses (all status 200), 200 connections opened and closed, none with an error, none opened without a request, 0 aborted responses, slowest response 10 ms. 22 of those 200 connections, all healthy, closed after 6.0 s idle in the same way as connection 43 (likely Node's 5 s keep-alive timeout plus its default 1 s buffer; not tested). After `/`, the page requested no script, stylesheet or font in 30 s; every other load requested its first script about 100 ms after the document. The other WebKit worker kept loading pages from the same server throughout.
+Whole run, from the server log: 793 requests and 793 finished responses (all status 200), 200 connections opened and closed, none with an error, none opened without a request, 0 aborted responses, slowest response 10 ms. 22 of those 200 connections, all healthy, closed after 6.0 s idle in the same way as connection 43 (likely Node's 5 s keep-alive timeout plus its default 1 s buffer; not tested). After `/`, no further request arrived on connection 43, and no script, stylesheet or font request from this page can be identified in the 30 s (the server log has no headers, so requests are attributed to a page only by connection and timing, and the other worker was loading pages concurrently); every other load requested its first script about 100 ms after the document. The other WebKit worker kept loading pages from the same server throughout.
 
 ### What is established and what is not
 
@@ -188,10 +188,12 @@ All 730 stalls were `page.goto` timeouts (703 of 10 s and the 27 of variant L at
 
 **Variant L (60 s timeout, one more `goto` after a stall):** none of its 27 stalled navigations completed within 60 s, so these are not slow loads that finish a little late. Afterwards `page.url()` was still `about:blank` in all 27, and one more `goto` on the same page succeeded in all 27 (24 to 55 ms, median 30 ms). That one more `goto` is a diagnostic here, not a proposed remedy: a retry in the suite is outside what the owner allows, and it would hide the defect instead of explaining it. It matches the bug report's remark that calling `location.replace()` again "usually gets the navigation through".
 
+(Run 4 repeated variant L: 29 stalls at the 60 s timeout, all 29 still at `about:blank`, all 29 follow-up `goto`s succeeded in 19 to 41 ms; see the fourth run below.)
+
 The PR #32 script was revised after review (other errors and setup errors counted apart, narrower server matching, time limits). The three runs above used the earlier versions; run 4, below, used the revised one.
 
 ## Fourth run, with the revised script (2026-12-08, appended)
 
 All fifteen variants again (`repro-results/run4/`). Same direction and size as runs 1 to 3: header removed 0 stalls in 37,064 navigations (B, E, I, P), `unsafe-none` 0 in 11,243 (M); `same-origin` 277 stalls in 42,698 navigations; `same-origin-allow-popups` 62 in 6,513. Of the 339 stalls, all were timeouts: 0 other navigation errors and 0 setup errors. 147 were matched to exactly one document request (window 50 ms before to 100 ms after the start); all 147 were answered `200`, none aborted, none had a later request on the same connection; the other 192 were ambiguous (several workers navigating at once). None had no request in the window.
 
-Totals over the four runs: `same-origin` 881 stalls / 142,423 navigations (0.62 %); `same-origin-allow-popups` 188 / 18,226 (1.03 %); header removed 0 / 135,368 (95 % upper bound about 0.002 % by the rule of three); `unsafe-none` 0 / 31,094 (about 0.01 %). 1,069 stalls in all, every one a `page.goto` timeout.
+Totals over the four runs: `same-origin` 881 stalls / 142,423 navigations (0.62 %); `same-origin-allow-popups` 188 / 18,226 (1.03 %); header removed 0 / 135,368 (95 % upper bound about 0.002 % by the rule of three); `unsafe-none` 0 / 31,094 (95 % upper bound about 0.01 % by the rule of three). 1,069 stalls in all, every one a `page.goto` timeout.
