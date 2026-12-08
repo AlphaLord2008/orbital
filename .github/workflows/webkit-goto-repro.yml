@@ -55,6 +55,7 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @orbital/web exec playwright install --with-deps webkit
+        timeout-minutes: 10
       - name: Run the reproduction (15 to 20 minutes)
         run: >
           node spikes/webkit-goto-repro/run.mjs
