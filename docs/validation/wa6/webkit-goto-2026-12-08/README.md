@@ -37,7 +37,11 @@ How to read it next time: take the hung test's start time from the trace (`wallT
 
 ## Rerun of the failed job on PR #29
 
-To be appended below with its date. That rerun uses PR #29's own workflow file and head commit, so it does **not** include these diagnostics.
+Rerun once, 2026-12-08, of the failed WebKit job (run 47944265822, attempt 2, same head commit f1103f2). It uses PR #29's own workflow file, so it does **not** include these diagnostics.
+
+- Result: WebKit 53 passed, 2 skipped, 0 failed. The test that hung (`journeys.spec.ts:329`, button) and its escape sibling both passed.
+- All 10 checks on PR #29 passed after the rerun (Chromium and Firefox were unchanged from attempt 1).
+- What it means: the hang did not recur on this attempt. It does not explain the first failure, and one pass does not show the problem is gone. There is no server log for the failed attempt.
 
 ## Open
 
