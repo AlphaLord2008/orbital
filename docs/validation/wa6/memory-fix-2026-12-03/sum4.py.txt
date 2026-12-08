@@ -1,0 +1,15 @@
+import json,collections
+R=[json.loads(l) for l in open('results4.jsonl') if l.startswith('{')]
+by=collections.defaultdict(list)
+for r in R:
+    if r['errors']: print('ERR',r['label'],r['scenario'],r['errors'][:3])
+    by[(r['scenario'],r['label'])].append(r['phase'])
+for (sc,v),ps in sorted(by.items()):
+    print('\n##',sc,v,len(ps))
+    for name in ps[0]:
+        if name.startswith('csvSha'): print(' ',name,set(json.dumps(p[name],sort_keys=True) for p in ps)); continue
+        if name.startswith('csvLatency'): print(' ',name,[p[name] for p in ps]); continue
+        if name.startswith('retained'): print(' ',name,ps[0][name]); continue
+        g=lambda k:[p[name].get(k) for p in ps]
+        print(' ',name,'| peak',g('peakTotalMB'),'| safe',g('transferSafePeakMB'),'| fresh p95',g('freshP95ms'),'| gapMax',g('sampleGapMaxMs'))
+        top=max(ps,key=lambda p:p[name]['peakTotalMB'])[name]['atPeak']; print('      at worst',top)

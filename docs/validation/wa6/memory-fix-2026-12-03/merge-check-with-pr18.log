@@ -1,0 +1,15 @@
+# Temporary merge of b3ff55b with origin/wa6/dialog-close-race (c645845); only conflict: Dialogs.tsx imports. 2026-12-03
+$ prettier --check .
+All matched files use Prettier code style!
+$ eslint --max-warnings 0 .
+$ pnpm -r run typecheck
+$ tsc -p tsconfig.json && tsc -p tsconfig.test.json
+$ tsc -p tsconfig.json && tsc -p tsconfig.node.json
+typecheck ok
+ Test Files  19 passed (19)
+      Tests  242 passed (242)
+build ok
+    [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) 
+  4 skipped
+  97 passed (2.2m)
+  × "pnpm recursive exec" failed in /private/tmp/claude-501/s/591930366297/scratchpad/wt-try/web/apps/web

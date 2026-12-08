@@ -1,0 +1,48 @@
+// Usage: node bench.mjs <engine-dir> <reps>
+// Times a 10^6-step propagate and hashes outputs of several runs (bit-identity before/after).
+import { createHash } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+
+const dir = process.argv[2];
+const reps = Number(process.argv[3] ?? 10);
+const { propagate, MU_EARTH, R_EARTH } = await import(pathToFileURL(join(dir, 'index.ts')).href);
+
+const state = (alt, k) => {
+  const r = R_EARTH + alt;
+  return [[r, 0], [0, k * Math.sqrt(MU_EARTH / r)]];
+};
+const hash = (traj) => {
+  const h = createHash('sha256');
+  for (const key of ['t', 'x', 'y', 'vx', 'vy']) h.update(new Uint8Array(traj[key].buffer, traj[key].byteOffset, traj[key].byteLength));
+  h.update(JSON.stringify([traj.dt, traj.nStepsRequested, traj.status, traj.tEnd]));
+  return h.digest('hex').slice(0, 16);
+};
+
+const [r0, v0] = state(400_000, 1.0);
+const times = [];
+for (let i = 0; i < reps + 2; i++) {
+  const t0 = performance.now();
+  const traj = propagate(r0, v0, 1.0, 1_000_000);
+  const dt = performance.now() - t0;
+  if (i >= 2) times.push(dt);
+  if (traj.x.length !== 1_000_001) throw new Error('bad length');
+}
+times.sort((a, b) => a - b);
+const med = times[Math.floor(times.length / 2)];
+const mean = times.reduce((a, b) => a + b, 0) / times.length;
+
+const cases = {
+  leo1e6: hash(propagate(r0, v0, 1.0, 1_000_000)),
+  chunk7: hash(propagate(...state(400_000, 1.1), 1.0, 20_000, MU_EARTH, R_EARTH, 7)),
+  impact: hash(propagate(...state(400_000, 0.9), 1.0, 100_000)),
+  impactChunk: hash(propagate(...state(400_000, 0.9), 1.0, 100_000, MU_EARTH, R_EARTH, 3)),
+  escape: hash(propagate(...state(400_000, 1.5), 10.0, 200_000)),
+};
+let err = 'none';
+try {
+  propagate([7e6, 0], [1e300, 0], 1e10, 5);
+} catch (e) {
+  err = `${e.constructor.name}: ${e.message}`;
+}
+console.log(JSON.stringify({ dir: dir.split('/').pop(), medianMs: +med.toFixed(1), meanMs: +mean.toFixed(1), minMs: +times[0].toFixed(1), maxMs: +times.at(-1).toFixed(1), cases, err }));

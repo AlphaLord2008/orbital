@@ -1,0 +1,5 @@
+set -u
+S=<scratch>/s7; R=<home>/Developer/orbital; p=4830; d=9830
+for rep in 1 2 3 4; do p=$((p+1)); d=$((d+1)); node $R/web/scripts/serve-dist.mjs $S/dist $p >/dev/null 2>&1 & SP=$!; sleep 1
+  perl -e 'alarm 420; exec @ARGV' node <scratch>/s5/m5.mjs $p all ordinary $d >> $S/results-ordinary.jsonl 2>> $S/errors-ordinary.log || echo "FAILED ordinary" >> $S/errors-ordinary.log
+  kill $SP; wait $SP 2>/dev/null; echo "done ordinary $(date +%H:%M:%S)"; done

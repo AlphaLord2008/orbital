@@ -1,0 +1,9 @@
+# release.test.ts against propagate.ts from main (test-first check), rerun 2026-12-04
+     × generator.return() after the first chunk detaches x, y, vx, vy 4ms
+     × generator.throw() detaches the arrays and rethrows the same error 1ms
+     × a non-finite state still throws the same RuntimeError, and releases the arrays 0ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [] to have a length of 4 but got +0
+AssertionError: expected [] to have a length of 4 but got +0
+AssertionError: expected [] to have a length of 4 but got +0
+      Tests  3 failed | 8 passed (11)
