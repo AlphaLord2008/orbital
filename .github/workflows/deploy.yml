@@ -127,7 +127,8 @@ jobs:
           for i in 1 2 3 4 5 6; do curl -sSfI "$URL/" > headers.txt && break; sleep 5; done
           cat headers.txt
           grep -qi "^content-security-policy: default-src 'self'; script-src 'self';" headers.txt
-          ! grep -qi 'unsafe-inline' headers.txt
+          # Not `! grep ...`: a negated command never stops a `bash -e` step, so that form cannot fail.
+          if grep -qi 'unsafe-inline' headers.txt; then echo "::error::the served headers contain unsafe-inline"; exit 1; fi
           grep -qi '^x-content-type-options: nosniff' headers.txt
           grep -qi '^cross-origin-opener-policy: same-origin' headers.txt
           # The entry bundle must be found and served immutable. Like the page check above, allow
