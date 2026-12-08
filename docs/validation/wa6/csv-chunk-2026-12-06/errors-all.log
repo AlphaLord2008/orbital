@@ -1,0 +1,75 @@
+<scratch>:44
+  const tot = (x) => x.m.heap + x.m.ab + x.w.heap + x.w.ab; const top = s.reduce((a, b) => (tot(b) > tot(a) ? b : a), s[0]);
+                       ^
+
+TypeError: Cannot read properties of undefined (reading 'm')
+    at tot (<scratch>:44:24)
+    at mark (<scratch>:51:43)
+    at async <scratch>:67:3
+
+Node.js v24.22.2
+FAILED m5.mjs large
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+page.waitForFunction: Timeout 60000ms exceeded.
+    at runAlt (<scratch>:40:14)
+    at async <scratch>:69:115
+    at async mark (<scratch>:43:64)
+    at async <scratch>:69:3 {
+  log: [],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.2
+FAILED m5.mjs large
+<scratch>:44
+  const tot = (x) => x.m.heap + x.m.ab + x.w.heap + x.w.ab; const top = s.reduce((a, b) => (tot(b) > tot(a) ? b : a), s[0]);
+                       ^
+
+TypeError: Cannot read properties of undefined (reading 'm')
+    at tot (<scratch>:44:24)
+    at mark (<scratch>:51:43)
+    at async <scratch>:68:3
+
+Node.js v24.22.2
+FAILED m5.mjs large
+<scratch>:44
+  const tot = (x) => x.m.heap + x.m.ab + x.w.heap + x.w.ab; const top = s.reduce((a, b) => (tot(b) > tot(a) ? b : a), s[0]);
+                       ^
+
+TypeError: Cannot read properties of undefined (reading 'm')
+    at tot (<scratch>:44:24)
+    at mark (<scratch>:51:43)
+    at async <scratch>:68:3
+
+Node.js v24.22.2
+FAILED m5.mjs large
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: /Scenario$/ })[22m
+[2m    - locator resolved to <button class="chip" aria-expanded="false" aria-controls="_r_0_">…</button>[22m
+[2m  - attempting click action[22m
+[2m    - waiting for element to be visible, enabled and stable[22m
+
+    at openChip (<scratch>:38:155)
+    at async runAlt (<scratch>:39:45)
+    at async <scratch>:67:116
+    at async mark (<scratch>:43:64)
+    at async <scratch>:67:3 {
+  log: [
+    "  - waiting for getByRole('button', { name: /Scenario$/ })",
+    '    - locator resolved to <button class="chip" aria-expanded="false" aria-controls="_r_0_">…</button>',
+    '  - attempting click action',
+    '    - waiting for element to be visible, enabled and stable'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.2
+FAILED m5.mjs large

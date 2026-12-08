@@ -2,7 +2,12 @@
 import { assertReadable, ownership, type ResultOwnership } from './lifetime';
 import type { RunResult } from './protocol';
 
-const ROWS_PER_CHUNK = 20_000;
+/**
+ * Small chunks keep each task's text short, so the garbage collector reclaims it between tasks:
+ * at 20,000 rows a maximum-size export allocated about 400 MB of strings in 50 large pieces.
+ * Output is the same for any chunk size (`csv.test.ts`).
+ */
+const ROWS_PER_CHUNK = 1_000;
 
 /** Hand the main thread back, so input and painting happen between chunks. */
 const nextTask = () =>
