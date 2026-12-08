@@ -154,9 +154,10 @@ jobs:
         shell: bash
         run: |
           mkdir -p apps/web/server-log
+          pkill -f 'sport = :4173' || true # stop the sampler so the upload sees a finished file
           if [ -f pw-stderr.raw ]; then
             # Diagnostic lines only, each cut to 500 characters, at most the last 30 MB.
-            grep -E 'Network\.(requestWillBeSent|responseReceived|loadingFailed|loadingFinished)|Page\.(frameNavigated|frameStartedLoading|frameStoppedLoading|loadEventFired|domContentEventFired|frameScheduledNavigation)|provisionalLoad|didCommitProvisionalTarget|Target\.(targetCreated|targetDestroyed|resume)|Playwright\.(navigate|createPage|createContext|pageProxy|deleteContext|closePage)|pw:browser' pw-stderr.raw | cut -c1-500 | tail -c 30000000 > apps/web/server-log/protocol.log || true
+            grep -E 'Network\.(requestWillBeSent|responseReceived|loadingFailed|loadingFinished)|Page\.(frameNavigated|frameStartedLoading|frameStoppedLoading|loadEventFired|domContentEventFired|frameScheduledNavigation)|provisionalLoad|didCommitProvisionalTarget|Target\.(targetCreated|targetDestroyed|resume)|Page\.navigate|errorText|loaderId|Playwright\.(navigate|createPage|createContext|pageProxy|deleteContext|closePage)|pw:browser' pw-stderr.raw | cut -c1-500 | tail -c 30000000 > apps/web/server-log/protocol.log || true
             # Everything else that went to stderr stays visible in the job log (last 200 lines).
             grep -v 'pw:' pw-stderr.raw | tail -n 200 >&2 || true
             rm -f pw-stderr.raw

@@ -16,6 +16,8 @@ All four are WebKit, in `e2e/journeys.spec.ts`, in the first `page.goto` of a te
 
 In run 47944265822, 52 tests passed, 1 failed, 2 were skipped; all phone-readout tests passed.
 
+_Added 2026-12-08: the fifth row above was added after the first version of this note; the statements about the traces in this section apply to all five._
+
 ## What the traces show (identical signature in all four)
 
 - The trace records one document request with no status, no timing and no response (`status -1`, `time -1`).
@@ -89,13 +91,13 @@ Run 48131547431, job 147709612747, PR #27 merged with `main` (head eb3e4f0, whic
 | 18:38:02.591 | server | connection 43 closes, 6.0 s after the response, no error |
 | 18:38:26.584 | trace | 30 s after `goto` started; the test times out at 18:38:26.5 |
 
-Whole run, from the server log: 793 requests and 793 finished responses (all status 200), 200 connections opened and closed, none with an error, none opened without a request, 0 aborted responses, slowest response 10 ms. 22 connections in the run, all healthy, closed after 6.0 s idle in the same way as connection 43 (likely Node's 5 s keep-alive timeout plus its default 1 s buffer; not tested). After `/`, the page requested no script, stylesheet or font in 30 s; every other load requested its first script about 100 ms after the document. The other WebKit worker kept loading pages from the same server throughout.
+Whole run, from the server log: 793 requests and 793 finished responses (all status 200), 200 connections opened and closed, none with an error, none opened without a request, 0 aborted responses, slowest response 10 ms. 22 of those 200 connections, all healthy, closed after 6.0 s idle in the same way as connection 43 (likely Node's 5 s keep-alive timeout plus its default 1 s buffer; not tested). After `/`, the page requested no script, stylesheet or font in 30 s; every other load requested its first script about 100 ms after the document. The other WebKit worker kept loading pages from the same server throughout.
 
 ### What is established and what is not
 
-Established by this run: the server received the request, wrote a complete `200` and was healthy. So "the request never reached the server" is **ruled out for this occurrence**, and the 2026-12-08 suggestion above that a missing server request would point at the browser's network layer does not apply to it (the other four occurrences have no server log). The application did not run (it is loaded by that document) and test synchronization after `goto` is not involved.
+Established by this run: the server received the request, wrote a complete `200` and was healthy. So "the request never reached the server" is **ruled out for this occurrence**, which answers, for this occurrence, the open question above (whether the server ever received the request). The other four occurrences have no server log. The application did not run (it is loaded by that document) and test synchronization after `goto` is not involved.
 
-Not established: whether the bytes reached the browser, whether WebKit read them, or whether WebKit started loading the document and Playwright was not told. "Response finished" means the server handed the bytes to the operating system. The stall is between the server's write and the page, inside the WebKit browser or its driver; which part is unknown. An empty socket receive queue would not show that WebKit processed the response.
+Not established: whether the bytes reached the browser, whether WebKit read them, or whether WebKit started loading the document and Playwright was not told. "Response finished" means the server handed the bytes to the operating system. The stall comes after the server handed the bytes to the operating system; where it stalls from there (the loopback path, WebKit's network or page process, or Playwright's connection to WebKit) is not established. An empty socket receive queue would not show that WebKit processed the response.
 
 ### Upstream trackers (searched 2026-12-08; read-only; trackers not otherwise queried)
 
@@ -114,7 +116,7 @@ WebKit job only, written to `server-log/` and uploaded only when the job fails (
 - `sockets.log`: `ss -tanpi` for the test port every second (state, queue sizes, bytes sent, acknowledged and received per socket), capped at 20 MB. Sampling is once a second, so a connection that lives for a millisecond can be missed; the hung connection stayed open 6 s.
 - `protocol.log`: Playwright protocol and browser debug output, filtered to navigation and network messages (requests, responses, load events, page and context creation, target creation, destruction and commit), each line cut to 500 characters, at most the last 30 MB. Measured locally on 10 tests: 77 MB unfiltered, 274 KB filtered. The filter keeps `Target.didCommitProvisionalTarget` and extra `Target.targetCreated` events, which show a process swap. Other stderr lines stay in the job log (last 200).
 - Playwright's own `DEBUG_FILE` was not used: each Playwright process would open the same file for writing and overwrite the others.
-- Content: localhost URLs, request headers sent to the local test server, the browser's own stderr. No secrets are present in these streams. The artifact of a public repository can be downloaded by anyone signed in to GitHub (retention 7 days).
+- Content: localhost URLs, request headers sent to the local test server, the browser's own stderr. No secrets are expected in these streams; that has not yet been checked against a CI capture. The artifact of a public repository can be downloaded by anyone signed in to GitHub (retention 7 days).
 - Caveat: debug logging changes timing slightly. A local comparison of 10 WebKit tests showed 48.4 s without and 45.8 s with it (noise, not an effect). Whether it changes the stall rate is unknown.
 
 ## Reproduction
@@ -123,7 +125,7 @@ PR #32 (draft, investigation): a static page, no ORBITAL code, served by the sam
 
 ## Reproduction results (2026-12-08, appended)
 
-Setup (PR #32): `web/spikes/webkit-goto-repro/`. A static page (HTML, one stylesheet, one script) served by `scripts/serve-dist.mjs` with ORBITAL's `_headers`, or one variant of them. Each worker launches its own WebKit and navigates in a loop; a navigation that does not reach the awaited event within 10 s is a stall. Runner: ubuntu-24.04, Node 26.13.1, Playwright 1.65.1, WebKit 27.2 (the e2e job's image and versions). 15 minutes per variant. Two full runs of the first nine variants (the second after adding variants J to P) plus six more variants. Raw JSON and server logs are the workflow artifacts of PR #32 (retention 14 days).
+Setup (PR #32): `web/spikes/webkit-goto-repro/`. A static page (HTML, one stylesheet, one script) served by `scripts/serve-dist.mjs` with ORBITAL's `_headers`, or one variant of them. Each worker launches its own WebKit and navigates in a loop; a navigation that does not reach the awaited event within 10 s is a stall. Runner: ubuntu-24.04, Node 26.13.1, Playwright 1.65.1, WebKit 27.2 (the e2e job's image and versions). 15 minutes per variant. Two full runs of the first nine variants (the second after adding variants J to P) plus five more variants that ran (L did not). The per-variant summary JSON of both runs is committed in `repro-results/` (see its README); the server logs (132 MB in all) stay workflow artifacts of PR #32 for 14 days. Every counted stall, 394 in all, was a `page.goto` timeout ("Timeout 10000ms exceeded"); there were no other navigation errors and no setup errors.
 
 | Variant | COOP | Workers | Context | Other | Run 1 stalls / navigations | Run 2 stalls / navigations |
 |---|---|---|---|---|---|---|
@@ -147,10 +149,10 @@ Totals: COOP `same-origin` 337 stalls in 60,985 navigations (0.55 %); header rem
 
 ### Established by the reproduction (Linux CI runner, WebKit 27.2, Playwright 1.65.1)
 
-1. **The stall reproduces without any ORBITAL application code**, and appears only with a `Cross-Origin-Opener-Policy` header other than `unsafe-none`. Header removed or `unsafe-none`: no stall in 70,439 navigations across five variants; `same-origin` or `same-origin-allow-popups`: stalls in every variant that ran enough navigations. Two independent runs agree in direction and rough size.
-2. **Same signature as the suite's occurrence.** For the 36 stalls in run 2 that could be matched unambiguously to one server request (the others overlapped another worker's navigation and are not used): the request reached the server within 10 ms of `goto` starting, the server finished a `200` response, none was aborted, and no subresource was requested afterwards.
+1. **The stall reproduces without any ORBITAL application code**, and appeared only with `Cross-Origin-Opener-Policy: same-origin` or `same-origin-allow-popups`. Header removed or `unsafe-none`: no stall in 70,439 navigations across five variants (`unsafe-none` only with one shared context, once); `same-origin` or `same-origin-allow-popups`: stalls in every variant that ran enough navigations. Other COOP values were not tested. Two independent runs agree in direction and rough size.
+2. **Same signature as the suite's occurrence, as far as the logs can show.** For every one of the 394 stalls, at least one document request reached the server between 50 ms before and 100 ms after the stalled `goto` started; none had zero. For the 218 that could be matched to exactly one request (no other document request in that window; the other 176 overlap another worker's navigation and cannot be attributed), the request arrived 2 to 30 ms after `goto` started, the server finished a `200`, none was aborted, and no later request arrived on that connection. The "no later request" check covers the same connection only (so it says nothing for the 5 matches with `Connection: close`, where each connection carries one request) and was not made across other connections; the matched set is biased towards times when the other worker was idle or not navigating. The one stall of the single-worker variant C (run 1) is the only one where every request in the 10 s afterwards would belong to that page; it had none.
 3. **Waiting for another event does not avoid it.** Waiting for `commit` (63 stalls in 6,042) or `domcontentloaded` (63 in 5,461) stalls as often as waiting for `load` (60 in 4,890): the navigation does not commit. Using `domcontentloaded` in the test helper is not a remedy.
-4. **Connection handling is not a contributor in this reproduction.** One request per connection (`Connection: close`): 9 in 9,000 against 13 in 9,778 with keep-alive.
+4. **No evidence that connection handling matters in this reproduction.** One request per connection (`Connection: close`): 9 in 9,000 against 13 in 9,778 with keep-alive. At these counts a modest effect is not excluded.
 5. **Concurrency and CPU load raise the rate** (per navigation, both runs combined): 1 worker 0.017 %, 2 workers 0.13 %, 4 workers 0.35 %, 2 workers with 2 busy-loop processes 0.55 %. Directional only: few events in the low cells, one runner per variant.
 6. **Context lifecycle matters.** A new page in an existing context stalled at 1.29 %, ten times the 0.13 % of a new context per navigation; the matching header-removed control had 0 in 11,051.
 7. With a new context per navigation, header-on navigations are slower (median 129 to 476 ms against 25 to 47 ms with the header off), which fits extra work per navigation. With one context and a new page the medians are about the same (38 to 40 ms against 25 ms). That is an observation; the mechanism was not observed.
