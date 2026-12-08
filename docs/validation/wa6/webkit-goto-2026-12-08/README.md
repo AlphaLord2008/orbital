@@ -32,7 +32,7 @@ In run 47944265822, 52 tests passed, 1 failed, 2 were skipped; all phone-readout
 
 ## Diagnostics added
 
-`scripts/serve-dist.mjs`, when `ORBITAL_SERVER_LOG` is set, appends one JSON line per event: connection open and close (loopback port, requests carried), request arrival (method, path and query, connection, nth request on it), response finish (status, declared length, duration), a response that closed unfinished, and client errors. It records no headers or bodies and does not change how a request is answered. CI sets the variable for the e2e step and uploads `web/apps/web/server-log` with `test-results` in the existing failure artifact `e2e-<browser>-results`.
+`scripts/serve-dist.mjs`, when `ORBITAL_SERVER_LOG` is set, appends one JSON line per event: connection open and close (loopback port, requests carried), request arrival (method, path without the query string, whether a query was present, connection, nth request on it), response finish (status, duration) and a response that closed unfinished. It records no headers or bodies and does not change how a request is answered. CI sets the variable for the e2e step and uploads `web/apps/web/server-log` with `test-results` in the existing failure artifact `e2e-<browser>-results`.
 
 How to read it next time: take the hung test's start time from the trace (`wallTime`) and look at the server log around it. A request line with no response line, or a connection that opened with no request, points at the server side or at the connection. No matching connection or request narrows it to before the server, but does not name the layer.
 
@@ -61,7 +61,7 @@ Review of the change found two problems in the first commit (`ba9071e`), both fi
 1. **It changed server behaviour.** The log added a `clientError` listener. Attaching one replaces Node's default handling of a malformed request, so such a request got no reply at all. Reproduced: with the listener, a malformed request received no response within 1.5 s; the default answers `400 Bad Request`. The listener is removed (a connection closed after an error is still visible as `hadError` on `conn-close`) and a test now checks that an instrumented server answers a malformed request exactly as an uninstrumented one does. None of the four hung runs used this version.
 2. **It logged the query string.** The log now records the path only, plus whether a query was present. A test checks that a query value and a fragment never appear. Reason: a query string can carry anything a link carries and the log does not need it. The hung test is identified by time and connection, not by its parameters.
 
-Also: opening or writing the log can no longer stop or change the server. A log path that cannot be opened is skipped silently, and a write error disables logging.
+Also: the `length` field is removed (always null: see below), the description under "Diagnostics added" was rewritten to match the shipped code, and opening or writing the log can no longer stop or change the server. A log path that cannot be opened is skipped silently, and a write error disables logging.
 
 ## Verification against a production build (2026-12-08, appended)
 
@@ -70,4 +70,4 @@ Production build of this branch, served by `serve-dist.mjs` on two ports, one pl
 - **Behaviour unchanged:** 108 paths (the entry page, the entry page with a query, `/index.html`, `/favicon.svg`, a missing path, `/_headers` and all 102 files under `assets/`) compared by status, size, body bytes and headers except `Date`: 0 differences.
 - **Log content:** 432 lines; response statuses 106 × 200 and 2 × 404; no line contains a query value.
 - **Real browser:** WebKit (Playwright, local macOS, 3 fresh contexts, `waitUntil: "load"`) loading the production build: 15 requests, 15 responses, all 200, none aborted, 12 connections opened and closed, at most 2 requests on a connection. No hang.
-- **Not established:** that this works on the CI runner. The first CI failure with the log in place will show that. The log records no response size (the server streams without a content length), so a truncated body would show as `res-aborted` or a missing `res-finish`, not as a size.
+- **Not established:** that this works on the CI runner. The first CI failure with the log in place will show that. The log records no response size (the server's `res.end(body)` makes Node add a `Content-Length` that the log cannot see; the first version's `length` field was always null and was removed), so a truncated body would show as `res-aborted` or a missing `res-finish`, not as a size.

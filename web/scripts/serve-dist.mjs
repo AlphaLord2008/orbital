@@ -64,20 +64,20 @@ export function headersFor(rules, path) {
   return out;
 }
 
-/**
- * Diagnostics only (WA-6): with ORBITAL_SERVER_LOG set, one JSON line per event, so that a
- * navigation that never completes can be matched against what the server saw. Records
- * connections (open and close), request arrival (method, path without the query string, whether there was
- * one, which connection and how many requests it had carried), response finish (status, declared length) and a response
- * that closed before it finished. It adds no 'clientError' listener (that would replace Node's
- * default handling of a malformed request). It records no headers, bodies or addresses beyond the
- * loopback port, and it changes nothing about how a request is answered.
- */
 /** The path only: a query string can carry anything a link carries, and the log does not need it. */
 function pathOf(url) {
   return (url ?? '').split('?')[0].split('#')[0];
 }
 
+/**
+ * Diagnostics only (WA-6): with ORBITAL_SERVER_LOG set, one JSON line per event, so that a
+ * navigation that never completes can be matched against what the server saw. Records
+ * connections (open and close), request arrival (method, path without the query string, whether there was
+ * one, which connection and how many requests it had carried), response finish (status, duration) and a response
+ * that closed before it finished. It adds no 'clientError' listener (that would replace Node's
+ * default handling of a malformed request). It records no headers, bodies or addresses beyond the
+ * loopback port, and it changes nothing about how a request is answered.
+ */
 export function instrumentServer(server, write, now = () => new Date()) {
   const conns = new WeakMap();
   let nextConn = 0;
@@ -115,7 +115,6 @@ export function instrumentServer(server, write, now = () => new Date()) {
       log('res-finish', {
         ...fields,
         status: res.statusCode,
-        length: res.getHeader('content-length') ?? null,
         ms: Date.now() - started,
       }),
     );

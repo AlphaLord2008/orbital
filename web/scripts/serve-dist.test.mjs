@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { connect } from 'node:net';
+import { tmpdir } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import { headersFor, instrumentServer, openServerLog, parseHeaders } from './serve-dist.mjs';
 
@@ -43,7 +44,6 @@ describe('serve-dist request log (diagnostics only)', () => {
     const lines = [];
     const server = createServer((req, res) => {
       res.statusCode = req.url === '/missing' ? 404 : 200;
-      res.setHeader('content-length', '2');
       res.end('ok');
     });
     instrumentServer(server, (l) => lines.push(JSON.parse(l)));
@@ -62,7 +62,7 @@ describe('serve-dist request log (diagnostics only)', () => {
     expect(events).toContain('conn-close');
     const finishes = lines.filter((l) => l.event === 'res-finish');
     expect(finishes.map((l) => l.status)).toEqual([200, 404]);
-    expect(finishes[0]).toMatchObject({ method: 'GET', path: '/', query: true, length: '2' });
+    expect(finishes[0]).toMatchObject({ method: 'GET', path: '/', query: true });
     for (const l of lines) expect(l.t).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(JSON.stringify(lines)).not.toContain('zzz');
     // keep-alive: both requests normally share a connection; nth counts them
@@ -110,6 +110,12 @@ describe('serve-dist request log does not change the server or leak the query', 
     expect(text).toContain('"path":"/a/b"');
     expect(text).toContain('"query":true');
     expect(text).not.toMatch(/SECRET123|token|frag/);
+  });
+
+  it('a write error that arrives later is swallowed and later writes are harmless', async () => {
+    const write = openServerLog(tmpdir()); // a directory: the stream errors asynchronously
+    await new Promise((r) => setTimeout(r, 50));
+    expect(() => write('x\n')).not.toThrow();
   });
 
   it('a log that cannot be opened or written never throws', () => {
