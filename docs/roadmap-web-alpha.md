@@ -115,7 +115,7 @@ Remaining for acceptance: §7 of `docs/validation/wa6/README.md` (classes B–D,
 
 **Update (2026-12-05).** Scene geometry (#23), holding runs during CSV export (in #22) and a phone Data view entry (#24) approved and proposed. On the combined build the heap budget is still missed in three scenarios. Open on phones: the bottom sheet row runs off screen, and the mode switch is 40 px. WA-6 is not accepted. Evidence: `docs/validation/wa6/final-2026-12-05/`.
 
-**Update (2026-12-08).** The recurring WebKit navigation timeout in CI traced, in a reproduction with no ORBITAL application code, to `Cross-Origin-Opener-Policy: same-origin` (`docs/validation/wa6/webkit-goto-2026-12-08/`). The owner approved ADR-0006 amendment 4a: remove it from production and the test server together, with the implementation and validation conditions recorded in the ADR. Implementation and validation are pending; stock Safari on macOS and iPhone is required before public release. WA-6 is not accepted.
+**Update (2026-12-08).** A reproduction with no ORBITAL application code stalls only with `Cross-Origin-Opener-Policy` `same-origin` or `same-origin-allow-popups`; the recurring WebKit navigation timeouts in CI match its signature, and that link is monitored (`docs/validation/wa6/webkit-goto-2026-12-08/`). The owner approved ADR-0006 amendment 4a: remove it from production and the test server together, with the implementation and validation conditions recorded in the ADR. Implementation and validation are pending; stock Safari on macOS and iPhone is required before public release. WA-6 is not accepted.
 
 ### WA-7 — Usability test (8–12 h)
 
