@@ -1,0 +1,183 @@
+#!/usr/bin/env node
+// Minimal reproduction of the intermittent WebKit `page.goto` stall seen in ORBITAL's CI
+// (docs/validation/wa6/webkit-goto-2026-12-08). Investigation only; not part of the product.
+//
+// No ORBITAL application code: a static page (HTML, one stylesheet, one script) served by the
+// project's own test server (scripts/serve-dist.mjs) with ORBITAL's response headers
+// (apps/web/public/_headers) or a variant of them. N workers each launch their own WebKit
+// browser, as Playwright test workers do, and navigate in a loop; a navigation that does not
+// reach `load` within the timeout is a stall. The server log (ORBITAL_SERVER_LOG) is kept so a
+// stall can be matched with what the server saw.
+//
+//   node run.mjs --name A --coop on --workers 2 --seconds 420 --ctx new --ka on --load 0 --out out
+//
+//   --coop on|off    keep or remove the Cross-Origin-Opener-Policy header (the only header varied)
+//   --ka on|off      off adds "Connection: close" (one request per connection)
+//   --ctx new|reuse|page   new context per navigation | new page in one context | one page
+//   --load N         N busy-loop processes (CPU contention)
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const arg = (k, d) => {
+  const i = process.argv.indexOf(`--${k}`);
+  return i > 0 ? process.argv[i + 1] : d;
+};
+const cfg = {
+  name: arg('name', 'run'),
+  coop: arg('coop', 'on'),
+  ka: arg('ka', 'on'),
+  ctx: arg('ctx', 'new'),
+  workers: Number(arg('workers', '2')),
+  seconds: Number(arg('seconds', '60')),
+  load: Number(arg('load', '0')),
+  timeoutMs: Number(arg('timeout', '10000')),
+  port: Number(arg('port', '4400')),
+  out: arg('out', 'out'),
+};
+
+const root = fileURLToPath(new URL('../../', import.meta.url)); // web/
+const require = createRequire(join(root, 'apps/web/'));
+const { webkit } = require('@playwright/test');
+
+// --- the site and its headers ---------------------------------------------------------------
+const site = mkdtempSync(join(tmpdir(), 'goto-site-'));
+mkdirSync(join(site, 'assets'));
+writeFileSync(
+  join(site, 'index.html'),
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>repro</title>' +
+    '<link rel="stylesheet" href="/assets/a.css"><script type="module" src="/assets/a.js"></script>' +
+    '</head><body><main>repro</main></body></html>',
+);
+writeFileSync(join(site, 'assets/a.css'), 'main{font:16px sans-serif}');
+writeFileSync(join(site, 'assets/a.js'), 'document.documentElement.dataset.ready="1";');
+let headers = readFileSync(join(root, 'apps/web/public/_headers'), 'utf8');
+if (cfg.coop === 'off') headers = headers.replace(/^\s*Cross-Origin-Opener-Policy:.*\n/m, '');
+if (cfg.ka === 'off') headers = headers.replace(/^\/\*\n/m, '/*\n  Connection: close\n');
+writeFileSync(join(site, '_headers'), headers);
+const sentHeaders = headers
+  .split('\n')
+  .filter((l) => /Cross-Origin|Connection/.test(l))
+  .map((l) => l.trim());
+
+mkdirSync(cfg.out, { recursive: true });
+const serverLog = join(cfg.out, `${cfg.name}.server.log`);
+const server = spawn(process.execPath, [join(root, 'scripts/serve-dist.mjs'), site, String(cfg.port)], {
+  env: { ...process.env, ORBITAL_SERVER_LOG: serverLog },
+  stdio: ['ignore', 'pipe', 'inherit'],
+});
+await new Promise((resolve, reject) => {
+  server.stdout.on('data', (d) => String(d).includes('Serving') && resolve());
+  server.on('exit', (c) => reject(new Error(`server exited ${c}`)));
+});
+const loads = Array.from({ length: cfg.load }, () =>
+  spawn(process.execPath, ['-e', 'for(;;){}'], { stdio: 'ignore' }),
+);
+
+// --- the navigation loop --------------------------------------------------------------------
+const url = (w, i) => `http://127.0.0.1:${cfg.port}/?n=${w}-${i}`;
+const endAt = Date.now() + cfg.seconds * 1000;
+const times = [];
+const stalls = [];
+const withTimeout = (p, ms) =>
+  Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('close timeout')), ms))]);
+
+async function worker(w) {
+  let browser = await webkit.launch();
+  let shared;
+  let sharedPage;
+  for (let i = 0; Date.now() < endAt; i++) {
+    let context;
+    let page;
+    try {
+      if (cfg.ctx === 'new') {
+        context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
+        page = await context.newPage();
+      } else if (cfg.ctx === 'reuse') {
+        shared ??= await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
+        page = await shared.newPage();
+      } else {
+        shared ??= await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
+        sharedPage ??= await shared.newPage();
+        page = sharedPage;
+      }
+      const t0 = Date.now();
+      const startedAt = new Date(t0).toISOString();
+      try {
+        await page.goto(url(w, i), { waitUntil: 'load', timeout: cfg.timeoutMs });
+        times.push(Date.now() - t0);
+      } catch (e) {
+        stalls.push({ worker: w, iter: i, startedAt, ms: Date.now() - t0, url: new URL(url(w, i)).search, error: String(e.message).split('\n')[0] });
+        sharedPage = undefined; // do not reuse a page that may be wedged
+      }
+    } catch (e) {
+      stalls.push({ worker: w, iter: i, startedAt: new Date().toISOString(), ms: 0, error: `setup: ${String(e.message).split('\n')[0]}` });
+    } finally {
+      try {
+        if (cfg.ctx === 'new') await withTimeout(context?.close() ?? Promise.resolve(), 10000);
+        else if (cfg.ctx === 'reuse') await withTimeout(page?.close() ?? Promise.resolve(), 10000);
+      } catch {
+        // a wedged context: replace the browser so the worker can go on
+        await browser.close().catch(() => {});
+        browser = await webkit.launch();
+        shared = undefined;
+        sharedPage = undefined;
+      }
+    }
+  }
+  await browser.close().catch(() => {});
+}
+
+const started = Date.now();
+await Promise.all(Array.from({ length: cfg.workers }, (_, w) => worker(w)));
+const elapsed = (Date.now() - started) / 1000;
+for (const l of loads) l.kill();
+await new Promise((r) => setTimeout(r, 600));
+server.kill();
+
+// --- match each stall with the server log ---------------------------------------------------
+let log = [];
+try {
+  log = readFileSync(serverLog, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+} catch {
+  /* no log */
+}
+for (const s of stalls) {
+  const t0 = Date.parse(s.startedAt);
+  const req = log.find((o) => o.event === 'req' && o.path === '/' && o.query && Math.abs(Date.parse(o.t) - t0) < 3000 && o.__used !== true);
+  if (!req) {
+    s.server = 'no request for this navigation in the server log';
+    continue;
+  }
+  const mine = log.filter((o) => o.conn === req.conn);
+  s.server = {
+    conn: req.conn,
+    nth: req.nth,
+    arrivedAfterMs: Date.parse(req.t) - t0,
+    finish: mine.find((o) => o.event === 'res-finish' && o.nth === req.nth)?.status ?? null,
+    aborted: mine.some((o) => o.event === 'res-aborted'),
+    requestsOnConnection: mine.find((o) => o.event === 'conn-close')?.requests ?? null,
+  };
+}
+times.sort((a, b) => a - b);
+const q = (p) => times[Math.min(times.length - 1, Math.floor(times.length * p))] ?? null;
+const summary = {
+  config: cfg,
+  sentHeaders,
+  runner: { node: process.version, playwright: require('@playwright/test/package.json').version, platform: process.platform },
+  elapsedSeconds: Math.round(elapsed),
+  navigations: times.length + stalls.length,
+  stalls: stalls.length,
+  loadMs: { median: q(0.5), p95: q(0.95), p99: q(0.99), max: times.at(-1) ?? null },
+  stallDetails: stalls,
+  serverLog: { lines: log.length, requests: log.filter((o) => o.event === 'req').length, aborted: log.filter((o) => o.event === 'res-aborted').length },
+};
+writeFileSync(join(cfg.out, `${cfg.name}.json`), JSON.stringify(summary, null, 2));
+console.log(
+  `${cfg.name}: coop=${cfg.coop} ka=${cfg.ka} ctx=${cfg.ctx} workers=${cfg.workers} load=${cfg.load} -> ${summary.navigations} navigations in ${summary.elapsedSeconds}s, ${summary.stalls} stalls; load median ${summary.loadMs.median} ms, p99 ${summary.loadMs.p99} ms, max ${summary.loadMs.max} ms`,
+);
+for (const s of stalls) console.log('  stall', JSON.stringify(s));
+process.exit(0);
