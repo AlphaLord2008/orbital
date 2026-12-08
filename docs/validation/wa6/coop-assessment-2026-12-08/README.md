@@ -112,8 +112,8 @@ One check, run 48165225008 on PR #32's branch (2026-12-08): the same reproductio
 
 | Variant | Stalls / navigations with WebKit 2403 | Same variant with WebKit 2388, four runs |
 |---|---|---|
-| F: one context, new page per navigation, 2 workers | 61 / 4,668 (1.31 %) | 63 / 4,650, 60 / 4,890, 64 / 5,843, 61 / 5,826 (1.1 % to 1.4 % per run) |
-| D: new context per navigation, 4 workers | 22 / 5,110 (0.43 %) | 22 / 5,512, 10 / 3,643, 10 / 4,338, 22 / 5,664 (0.27 % to 0.40 % per run) |
+| F: one context, new page per navigation, 2 workers | 61 / 4,668 (1.31 %) | 63 / 4,650, 60 / 4,890, 64 / 5,843, 61 / 5,826 (1.05 % to 1.35 % per run) |
+| D: new context per navigation, 4 workers | 22 / 5,110 (0.43 %) | 22 / 5,512, 10 / 3,643, 10 / 4,338, 22 / 5,664 (0.23 % to 0.40 % per run) |
 
 All 83 stalls were `page.goto` timeouts; no other navigation error and no setup error. **The newer pre-release WebKit build still stalls at the same rate.** So no verified fix exists in a stable release (1.65.2 has the same build as the one in use) or in the newest eligible pre-release. This was one build, one run per variant; it shows the stall is present in revision 2403, not that no later build fixes it. The open WebKit bugs in §6 remain the thing to watch.
 
