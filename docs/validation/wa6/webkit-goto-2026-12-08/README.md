@@ -12,6 +12,7 @@ All four are WebKit, in `e2e/journeys.spec.ts`, in the first `page.goto` of a te
 | 47270008062 | 2026-12-04 | wa6/closeout-prep | no detectable accessibility violations in Analyze, its dialogs and the phone sheets | `/?v=1&h=400000&k=1.1&dt=1&d=2o&m=a` |
 | 47944265822 (job 147066143206) | 2026-12-07 | wa6/readout-collision (PR #29, head f1103f2) | a key pressed as a dialog closes is not lost (button) | `/` |
 | 47973373698 (job 147165217595) | 2026-12-08 | wa6/csv-chunk (PR #30, head 352cb1b) | phone 360×640: nothing overflows, targets are 44 px, controls work | `/` |
+| 48131547431 (job 147709612747) | 2026-12-08 | wa6/heap-investigation (PR #27 merged with main, head eb3e4f0) | phone 390×844: nothing overflows, targets are 44 px, controls work | `/` |
 
 In run 47944265822, 52 tests passed, 1 failed, 2 were skipped; all phone-readout tests passed.
 
@@ -71,3 +72,51 @@ Production build of this branch, served by `serve-dist.mjs` on two ports, one pl
 - **Log content:** 432 lines; response statuses 106 × 200 and 2 × 404; no line contains a query value.
 - **Real browser:** WebKit (Playwright, local macOS, 3 fresh contexts, `waitUntil: "load"`) loading the production build: 15 requests, 15 responses, all 200, none aborted, 12 connections opened and closed, at most 2 requests on a connection. No hang.
 - **Not established:** that this works on the CI runner. The first CI failure with the log in place will show that. The log records no response size (the server's `res.end(body)` makes Node add a `Content-Length` that the log cannot see; the first version's `length` field was always null and was removed), so a truncated body would show as `res-aborted` or a missing `res-finish`, not as a size.
+
+## Fifth occurrence, with the server log (2026-12-08, appended)
+
+Run 48131547431, job 147709612747, PR #27 merged with `main` (head eb3e4f0, which contains the request log from the first PR of this note). WebKit 52 passed, 2 skipped, 1 failed: `journeys.spec.ts:230`, phone 390×844, `page.goto` timed out at `ready()` (`waitUntil: "load"`, 30 s). Chromium and Firefox passed. This is the first occurrence with a server log. Trace signature as before: one document request with no status and no timing, one blank screencast frame, no other request, the test's own logic never reached. Playwright 1.65.1, WebKit reporting Safari 27.2.
+
+### Correlation of the trace with the server log (UTC, same machine and clock)
+
+| Time | Source | Event |
+|---|---|---|
+| 18:37:56.584 | trace | `goto` starts |
+| 18:37:56.588 | server | connection 43 opens |
+| 18:37:56.590 | server and trace | `GET /` arrives; the trace records the document request at the same millisecond |
+| 18:37:56.591 | server | response finishes, status 200, 1 ms |
+| 18:37:56.591 to 18:38:02.591 | server | nothing more on connection 43 |
+| 18:38:02.591 | server | connection 43 closes, 6.0 s after the response, no error |
+| 18:38:26.584 | trace | 30 s after `goto` started; the test times out at 18:38:26.5 |
+
+Whole run, from the server log: 793 requests and 793 finished responses (all status 200), 200 connections opened and closed, none with an error, none opened without a request, 0 aborted responses, slowest response 10 ms. 22 connections in the run, all healthy, closed after 6.0 s idle in the same way as connection 43 (likely Node's 5 s keep-alive timeout plus its default 1 s buffer; not tested). After `/`, the page requested no script, stylesheet or font in 30 s; every other load requested its first script about 100 ms after the document. The other WebKit worker kept loading pages from the same server throughout.
+
+### What is established and what is not
+
+Established by this run: the server received the request, wrote a complete `200` and was healthy. So "the request never reached the server" is **ruled out for this occurrence**, and the 2026-12-08 suggestion above that a missing server request would point at the browser's network layer does not apply to it (the other four occurrences have no server log). The application did not run (it is loaded by that document) and test synchronization after `goto` is not involved.
+
+Not established: whether the bytes reached the browser, whether WebKit read them, or whether WebKit started loading the document and Playwright was not told. "Response finished" means the server handed the bytes to the operating system. The stall is between the server's write and the page, inside the WebKit browser or its driver; which part is unknown. An empty socket receive queue would not show that WebKit processed the response.
+
+### Upstream trackers (searched 2026-12-08; read-only; trackers not otherwise queried)
+
+- WebKit bug 327297 (status NEW, no assignee, no fix at last modification 2026-10-19): "A navigation that switches browsing context group (COOP) sometimes never commits, leaving the old document in place". Reported on Linux with Playwright's WebKit 26.6 (WPE) and WebKitGTK 2.54.1. In the report, the destination "usually commits at once. Sometimes it never commits: nothing loads, no error is reported"; the provisional page in the new process reports a cancelled load, the request is reissued in the old process and never commits; stalls get more frequent under CPU contention; Chromium and Firefox did not stall. No safe general workaround. It links no Playwright issue.
+- WebKit bug 258513 (2023): the page `load` event sometimes does not fire under Playwright's WebKit; refers to Playwright issue 23574, which I have not opened. Playwright issue 9065 ("Frame load interrupted", WebKit only) is a different symptom.
+- No Playwright issue matching this exact symptom was found. That is a statement about a few searches, not about the trackers.
+
+### Hypothesis (not a finding)
+
+ORBITAL serves `Cross-Origin-Opener-Policy: same-origin` on every response (`apps/web/public/_headers`, ADR-0006 §4), including the e2e test server. Bug 327297 names a COOP browsing-context-group switch as its trigger. Consistent with the hypothesis: WebKit only, Linux CI only so far, the server answers, the page never commits. Not consistent or not known: the bug describes a `location.replace` between two documents with different COOP on WebKit 26.6, whereas these are first navigations in a fresh context on WebKit 27.2; the bug's network log shows the stalled request as failed after about 2.7 s, whereas the traces here show no status and no failure. The reproduction (PR #32) tests it by varying that one header.
+
+## Diagnostics added after the fifth occurrence (2026-12-08, appended)
+
+WebKit job only, written to `server-log/` and uploaded only when the job fails (the existing failure artifact):
+
+- `sockets.log`: `ss -tanpi` for the test port every second (state, queue sizes, bytes sent, acknowledged and received per socket), capped at 20 MB. Sampling is once a second, so a connection that lives for a millisecond can be missed; the hung connection stayed open 6 s.
+- `protocol.log`: Playwright protocol and browser debug output, filtered to navigation and network messages (requests, responses, load events, page and context creation, target creation, destruction and commit), each line cut to 500 characters, at most the last 30 MB. Measured locally on 10 tests: 77 MB unfiltered, 274 KB filtered. The filter keeps `Target.didCommitProvisionalTarget` and extra `Target.targetCreated` events, which show a process swap. Other stderr lines stay in the job log (last 200).
+- Playwright's own `DEBUG_FILE` was not used: each Playwright process would open the same file for writing and overwrite the others.
+- Content: localhost URLs, request headers sent to the local test server, the browser's own stderr. No secrets are present in these streams. The artifact of a public repository can be downloaded by anyone signed in to GitHub (retention 7 days).
+- Caveat: debug logging changes timing slightly. A local comparison of 10 WebKit tests showed 48.4 s without and 45.8 s with it (noise, not an effect). Whether it changes the stall rate is unknown.
+
+## Reproduction
+
+PR #32 (draft, investigation): a static page, no ORBITAL code, served by the same test server with ORBITAL's headers, nine variants on the CI runner image (COOP on and off, 1, 2 and 4 workers, new context or one context, keep-alive on or off, CPU load). Results will be appended here.
