@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { connect } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { headersFor, instrumentServer, parseHeaders } from './serve-dist.mjs';
+import { headersFor, instrumentServer, openServerLog, parseHeaders } from './serve-dist.mjs';
 
 // The local server must apply _headers the way Cloudflare does, or e2e and Lighthouse
 // would test a different policy from production.
@@ -61,10 +62,58 @@ describe('serve-dist request log (diagnostics only)', () => {
     expect(events).toContain('conn-close');
     const finishes = lines.filter((l) => l.event === 'res-finish');
     expect(finishes.map((l) => l.status)).toEqual([200, 404]);
-    expect(finishes[0]).toMatchObject({ method: 'GET', url: '/?v=1&k=1', length: '2' });
+    expect(finishes[0]).toMatchObject({ method: 'GET', path: '/', query: true, length: '2' });
     for (const l of lines) expect(l.t).toMatch(/^\d{4}-\d\d-\d\dT/);
     expect(JSON.stringify(lines)).not.toContain('zzz');
     // keep-alive: both requests normally share a connection; nth counts them
     expect(lines.filter((l) => l.event === 'req').map((l) => l.nth)).toContain(1);
+  });
+});
+
+describe('serve-dist request log does not change the server or leak the query', () => {
+  const rawStatus = (port) =>
+    new Promise((resolve) => {
+      const sock = connect(port, '127.0.0.1', () => sock.write('NOT HTTP AT ALL\r\n\r\n'));
+      let data = '';
+      sock.on('data', (d) => (data += d));
+      sock.on('close', () => resolve(data.split('\r\n')[0]));
+    });
+  const withServer = async (instrument, fn) => {
+    const server = createServer((_req, res) => res.end('ok'));
+    if (instrument) instrumentServer(server, () => {});
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    try {
+      return await fn(server.address().port);
+    } finally {
+      server.closeAllConnections();
+      await new Promise((r) => server.close(r));
+    }
+  };
+
+  it('answers a malformed request exactly as an uninstrumented server does', async () => {
+    const plain = await withServer(false, rawStatus);
+    const logged = await withServer(true, rawStatus);
+    expect(plain).toBe('HTTP/1.1 400 Bad Request');
+    expect(logged).toBe(plain);
+  });
+
+  it('logs the path but never the query string', async () => {
+    const lines = [];
+    const server = createServer((_req, res) => res.end('ok'));
+    instrumentServer(server, (l) => lines.push(l));
+    await new Promise((r) => server.listen(0, '127.0.0.1', r));
+    const { port } = server.address();
+    await (await fetch(`http://127.0.0.1:${port}/a/b?token=SECRET123&x=1#frag`)).text();
+    server.closeAllConnections();
+    await new Promise((r) => server.close(r));
+    const text = lines.join('');
+    expect(text).toContain('"path":"/a/b"');
+    expect(text).toContain('"query":true');
+    expect(text).not.toMatch(/SECRET123|token|frag/);
+  });
+
+  it('a log that cannot be opened or written never throws', () => {
+    const write = openServerLog('/dev/null/cannot/exist/server.log');
+    expect(() => write('x\n')).not.toThrow();
   });
 });

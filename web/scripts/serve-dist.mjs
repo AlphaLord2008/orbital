@@ -67,11 +67,17 @@ export function headersFor(rules, path) {
 /**
  * Diagnostics only (WA-6): with ORBITAL_SERVER_LOG set, one JSON line per event, so that a
  * navigation that never completes can be matched against what the server saw. Records
- * connections (open and close), request arrival (method, path and query, which connection and
- * how many requests it had carried), response finish (status, declared length) and a response
- * that closed before it finished. It records no headers, bodies or addresses beyond the
+ * connections (open and close), request arrival (method, path without the query string, whether there was
+ * one, which connection and how many requests it had carried), response finish (status, declared length) and a response
+ * that closed before it finished. It adds no 'clientError' listener (that would replace Node's
+ * default handling of a malformed request). It records no headers, bodies or addresses beyond the
  * loopback port, and it changes nothing about how a request is answered.
  */
+/** The path only: a query string can carry anything a link carries, and the log does not need it. */
+function pathOf(url) {
+  return (url ?? '').split('?')[0].split('#')[0];
+}
+
 export function instrumentServer(server, write, now = () => new Date()) {
   const conns = new WeakMap();
   let nextConn = 0;
@@ -92,15 +98,18 @@ export function instrumentServer(server, write, now = () => new Date()) {
       log('conn-close', { conn: c.id, requests: c.requests, hadError }),
     );
   });
-  server.on('clientError', (err, socket) => {
-    log('client-error', { conn: conns.get(socket)?.id, code: err.code });
-  });
   // First in line, so the arrival time is taken before the handler runs.
   server.prependListener('request', (req, res) => {
     const c = conns.get(req.socket) ?? { id: 0, requests: 0 };
     const n = ++c.requests;
     const started = Date.now();
-    const fields = { conn: c.id, nth: n, method: req.method, url: req.url };
+    const fields = {
+      conn: c.id,
+      nth: n,
+      method: req.method,
+      path: pathOf(req.url),
+      query: (req.url ?? '').includes('?'),
+    };
     log('req', fields);
     res.on('finish', () =>
       log('res-finish', {
@@ -114,6 +123,23 @@ export function instrumentServer(server, write, now = () => new Date()) {
       if (!res.writableFinished) log('res-aborted', { ...fields, ms: Date.now() - started });
     });
   });
+}
+
+/** Opens the log for appending. A diagnostics failure must never stop or change the server. */
+export function openServerLog(path) {
+  try {
+    mkdirSync(dirname(resolve(path)), { recursive: true });
+    const out = createWriteStream(resolve(path), { flags: 'a' });
+    let ok = true;
+    out.on('error', () => {
+      ok = false;
+    });
+    return (line) => {
+      if (ok) out.write(line);
+    };
+  } catch {
+    return () => {};
+  }
 }
 
 const headersFile = join(root, '_headers');
@@ -142,11 +168,7 @@ const server = createServer((req, res) => {
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split(sep).join('/'))) {
   const logPath = process.env['ORBITAL_SERVER_LOG'];
-  if (logPath) {
-    mkdirSync(dirname(resolve(logPath)), { recursive: true });
-    const out = createWriteStream(resolve(logPath), { flags: 'a' });
-    instrumentServer(server, (line) => out.write(line));
-  }
+  if (logPath) instrumentServer(server, openServerLog(logPath));
   server.listen(port, '127.0.0.1', () => {
     console.log(
       `Serving ${root} with ${rules.length} _headers rule(s) on http://127.0.0.1:${port}`,
