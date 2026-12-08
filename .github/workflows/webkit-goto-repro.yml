@@ -17,7 +17,7 @@ jobs:
   repro:
     name: repro ${{ matrix.v.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -32,6 +32,14 @@ jobs:
           - { name: G-coop-on-w2-no-keepalive, coop: 'on', workers: 2, ctx: new, ka: 'off', load: 0 }
           - { name: H-coop-on-w2-load2, coop: 'on', workers: 2, ctx: new, ka: 'on', load: 2 }
           - { name: I-coop-off-w2-load2, coop: 'off', workers: 2, ctx: new, ka: 'on', load: 2 }
+          # Second round (after the first nine: COOP on 109 stalls / 25,683 navigations, off 0 / 28,538).
+          # One context, new page per navigation (the highest stall rate), 2 workers.
+          - { name: J-coop-on-reuse-until-commit, coop: 'on', workers: 2, ctx: reuse, ka: 'on', load: 0, until: commit, probe: 'off', timeout: 10000, seconds: 900 }
+          - { name: K-coop-on-reuse-until-domcontentloaded, coop: 'on', workers: 2, ctx: reuse, ka: 'on', load: 0, until: domcontentloaded, probe: 'off', timeout: 10000, seconds: 900 }
+          - { name: L-coop-on-reuse-probe-60s, coop: 'on', workers: 2, ctx: reuse, ka: 'on', load: 0, until: load, probe: 'on', timeout: 60000, seconds: 1200 }
+          - { name: M-coop-unsafe-none-reuse, coop: 'unsafe-none', workers: 2, ctx: reuse, ka: 'on', load: 0, until: load, probe: 'off', timeout: 10000, seconds: 900 }
+          - { name: N-coop-allow-popups-reuse, coop: 'allow-popups', workers: 2, ctx: reuse, ka: 'on', load: 0, until: load, probe: 'off', timeout: 10000, seconds: 900 }
+          - { name: P-coop-off-reuse-control, coop: 'off', workers: 2, ctx: reuse, ka: 'on', load: 0, until: load, probe: 'off', timeout: 10000, seconds: 900 }
     defaults:
       run:
         working-directory: web
@@ -47,12 +55,14 @@ jobs:
           cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @orbital/web exec playwright install --with-deps webkit
-      - name: Run the reproduction (15 minutes)
+      - name: Run the reproduction (15 to 20 minutes)
         run: >
           node spikes/webkit-goto-repro/run.mjs
           --name '${{ matrix.v.name }}' --coop ${{ matrix.v.coop }} --workers ${{ matrix.v.workers }}
           --ctx ${{ matrix.v.ctx }} --ka ${{ matrix.v.ka }} --load ${{ matrix.v.load }}
-          --seconds 900 --out repro-out | tee repro-out.txt
+          --until ${{ matrix.v.until || 'load' }} --probe ${{ matrix.v.probe || 'off' }}
+          --timeout ${{ matrix.v.timeout || 10000 }} --seconds ${{ matrix.v.seconds || 900 }}
+          --out repro-out | tee repro-out.txt
       - if: always()
         run: |
           { echo '```'; cat repro-out.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

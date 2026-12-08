@@ -11,7 +11,9 @@
 //
 //   node run.mjs --name A --coop on --workers 2 --seconds 420 --ctx new --ka on --load 0 --out out
 //
-//   --coop on|off    keep or remove the Cross-Origin-Opener-Policy header (the only header varied)
+//   --coop on|off|unsafe-none|allow-popups   keep, remove or change the Cross-Origin-Opener-Policy header (the only header varied)
+//   --until load|domcontentloaded|commit   the event page.goto waits for
+//   --probe on       after a stall, record page.url() and try one more goto (diagnosis only)
 //   --ka on|off      off adds "Connection: close" (one request per connection)
 //   --ctx new|reuse|page   new context per navigation | new page in one context | one page
 //   --load N         N busy-loop processes (CPU contention)
@@ -35,6 +37,8 @@ const cfg = {
   seconds: Number(arg('seconds', '60')),
   load: Number(arg('load', '0')),
   timeoutMs: Number(arg('timeout', '10000')),
+  until: arg('until', 'load'),
+  probe: arg('probe', 'off'),
   port: Number(arg('port', '4400')),
   out: arg('out', 'out'),
 };
@@ -56,6 +60,11 @@ writeFileSync(join(site, 'assets/a.css'), 'main{font:16px sans-serif}');
 writeFileSync(join(site, 'assets/a.js'), 'document.documentElement.dataset.ready="1";');
 let headers = readFileSync(join(root, 'apps/web/public/_headers'), 'utf8');
 if (cfg.coop === 'off') headers = headers.replace(/^\s*Cross-Origin-Opener-Policy:.*\n/m, '');
+else if (cfg.coop === 'unsafe-none' || cfg.coop === 'allow-popups')
+  headers = headers.replace(
+    /^(\s*Cross-Origin-Opener-Policy:).*$/m,
+    `$1 ${cfg.coop === 'allow-popups' ? 'same-origin-allow-popups' : 'unsafe-none'}`,
+  );
 if (cfg.ka === 'off') headers = headers.replace(/^\/\*\n/m, '/*\n  Connection: close\n');
 writeFileSync(join(site, '_headers'), headers);
 const sentHeaders = headers
@@ -107,10 +116,22 @@ async function worker(w) {
       const t0 = Date.now();
       const startedAt = new Date(t0).toISOString();
       try {
-        await page.goto(url(w, i), { waitUntil: 'load', timeout: cfg.timeoutMs });
+        await page.goto(url(w, i), { waitUntil: cfg.until, timeout: cfg.timeoutMs });
         times.push(Date.now() - t0);
       } catch (e) {
-        stalls.push({ worker: w, iter: i, startedAt, ms: Date.now() - t0, url: new URL(url(w, i)).search, error: String(e.message).split('\n')[0] });
+        const stall = { worker: w, iter: i, startedAt, ms: Date.now() - t0, error: String(e.message).split('\n')[0] };
+        if (cfg.probe === 'on') {
+          // Diagnosis only: what the page looks like, and whether one more navigation gets through.
+          stall.urlAfterStall = page.url();
+          const p0 = Date.now();
+          try {
+            await page.goto(url(w, `${i}-probe`), { waitUntil: cfg.until, timeout: 15000 });
+            stall.probe = { ok: true, ms: Date.now() - p0 };
+          } catch (e2) {
+            stall.probe = { ok: false, ms: Date.now() - p0, error: String(e2.message).split('\n')[0] };
+          }
+        }
+        stalls.push(stall);
         sharedPage = undefined; // do not reuse a page that may be wedged
       }
     } catch (e) {
@@ -145,21 +166,26 @@ try {
 } catch {
   /* no log */
 }
+// A stall is matched only when exactly one document request reached the server in the 3 s after
+// it started (the log keeps no query string); otherwise it is reported as ambiguous.
 for (const s of stalls) {
   const t0 = Date.parse(s.startedAt);
-  const req = log.find((o) => o.event === 'req' && o.path === '/' && o.query && Math.abs(Date.parse(o.t) - t0) < 3000 && o.__used !== true);
-  if (!req) {
-    s.server = 'no request for this navigation in the server log';
+  const docs = log.filter((o) => o.event === 'req' && o.path === '/' && Date.parse(o.t) >= t0 - 50 && Date.parse(o.t) <= t0 + 3000);
+  if (docs.length !== 1) {
+    s.server = docs.length === 0 ? 'no document request in the window' : `ambiguous (${docs.length} document requests in the window)`;
     continue;
   }
+  const req = docs[0];
   const mine = log.filter((o) => o.conn === req.conn);
+  const fin = mine.find((o) => o.event === 'res-finish' && o.nth === req.nth);
   s.server = {
     conn: req.conn,
     nth: req.nth,
     arrivedAfterMs: Date.parse(req.t) - t0,
-    finish: mine.find((o) => o.event === 'res-finish' && o.nth === req.nth)?.status ?? null,
+    finish: fin?.status ?? null,
+    finishMs: fin?.ms ?? null,
     aborted: mine.some((o) => o.event === 'res-aborted'),
-    requestsOnConnection: mine.find((o) => o.event === 'conn-close')?.requests ?? null,
+    subresourceRequestsAfter: mine.filter((o) => o.event === 'req' && o.path !== '/' && Date.parse(o.t) > Date.parse(req.t) && Date.parse(o.t) < t0 + cfg.timeoutMs).length,
   };
 }
 times.sort((a, b) => a - b);
@@ -177,7 +203,7 @@ const summary = {
 };
 writeFileSync(join(cfg.out, `${cfg.name}.json`), JSON.stringify(summary, null, 2));
 console.log(
-  `${cfg.name}: coop=${cfg.coop} ka=${cfg.ka} ctx=${cfg.ctx} workers=${cfg.workers} load=${cfg.load} -> ${summary.navigations} navigations in ${summary.elapsedSeconds}s, ${summary.stalls} stalls; load median ${summary.loadMs.median} ms, p99 ${summary.loadMs.p99} ms, max ${summary.loadMs.max} ms`,
+  `${cfg.name}: coop=${cfg.coop} until=${cfg.until} ka=${cfg.ka} ctx=${cfg.ctx} workers=${cfg.workers} load=${cfg.load} -> ${summary.navigations} navigations in ${summary.elapsedSeconds}s, ${summary.stalls} stalls; load median ${summary.loadMs.median} ms, p99 ${summary.loadMs.p99} ms, max ${summary.loadMs.max} ms`,
 );
 for (const s of stalls) console.log('  stall', JSON.stringify(s));
 process.exit(0);
