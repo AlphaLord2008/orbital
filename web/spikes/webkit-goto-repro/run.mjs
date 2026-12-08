@@ -90,7 +90,9 @@ const loads = Array.from({ length: cfg.load }, () =>
 const url = (w, i) => `http://127.0.0.1:${cfg.port}/?n=${w}-${i}`;
 const endAt = Date.now() + cfg.seconds * 1000;
 const times = [];
-const stalls = [];
+const stalls = []; // page.goto timeouts only
+const otherErrors = []; // any other navigation error
+const setupErrors = []; // newContext / newPage / launch failed
 const withTimeout = (p, ms) =>
   Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('close timeout')), ms))]);
 
@@ -119,7 +121,13 @@ async function worker(w) {
         await page.goto(url(w, i), { waitUntil: cfg.until, timeout: cfg.timeoutMs });
         times.push(Date.now() - t0);
       } catch (e) {
-        const stall = { worker: w, iter: i, startedAt, ms: Date.now() - t0, error: String(e.message).split('\n')[0] };
+        const message = String(e.message).split('\n')[0];
+        const stall = { worker: w, iter: i, startedAt, ms: Date.now() - t0, error: message };
+        if (!/Timeout \d+ms exceeded/.test(message)) {
+          otherErrors.push(stall); // a crash or interrupted navigation is not a stall
+          sharedPage = undefined;
+          throw new Error('navigation error'); // handled below: replace the context
+        }
         if (cfg.probe === 'on') {
           // Diagnosis only: what the page looks like, and whether one more navigation gets through.
           stall.urlAfterStall = page.url();
@@ -135,7 +143,14 @@ async function worker(w) {
         sharedPage = undefined; // do not reuse a page that may be wedged
       }
     } catch (e) {
-      stalls.push({ worker: w, iter: i, startedAt: new Date().toISOString(), ms: 0, error: `setup: ${String(e.message).split('\n')[0]}` });
+      if (e.message !== 'navigation error') {
+        setupErrors.push({ worker: w, iter: i, startedAt: new Date().toISOString(), error: String(e.message).split('\n')[0] });
+        // The browser may be gone: start a new one so the worker does not log the same error until the end.
+        await browser.close().catch(() => {});
+        browser = await webkit.launch();
+        shared = undefined;
+        sharedPage = undefined;
+      }
     } finally {
       try {
         if (cfg.ctx === 'new') await withTimeout(context?.close() ?? Promise.resolve(), 10000);
@@ -166,18 +181,20 @@ try {
 } catch {
   /* no log */
 }
-// A stall is matched only when exactly one document request reached the server in the 3 s after
-// it started (the log keeps no query string); otherwise it is reported as ambiguous.
+// A stall is matched only when exactly one document request reached the server between 50 ms
+// before and 100 ms after it started (the log keeps no query string); otherwise it is reported
+// as ambiguous (other workers navigating at the same time) or unmatched (none).
 for (const s of stalls) {
   const t0 = Date.parse(s.startedAt);
-  const docs = log.filter((o) => o.event === 'req' && o.path === '/' && Date.parse(o.t) >= t0 - 50 && Date.parse(o.t) <= t0 + 3000);
+  const docs = log.filter((o) => o.event === 'req' && o.path === '/' && Date.parse(o.t) >= t0 - 50 && Date.parse(o.t) <= t0 + 100);
   if (docs.length !== 1) {
-    s.server = docs.length === 0 ? 'no document request in the window' : `ambiguous (${docs.length} document requests in the window)`;
+    s.server = docs.length === 0 ? 'unmatched: no document request in the window' : `ambiguous: ${docs.length} document requests in the window`;
     continue;
   }
   const req = docs[0];
   const mine = log.filter((o) => o.conn === req.conn);
   const fin = mine.find((o) => o.event === 'res-finish' && o.nth === req.nth);
+  const until = t0 + cfg.timeoutMs;
   s.server = {
     conn: req.conn,
     nth: req.nth,
@@ -185,7 +202,10 @@ for (const s of stalls) {
     finish: fin?.status ?? null,
     finishMs: fin?.ms ?? null,
     aborted: mine.some((o) => o.event === 'res-aborted'),
-    subresourceRequestsAfter: mine.filter((o) => o.event === 'req' && o.path !== '/' && Date.parse(o.t) > Date.parse(req.t) && Date.parse(o.t) < t0 + cfg.timeoutMs).length,
+    // Later requests on the same connection (always 0 with --ka off), and on any other connection
+    // until the timeout (other workers' pages also appear there when workers > 1).
+    laterRequestsOnSameConnection: mine.filter((o) => o.event === 'req' && o.nth > req.nth && Date.parse(o.t) <= until).length,
+    requestsOnOtherConnections: log.filter((o) => o.event === 'req' && o.conn !== req.conn && Date.parse(o.t) > Date.parse(req.t) && Date.parse(o.t) <= until).length,
   };
 }
 times.sort((a, b) => a - b);
@@ -195,15 +215,18 @@ const summary = {
   sentHeaders,
   runner: { node: process.version, playwright: require('@playwright/test/package.json').version, platform: process.platform },
   elapsedSeconds: Math.round(elapsed),
-  navigations: times.length + stalls.length,
+  navigations: times.length + stalls.length + otherErrors.length,
   stalls: stalls.length,
+  otherNavigationErrors: otherErrors,
+  setupErrors,
+  stallsMatchedToOneRequest: stalls.filter((s) => typeof s.server === 'object').length,
   loadMs: { median: q(0.5), p95: q(0.95), p99: q(0.99), max: times.at(-1) ?? null },
   stallDetails: stalls,
   serverLog: { lines: log.length, requests: log.filter((o) => o.event === 'req').length, aborted: log.filter((o) => o.event === 'res-aborted').length },
 };
 writeFileSync(join(cfg.out, `${cfg.name}.json`), JSON.stringify(summary, null, 2));
 console.log(
-  `${cfg.name}: coop=${cfg.coop} until=${cfg.until} ka=${cfg.ka} ctx=${cfg.ctx} workers=${cfg.workers} load=${cfg.load} -> ${summary.navigations} navigations in ${summary.elapsedSeconds}s, ${summary.stalls} stalls; load median ${summary.loadMs.median} ms, p99 ${summary.loadMs.p99} ms, max ${summary.loadMs.max} ms`,
+  `${cfg.name}: coop=${cfg.coop} until=${cfg.until} ka=${cfg.ka} ctx=${cfg.ctx} workers=${cfg.workers} load=${cfg.load} -> ${summary.navigations} navigations in ${summary.elapsedSeconds}s, ${summary.stalls} stalls (timeouts), ${otherErrors.length} other navigation errors, ${setupErrors.length} setup errors; load median ${summary.loadMs.median} ms, p99 ${summary.loadMs.p99} ms, max ${summary.loadMs.max} ms`,
 );
 for (const s of stalls) console.log('  stall', JSON.stringify(s));
 process.exit(0);

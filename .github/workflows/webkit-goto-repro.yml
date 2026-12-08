@@ -13,11 +13,16 @@ on:
 permissions:
   contents: read
 
+# A new push replaces the run in progress for the same pull request.
+concurrency:
+  group: webkit-goto-repro-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   repro:
     name: repro ${{ matrix.v.name }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -57,6 +62,8 @@ jobs:
       - run: pnpm --filter @orbital/web exec playwright install --with-deps webkit
         timeout-minutes: 10
       - name: Run the reproduction (15 to 20 minutes)
+        shell: bash
+        timeout-minutes: 30
         run: >
           node spikes/webkit-goto-repro/run.mjs
           --name '${{ matrix.v.name }}' --coop ${{ matrix.v.coop }} --workers ${{ matrix.v.workers }}
