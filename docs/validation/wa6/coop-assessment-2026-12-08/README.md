@@ -9,7 +9,7 @@ Evidence behind the question: `docs/validation/wa6/webkit-goto-2026-12-08/README
 - **ORBITAL uses nothing that depends on COOP.** No COEP, no `crossOriginIsolated`, no `SharedArrayBuffer`, no `Atomics`, no isolated-only API, no popups, no cross-origin window relationship, no cookies or browser storage, no framing, no external links. The header is in `_headers`, ADR-0006 §4, one e2e assertion and one deploy check, and nowhere else.
 - **What COOP would protect, ORBITAL holds little of.** Its protections are against other sites using a window reference to learn about, or act on, a page. ORBITAL has no accounts, cookies, telemetry or third-party requests (WA-N5) and, by repository search, no browser storage or secrets; its CSP already forbids framing. Cookies that Cloudflare itself might set were not checked.
 - **What COOP costs, measured.** On the CI runner's Linux WebKit, the header is the trigger of a navigation that never commits: 881 stalls in 142,423 navigations with `same-origin`, 188 in 18,226 with `same-origin-allow-popups`, 0 in 135,368 with it removed and 0 in 31,094 with `unsafe-none`. The recurring `page.goto` timeout in the suite (five occurrences) matches that stall's signature as far as the logs can show; only the fifth has a server log, and the monitoring in §8 tests the link. Whether stock Safari or users are affected is **not established**.
-- **No fix exists in a stable release.** Stable Playwright 1.65.2 (the latest) ships the same WebKit build as the one in use (revision 2388). The three WebKit bugs on this symptom are open. A newer pre-release build is checked in §6 and §9.
+- **No fix exists in a stable release.** Stable Playwright 1.65.2 (the latest) ships the same WebKit build as the one in use (revision 2388). The three WebKit bugs on this symptom are open. A newer pre-release build (WebKit 2403) was checked in §9 and still stalls.
 - **Recommendation: remove COOP from production and from the test server together, and make the test assert its absence.** Risk to ORBITAL as it stands is low and the change is reversible; the conditions that would reverse it are in §5. The owner decides; the decisions are in §10.
 
 ## 2. What ORBITAL depends on (inspected 2026-12-08, `main` at 6bf184f)
@@ -77,7 +77,7 @@ Revision rows, in the form used for ADR-0003 §4a: `| 4 | <date> | Proposed: ame
 Checked 2026-12-08 (read-only except one CI check):
 
 - **Stable:** the latest `@playwright/test` is 1.65.2 (2026-12-01; its only listed change is a dependency bump). It ships the same WebKit as the version in use: revision 2388 (27.2). No newer stable release exists.
-- **Pre-release (not a stable release; adopting one is a separate decision):** `1.66.0-alpha` builds carry newer WebKit revisions (2395 on 2026-11-20, 2403 on 2026-12-01, 2405 on 2026-12-08). The newest alpha that satisfies the 7-day rule is 1.66.0-alpha-2026-11-30 (WebKit 2403). Result of running the reproduction on it: section 9, below.
+- **Pre-release (not a stable release; adopting one is a separate decision):** `1.66.0-alpha` builds carry newer WebKit revisions (2395 on 2026-11-20, 2403 on 2026-12-01, 2405 on 2026-12-08). The newest alpha that satisfies the 7-day rule is 1.66.0-alpha-2026-11-30 (WebKit 2403). Result of running the reproduction on it: §9 (it still stalls).
 - **WebKit bug tracker** (read 2026-12-08): bug 327297 "A navigation that switches browsing context group (COOP) sometimes never commits" is NEW, unassigned, last modified 2026-10-19, with no fix, patch or release named. Open related bugs, all NEW: 325840 "[PSON] Late DidStartProvisionalLoadForFrame cancels COOP process-swapped navigation" (assigned, 2026-10-07), 331250 "A stopped or replaced navigation still commits when its Cross-Origin-Opener-Policy response needs a new process" (assigned, 2026-11-12), 331241 (assigned, 2026-11-12). Whether any of them is the cause here is **not established**. No Playwright issue matching the symptom was found (a few searches only).
 
 ## 7. Exact items to amend if approved
@@ -108,7 +108,14 @@ An optional measurement, not a gate: before the change, load the preview from an
 
 ## 9. Result of the check on the newer pre-release
 
-*(appended after the run, below)*
+One check, run 48165225008 on PR #32's branch (2026-12-08): the same reproduction, header `same-origin`, 15 minutes each, with `@playwright/test` 1.66.0-alpha-2026-11-30 installed in the job only (8 days old, within the 7-day rule; nothing committed to `package.json` or the lockfile). The job installed WebKit revision 2403 (27.2) instead of 2388.
+
+| Variant | Stalls / navigations with WebKit 2403 | Same variant with WebKit 2388, four runs |
+|---|---|---|
+| F: one context, new page per navigation, 2 workers | 61 / 4,668 (1.31 %) | 63 / 4,650, 60 / 4,890, 64 / 5,843, 61 / 5,826 (1.1 % to 1.4 % per run) |
+| D: new context per navigation, 4 workers | 22 / 5,110 (0.43 %) | 22 / 5,512, 10 / 3,643, 10 / 4,338, 22 / 5,664 (0.27 % to 0.40 % per run) |
+
+All 83 stalls were `page.goto` timeouts; no other navigation error and no setup error. **The newer pre-release WebKit build still stalls at the same rate.** So no verified fix exists in a stable release (1.65.2 has the same build as the one in use) or in the newest eligible pre-release. This was one build, one run per variant; it shows the stall is present in revision 2403, not that no later build fixes it. The open WebKit bugs in §6 remain the thing to watch.
 
 ## 10. Decisions requested
 
