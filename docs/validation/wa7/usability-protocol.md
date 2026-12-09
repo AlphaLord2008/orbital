@@ -1,6 +1,6 @@
 # WA-7 usability test protocol (draft for the owner's approval)
 
-**Status:** draft, 2026-12-06; updated 2026-12-09 for the owner's NEL and host decisions (§2, §9, §11 items 7 and 8). Nothing here has run. Derived from `docs/roadmap-web-alpha.md` (WA-7, G3) and `docs/requirements-web-alpha.md` §9 (J1–J5). The owner's existing proposal (§15, held in the Claude Desktop project) was **not available to this draft**; the items marked **[reconcile]** are the ones to check against it. The report is `docs/validation/usability-alpha.md`, written after the sessions.
+**Status:** draft, 2026-12-06; updated 2026-12-09 for the owner's NEL and host decisions (§2, §9, §11 items 7 and 8). Nothing here has run. Derived from `docs/roadmap-web-alpha.md` (WA-7, G3) and `docs/requirements-web-alpha.md` §9 (J1–J5). The owner's existing proposal (§15, held in the Claude Desktop project) was **not available to this draft**; the items marked **[reconcile]** are the ones to check against it, **but the whole protocol (session length, moderator rules, probes, severity definitions) is this draft's own and is subject to reconciliation**. The report is `docs/validation/usability-alpha.md`, written after the sessions.
 
 ## 1. Purpose and gate
 
@@ -8,7 +8,7 @@ Find out whether people from the intended audience can complete the first-use jo
 
 ## 2. What is tested
 
-- The **frozen release candidate** (one commit SHA, recorded in the report), served from a host that **does not serve Network Error Logging**: the owner's custom domain once it is operational and its served headers show no `nel` and no `report-to` (owner decision, 2026-12-09: no third-party participant is exposed to a NEL-serving host; `../wa6/nel-preview-test-2026-12-09/`, `../wa6/nel-hosts-2026-12-09/`). **Not** a `workers.dev` host or a Version URL: those serve NEL and the interim deviation for them covers owner-operated WA-6 validation only (`../wa6/device-validation.md` §7, EX-11). **[owner decision]** How the frozen candidate gets onto the custom domain (for example as the live deployment, unannounced) needs the owner's explicit authorization; this draft does not assume it, and the earlier wording "production is not touched" no longer holds if that is the route (decision 7 below).
+- The **frozen release candidate** (one commit SHA, recorded in the report), served from a host that **does not serve Network Error Logging**: the owner's custom domain once it is operational and its served headers show no `nel` and no `report-to` (owner decision, 2026-12-09: no third-party participant is exposed to a NEL-serving host; `../wa6/nel-preview-test-2026-12-09/`, `../wa6/nel-hosts-2026-12-09/`). **Not** a `workers.dev` host or a Version URL: those may serve NEL (observed on the production `workers.dev` host and on one preview host, and not established for the others) and the interim deviation for them covers owner-operated WA-6 validation only (`../wa6/device-validation.md` §7, EX-11). **[owner decision]** How the frozen candidate gets onto the custom domain (for example as the live deployment, unannounced) needs the owner's explicit authorization; this draft does not assume it, and the earlier wording "production is not touched" no longer holds if that is the route (decision 7 below).
 - Desktop browser on a laptop, class A or better. **[reconcile]** Phone sessions (J7) are not in the roadmap's J1–J5 task set; they stay in physical-device validation (`../wa6/device-validation.md`) unless the owner adds one phone session.
 - No code changes between sessions. Findings are fixed after the fifth session, then re-checked.
 
@@ -76,7 +76,7 @@ Rated by the moderator, then confirmed by the owner. **G3:** every critical and 
 
 ## 10. Report template (`docs/validation/usability-alpha.md`)
 
-Release-candidate SHA and preview date; participants (ID, role, device); task outcomes (table: task × participant); probe results; findings (ID, rating, task, evidence, quote, proposed fix, status); changes made and re-check results; owner decision on G3. Facts only: what was observed, not inferred.
+Release-candidate SHA, the host and the date; **per session: the date and time of the header capture and its result (`nel` absent, `report-to` absent)**; participants (ID, role, device); task outcomes (table: task × participant); probe results; findings (ID, rating, task, evidence, quote, proposed fix, status); changes made and re-check results; owner decision on G3. Facts only: what was observed, not inferred.
 
 ## 11. Decisions for the owner
 
@@ -86,5 +86,5 @@ Release-candidate SHA and preview date; participants (ID, role, device); task ou
 4. Whether sessions are recorded (consent needed; kept outside the repository).
 5. Keep J6 in T4, or move it out.
 6. Reconcile this draft with proposal §15 and say which of the two governs.
-7. How the frozen release candidate is served on the custom domain before WA-7 (authorization to deploy it there, unannounced, or another route you name), given that previews and `workers.dev` serve NEL and the production `workers.dev` address is to be disabled after the custom domain is verified. No Worker script and no extra infrastructure are assumed.
+7. How the frozen release candidate is served on the custom domain before WA-7 (authorization to deploy it there, unannounced, or another route you name), given that previews and `workers.dev` hosts may serve NEL (observed on the hosts tested) and the production `workers.dev` address is to be disabled after the custom domain is verified. No Worker script and no extra infrastructure are assumed.
 8. Whether a failed header capture on the day (NEL present) postpones the session, as drafted in §9.
