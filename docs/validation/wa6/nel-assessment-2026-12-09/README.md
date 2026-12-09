@@ -63,7 +63,7 @@ Three decisions, in order of how little they change:
    - Until then, the temporary domain keeps the header. The deviation under reading B would be recorded in the device and release checklists (not done: no checklist mentions NEL and this PR changes none). My inference, not stated in the roadmap, is that the temporary domain is used for previews and the usability test rather than the public release. **WA-7 sessions involve real participants:** under reading B, running them with NEL on needs the owner's explicit written approval of the interim deviation, recorded as ADR-0003 §4a was, not just a note here.
 3. **Optional, only if the owner authorizes a preview deployment:** one test on a preview Version URL of `! nel` and `! report-to` in `_headers`. If the headers disappear, that is a two-line fix that works on `workers.dev` too and removes the interim deviation; if not, nothing changes. The documentation suggests it will not work, so I do not expect it to.
 
-Not proposed: reinterpreting either requirement myself, adding a Worker, changing the CSP (it does not govern these reports), or disabling anything in the Cloudflare account (not mine to touch).
+Not proposed: reinterpreting either requirement myself, adding a Worker, changing the CSP (on the evidence in §1 it likely does not govern these reports; not tested, see §7), or disabling anything in the Cloudflare account (not mine to touch).
 
 ## 6. Implications to record
 
@@ -79,3 +79,16 @@ Not proposed: reinterpreting either requirement myself, adding a Worker, changin
 - Any NEL report actually being sent by a browser to this site: not observed; only the headers were.
 - Desktop Safari's support (not in the results; Firefox and Safari on iOS are listed as unsupported).
 - Preview Version URLs: not checked.
+
+## Owner's decision (2026-12-09, appended)
+
+The owner chose **Interpretation B** (reading B in §3): WA-N5 and WA-E7 apply to runtime requests from the user's browser, including hosting-provider telemetry. §5.1 above is left as written (evidence is append-only); this section supersedes it. Consequences, as stated by the owner:
+
+- **Disabling NEL on the public production domain is a release requirement.**
+- **The `workers.dev` and preview-URL implications are investigated separately** (the second step below).
+- **No Worker script** is introduced, and no existing privacy requirement is weakened.
+- **One isolated preview deployment is authorized** to test whether `! nel` and `! report-to` in `_headers` remove the headers. Production deployment is not enabled.
+- The corrected assessment gets an independent re-check (done: the one open finding, the unhedged CSP clause, is fixed above).
+- NEL work stays separate from the COOP implementation.
+
+What follows from B for this document: the options in §5.2 are no longer conditional on the reading. The release gate (NEL off on the custom-domain host, verified in the served headers, with a dated capture) is required; the choice about the `workers.dev` hosts (turn them off, accept and record, ask Cloudflare, or the `_headers` detach if the preview test shows it works) is still open and is taken with the results of the preview test; and running WA-7 sessions or other tests with real people on a host that still serves NEL needs the owner's explicit written approval of the interim deviation (§5.2).
