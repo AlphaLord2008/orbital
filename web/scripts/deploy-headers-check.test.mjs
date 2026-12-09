@@ -26,7 +26,6 @@ const GOOD = [
   'HTTP/2 200',
   "content-security-policy: default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'",
   'x-content-type-options: nosniff',
-  'cross-origin-opener-policy: same-origin',
   'strict-transport-security: max-age=31536000; includeSubDomains',
   '',
 ].join('\n');
@@ -107,5 +106,18 @@ describe('Deploy workflow: served-header checks', () => {
 
   it('fails when nosniff is missing', () => {
     expect(run(GOOD.replace('x-content-type-options: nosniff\n', '')).status).not.toBe(0);
+  });
+
+  // ADR-0006 amendment 4a: no Cross-Origin-Opener-Policy. Every earlier check passes in these, so
+  // only the COOP check can reject them; any value counts, and the name in any case.
+  it('fails when a Cross-Origin-Opener-Policy header is served', () => {
+    const r = run(`${GOOD}cross-origin-opener-policy: same-origin\n`);
+    expect(r.status).not.toBe(0);
+    expect(r.out).toMatch(/opener-policy/i);
+  });
+
+  it('fails for any Cross-Origin-Opener-Policy value, in any case', () => {
+    expect(run(`${GOOD}Cross-Origin-Opener-Policy: unsafe-none\n`).status).not.toBe(0);
+    expect(run(`${GOOD}CROSS-ORIGIN-OPENER-POLICY: same-origin-allow-popups\n`).status).not.toBe(0);
   });
 });
