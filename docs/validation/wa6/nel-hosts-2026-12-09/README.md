@@ -54,4 +54,3 @@ Nothing here weakens WA-N5 or WA-E7; O4 and O5 are interim states that need the 
 ## Update (2026-12-09, later): the PR #39 result is in
 
 Recorded in `../nel-preview-test-2026-12-09/`. On the one preview host tested, `! nel` and `! report-to` in `_headers` did **not** remove the headers although the positive control worked: O2 does not work there, and it is not generalized to other hosts. That host does send NEL (previously unobserved for previews). The "not established" items about `_headers` detach and about whether preview hosts send NEL are answered for that host only; the rest of §4 stands. The text above is the state before the result.
-
