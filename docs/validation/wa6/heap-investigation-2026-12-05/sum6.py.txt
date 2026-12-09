@@ -1,0 +1,17 @@
+import json,collections
+R=[json.loads(l) for l in open('results6.jsonl')]
+by=collections.defaultdict(list)
+for r in R:
+    if r['errors']: print('PAGE ERRORS',r['label'],r['errors'][:2])
+    by[(r['scenario'],r['label'])].append(r['phase'])
+for (sc,v),ps in sorted(by.items()):
+    print('\n##',sc,v,len(ps))
+    for n in ps[0]:
+        x=ps[0][n]
+        if isinstance(x,dict) and 'peakTotalMB' in x:
+            g=lambda k:[p[n].get(k) for p in ps]
+            w=max(ps,key=lambda p:p[n]['peakTotalMB'])[n]['atPeak']
+            print(' ',n[:62].ljust(62),'peak',g('peakTotalMB'),'safe',g('transferSafePeakMB'),'| worst main heap',w['mainHeap'],'mAB',w['mainAB'],'wk',w['workerHeap']+w['workerAB'])
+    for k in ('csvExportMs','inputsKept'):
+        if k in ps[0]: print(' ',k,[p.get(k) for p in ps])
+    if 'csvSha_cap' in ps[0]: print('  sha',set(p['csvSha_cap']['sha256'][:12]+' '+str(p['csvSha_cap']['bytes']) for p in ps),'click',[p['csvLatency_cap']['downloadClickMs'] for p in ps])

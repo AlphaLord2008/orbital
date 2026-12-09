@@ -1,0 +1,41 @@
+// Time-boxed investigation: what allocates on the JS heap in the three over-budget scenarios.
+import { createRequire } from 'node:module';
+const { chromium } = createRequire('<repo>/web/apps/web/package.json')('@playwright/test');
+const [port, scenario, dbg] = process.argv.slice(2);
+const base = `http://127.0.0.1:${port}`;
+const revs = scenario.startsWith('revs');
+const browser = await chromium.launch({ channel: 'chromium', args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', `--remote-debugging-port=${dbg}`] });
+const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, acceptDownloads: true })).newPage();
+await page.goto(`${base}/?v=1&h=400000&k=1&dt=${revs ? 60 : 1}&d=${revs ? '60000000s' : '1000000s'}&m=e`);
+await page.locator('main[data-run-seq]').waitFor({ timeout: 60000 });
+const { webSocketDebuggerUrl } = await (await fetch(`http://127.0.0.1:${dbg}/json/version`)).json();
+const ws = new WebSocket(webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));
+let id = 0; const waiting = new Map(); const workers = [];
+ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { waiting.get(m.id)?.(m); waiting.delete(m.id); } if (m.method === 'Target.attachedToTarget' && m.params.targetInfo.type === 'worker') workers.push(m.params.sessionId); };
+const send = (method, params = {}, sessionId) => new Promise((r) => { const i = ++id; waiting.set(i, r); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
+const t = (await send('Target.getTargets')).result.targetInfos.find((x) => x.type === 'page' && x.url.startsWith(base));
+const main = (await send('Target.attachToTarget', { targetId: t.targetId, flatten: true })).result.sessionId;
+await send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }, main);
+await new Promise((r) => setTimeout(r, 1500));
+const worker = workers[0];
+const typeAlt = async (km) => { const c = page.getByRole('button', { name: /Scenario$/ }); if ((await c.getAttribute('aria-expanded')) !== 'true') await c.click(); const a = page.getByRole('dialog', { name: 'Scenario' }).getByLabel('Altitude', { exact: true }); await a.fill(km.toFixed(3)); await a.press('Enter'); };
+const shows = (km) => page.waitForFunction((r0) => document.querySelector('main').dataset.runR0 === r0, String(6378137 + km * 1000), { timeout: 60000 });
+for (const s of [main, worker]) { await send('HeapProfiler.enable', {}, s); await send('HeapProfiler.startSampling', { samplingInterval: 65536, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }, s); }
+let did;
+if (scenario === 'revs-rapid') { for (let i = 0; i < 40; i++) { await typeAlt(1400 + 7 * i); await page.waitForTimeout(80); } await shows(1673); did = '40 inputs, 80 ms apart'; }
+else { for (let c = 0; c < 3; c++) { await page.keyboard.press('Escape'); await page.getByRole('button', { name: 'Data view' }).click(); const d = page.waitForEvent('download', { timeout: 120000 }); await page.getByRole('button', { name: /Download CSV/ }).click(); await page.getByRole('dialog', { name: 'Data view' }).getByRole('button', { name: 'Close' }).click(); for (let i = 0; i < 5; i++) { await typeAlt(900 + c * 50 + i * 7); await page.waitForTimeout(40); } await (await d).path(); await shows(900 + c * 50 + 28); await page.waitForTimeout(600); } did = '3 export cycles, 5 inputs each'; }
+const out = { scenario, did };
+for (const [name, s] of [['main', main], ['worker', worker]]) {
+  const prof = (await send('HeapProfiler.stopSampling', {}, s)).result.profile;
+  const by = new Map(); let total = 0;
+  const walk = (n, stack) => { const f = n.callFrame; const label = `${f.functionName || '(anonymous)'}${f.url ? ' @' + f.url.split('/').pop().replace(/-[A-Za-z0-9_-]{8}\.js/, '.js') + ':' + (f.lineNumber + 1) : ''}`; const next = f.url ? [...stack, label] : stack.concat(f.functionName && f.functionName !== '(root)' ? [label] : []); if (n.selfSize) { total += n.selfSize; const key = next.slice(-3).reverse().join('  <  ') || label; by.set(key, (by.get(key) ?? 0) + n.selfSize); } for (const c of n.children) walk(c, next); };
+  walk(prof.head, []);
+  out[name] = { allocatedMB: Math.round(total / 1e6), top: [...by].sort((a, b) => b[1] - a[1]).slice(0, 9).map(([k, v]) => `${(v / 1e6).toFixed(0)} MB  ${k}`) };
+}
+out.domNodes = await page.evaluate(() => document.getElementsByTagName('*').length);
+out.stripLines = await page.evaluate(() => document.querySelectorAll('.strip__tick').length);
+const live = {};
+for (const [n, s] of [['main', main], ['worker', worker]]) { await send('HeapProfiler.collectGarbage', {}, s); await send('HeapProfiler.collectGarbage', {}, s); const r = (await send('Runtime.getHeapUsage', {}, s)).result; live[n] = { heapMB: Math.round(r.usedSize / 1e6), buffersMB: Math.round(r.backingStorageSize / 1e6) }; }
+out.liveAfterForcedGC = live;
+console.log(JSON.stringify(out, null, 1));
+ws.close(); await browser.close();

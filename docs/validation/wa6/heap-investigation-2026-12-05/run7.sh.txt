@@ -1,0 +1,12 @@
+set -u
+S=<scratch>/s6
+R=<repo>
+p=4850; d=9850
+one() { p=$((p+1)); d=$((d+1)); node $R/web/scripts/serve-dist.mjs $S/dist-$1 $p >/dev/null 2>&1 & SP=$!; sleep 1
+  s=large; [ $2 = m6-revs.mjs ] && s=revs
+  perl -e 'alarm 200; exec @ARGV' node $S/$2 $p $1 $s $d >> $S/results6.jsonl 2>> $S/errors6.log || echo "FAILED $1 $2" >> $S/errors6.log
+  kill $SP; wait $SP 2>/dev/null; echo "done $1 $2 $(date +%H:%M:%S)"; }
+for rep in 1 2 3 4; do one csvsmall m6.mjs; done
+for rep in 1 2 3 4 5; do one csvsmall m6-revs.mjs; one csvsmall+ticks m6-revs.mjs; done
+one csvsmall+ticks m6.mjs; one csvsmall+ticks m6.mjs
+exit 0

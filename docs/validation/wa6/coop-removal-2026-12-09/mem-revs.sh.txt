@@ -1,0 +1,20 @@
+#!/bin/bash
+# The 10,800-revolution session (closest to the 250 MB budget), before and after, interleaved.
+S=<scratch>/s10
+R=<home>/Developer/wt-coopimpl
+H=<scratch>/s5/m5-revs.mjs
+OUT=$S/mem-revs-results.jsonl; ERR=$S/mem-revs-errors.log
+p=4700; d=9700
+one() {
+  p=$((p+1)); d=$((d+1))
+  (cd $R/web/apps/web && fnm exec --using=../../../.nvmrc -- node ../../scripts/serve-dist.mjs "$2" $p >/dev/null 2>&1) & SP=$!
+  sleep 2
+  perl -e 'alarm 600; exec @ARGV' node $H $p "$1" revs $d >> $OUT 2>> $ERR || echo "FAILED $1 revs" >> $ERR
+  kill $SP 2>/dev/null; wait $SP 2>/dev/null
+  echo "done $1 revs $(date +%H:%M:%S)"
+}
+for round in 1 2 3; do
+  one before $S/parity-before
+  one after $S/parity-after
+done
+echo finished $(date +%H:%M:%S)

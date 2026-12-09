@@ -1,0 +1,26 @@
+#!/bin/bash
+# Memory sessions on Chromium: the same build served with the old _headers (before, COOP) and the new
+# one (after, none). Harness: the recorded m5.mjs (peak V8 heap + array buffers, main + worker, raw CDP).
+S=<scratch>/s10
+R=<home>/Developer/wt-coopimpl
+H=<scratch>/s5/m5.mjs
+OUT=$S/mem-results.jsonl; ERR=$S/mem-errors.log
+p=4600; d=9600
+one() { # label dist scenario
+  p=$((p+1)); d=$((d+1))
+  (cd $R/web/apps/web && fnm exec --using=../../../.nvmrc -- node ../../scripts/serve-dist.mjs "$2" $p >/dev/null 2>&1) & SP=$!
+  sleep 2
+  echo "{\"label\":\"$1\",\"scenario\":\"$3\"}" >> $OUT
+  perl -e 'alarm 420; exec @ARGV' node $H $p "$1" $3 $d >> $OUT 2>> $ERR || echo "FAILED $1 $3" >> $ERR
+  kill $SP 2>/dev/null; wait $SP 2>/dev/null
+  echo "done $1 $3 $(date +%H:%M:%S)"
+}
+for round in 1 2; do
+  one before $S/parity-before ordinary
+  one after  $S/parity-after  ordinary
+  one before $S/parity-before large
+  one after  $S/parity-after  large
+done
+one after $S/parity-after ordinary
+one after $S/parity-after large
+echo finished $(date +%H:%M:%S)
