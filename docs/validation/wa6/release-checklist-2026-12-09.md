@@ -11,7 +11,7 @@ Constraints that hold throughout: no production deployment, merge, domain purcha
 | CSV memory fix (1,000-row chunks) | Done: budget met on class A Chromium (peak ≤ 240 MB; ≤ 231 MB after the COOP change) | `csv-chunk-2026-12-06/`, `coop-removal-2026-12-09/` |
 | ADR-0006 amendment 4a (COOP removed), Deploy header checks corrected | Merged; not yet deployed | ADR-0006 §4a, `deploy-header-check-2026-12-08/` |
 | WebKit navigation stall isolated to COOP (reproduction; monitored in CI) | Open as monitoring only | `webkit-goto-2026-12-08/` |
-| NEL: `_headers` detach does not remove it on the tested preview host | Closed investigation | `nel-preview-test-2026-12-09/` (PR #42) |
+| NEL: `_headers` detach does not remove it on the tested preview host | Investigation closed by the owner; the evidence note is in PR #42 and **is not on `main` until #42 is merged** | `nel-preview-test-2026-12-09/` (PR #42, pending) |
 | Accessibility in CI (axe 0, Lighthouse), phone sheet and 44 px target fixes, scene geometry, CSV hold | Done in CI and emulation; no real phone yet | roadmap WA-6 status |
 
 ## B. Genuine release blockers
@@ -21,8 +21,8 @@ Each is needed before the public release, on the owner's own criteria (WA-6 acce
 **B1. Host and NEL (owner's release requirement)**
 
 1. Custom domain chosen and configured on a Cloudflare zone (owner; purchase and DNS are the owner's, not mine). Brought forward by the owner's decision so WA-7 can run with NEL disabled.
-2. NEL disabled on the custom domain through the documented zone setting, **verified by capturing the served headers** (no `nel`, no `report-to`). Not run. Support opt-out is the fallback (`nel-assessment-2026-12-09/`).
-3. Production `workers.dev` address disabled (`workers_dev: false`) after the custom domain is operational and verified. **Preview URLs are not assumed to keep working** (Cloudflare's pages do not say whether an explicit `preview_urls: true` works with `workers_dev: false`; `nel-hosts-2026-12-09/` and the docs read on 2026-12-09). This needs an engineering PR before it is done: `deploy.yml`, `docs/deploy.md`, the Lighthouse and header-check steps and the RC procedure all point at `workers.dev` addresses and must be re-pointed at the custom domain or removed, with the owner's approval of the changed Deploy workflow. I can prepare that PR once the domain name is known.
+2. NEL disabled on the custom domain through the documented zone setting, **verified by capturing the served headers** (no `nel`, no `report-to`). Not run. The support opt-out is a **proposed** fallback, not a decision (`nel-assessment-2026-12-09/`).
+3. Production `workers.dev` address disabled (`workers_dev: false`) after the custom domain is operational and verified. **Preview URLs are not assumed to keep working**: whether an explicit `preview_urls: true` works with `workers_dev: false` is **not established**. This is a change to the hosting design, so it needs an **ADR-0006 revision with the owner's approval** (the decision names a Version URL per pull request and the Deploy workflow's PR job uses it), plus a PR re-pointing `deploy.yml`, `docs/deploy.md`, the Lighthouse and header-check steps and the RC procedure at the custom domain or removing them, with the owner's approval of the changed Deploy workflow. It must not take effect while owner-operated B2 runs still depend on the preview host (or those runs move to the custom domain). I can prepare both once the domain name is known.
 4. Header parity on the deployed host: COOP absent (including any COOP Cloudflare might add), the other ADR-0006 §4 headers present, no cookies. Not run; needs the owner's deployment.
 
 **B2. WA-6 device and browser validation (owner-operated; `device-validation.md`)**
@@ -32,10 +32,10 @@ Each is needed before the public release, on the owner's own criteria (WA-6 acce
 | B2.1 | Release candidate frozen: the commit on `main` after the approved WA-6 PRs, CI green on exactly it; hash recorded | open (owner merges; the RC preview upload is on hold until the open product decisions are settled) |
 | B2.2 | Class A (the Mac): automated hardware run on the RC, Lighthouse on the RC | not run on a release candidate |
 | B2.3 | Classes B, C, D: measure (a laptop, a phone, an Android), or approve an exception: EX-1 (no class B), EX-2 (no class C; **not recommended**), EX-3 (no class D). The owner decides each by naming its ID | open (no device runs yet) |
-| B2.4 | Stock Safari on macOS **and** on iPhone: the approved 50-load compatibility check, plus the J1–J8 flow (WA-N4). **No exception** (EX-5 unapproved) | not run |
+| B2.4 | Stock Safari on macOS **and** on iPhone: the approved 50-load compatibility check, plus the stock-browser journeys J1–J6 and J8 and the CSV check (`device-validation.md` §5). **No exception** (EX-5 unapproved) | not run |
 | B2.5 | Stock Firefox, Chrome and Edge as installed (WA-N4); Firefox 3D needs WebGL 2 (verified only with Playwright's Firefox on a GPU) | not run |
 | B2.6 | Screen readers (WA-A10): VoiceOver with Safari on macOS and iOS; NVDA with Firefox and with Chrome on Windows. EX-4 (no Windows machine) is an owner decision; borrowing a machine is preferable | not run |
-| B2.7 | Layout and touch on real phones (L1–L8), M8 memory on each device, J7 (≥ 30 fps on class C) | not run |
+| B2.7 | Layout and touch (L1–L8 on the devices each row names; L1 is desktop), M8 memory on each device, J7 (≥ 30 fps on class C) | not run |
 | B2.8 | Exceptions decided and recorded: EX-1 to EX-6, EX-8, EX-10, and EX-9's remaining device measurement (an exception is never "passed"; named in the release notes and "Known limits") | open |
 
 **Interim NEL deviation for B2 (owner-approved 2026-12-09; EX-11 in `device-validation.md` §7):** owner-operated WA-6 device and browser validation only, on `workers.dev` or Version URL hosts that still serve NEL; **expires at the public release**; no third-party participant on such a host; record the host on every run; not compliance, only a bounded deviation.
@@ -46,8 +46,11 @@ Each is needed before the public release, on the owner's own criteria (WA-6 acce
 2. The frozen release candidate is served on the custom domain with NEL verified off **on the day of each session** (owner authorization needed for how it gets there; see §11 item 7 of the protocol).
 3. Five participants recruited by the owner; dry run with the owner as participant; five sessions; findings rated; the report `docs/validation/usability-alpha.md` written from the template.
 4. **G3:** every critical and high finding fixed and re-checked, or accepted by the owner in writing.
+5. **A fix after the sessions produces a new build.** The final build to be released needs, at minimum, the Safari 50-load check on it (B2.4: it is "against the build to be released") and header parity (B1.4), plus CI green on that exact commit; whether anything else from B2 must be repeated is an **owner decision**, recorded before the tag.
 
 **B4. Release (WA-8) quality steps the owner needs before authorizing the tag**
+
+0. The roadmap's WA-8 "release-quality checklist (proposal §18)" is not in this repository, like §15 for WA-7: the owner reconciles it with this list.
 
 1. `/orbital-release-check` reports Go (I run it; the Go/No-Go decision and everything below are the owner's).
 2. Release notes and the methodology "Known limits" name every approved exception and the unmeasured items (Safari and Firefox memory, classes not measured).
@@ -62,14 +65,14 @@ Each is needed before the public release, on the owner's own criteria (WA-6 acce
 | Altitude-strip rebuild optimization (heap investigation) | Budget met without it |
 | Memory measurements on Safari, Firefox, and slower devices beyond what B2 requires | Recorded as "not run" in the notes; part of B2.3 where a device is measured |
 | Medium and low usability findings | Go to `BACKLOG.md` (protocol §8) |
-| Monitoring the WebKit stall upstream (bug 327297); reinstating COOP or COEP | Re-evaluate only on a feature that needs isolation (ADR-0006 §4a) |
+| Monitoring the WebKit stall upstream (bug 327297); reinstating COOP or COEP | Reinstatement and re-evaluation follow the triggers in ADR-0006 §4a (including a stable WebKit that does not stall, and a recurrence after removal); not paraphrased here |
 | Playwright upgrade past 1.65.1 | Stable version retained by the owner's decision |
 | 60 s demo recording and PROJECT_INDEX update (WA-8) | Roadmap lists them in WA-8; they are not quality gates. **Owner to say** whether they must precede the tag |
 
 ## D. Suggested order (shortest responsible path)
 
-1. Owner: merge PR #42; decide the custom-domain name and, when ready, purchase and configure it (owner's action). In parallel, owner reviews PR #28 and this checklist.
-2. Claude, once the name is known: the Deploy workflow and docs PR for the custom domain (B1.3), and the header-capture command for B1.2 and B1.4.
-3. Owner: authorize the RC on the custom domain; capture headers (B1.2, B1.4); then run B3 sessions.
-4. In parallel with 1 to 3, owner-operated B2 device runs on the existing RC preview host under EX-11, and exception decisions (B2.3, B2.6, B2.8).
-5. After G3 and WA-6 acceptance: B4, then the owner's release authorization. EX-11 expires at that release.
+1. Owner: merge PR #42 (independent review done; CI must be green); decide the custom-domain name and, when ready, purchase and configure it (owner's action). In parallel, owner reviews PR #28 and this checklist.
+2. Claude, once the name is known: the ADR-0006 revision and the Deploy workflow and docs PR for the custom domain (B1.3), and the header-capture command for B1.2 and B1.4.
+3. Owner-operated B2 device runs on the existing RC preview host under EX-11, and the exception decisions (B2.3, B2.6, B2.8). **WA-6 acceptance, or the owner's explicit approval of its remaining exceptions, is the entry condition for WA-7 sessions** (protocol §9); the two overlap only if the owner decides so and amends the protocol.
+4. Owner: authorize the RC on the custom domain; capture headers (B1.2, B1.4); then run the B3 sessions.
+5. G3, then any rebuild (B3.5), then B4 and the owner's release authorization. EX-11 expires at that release.
