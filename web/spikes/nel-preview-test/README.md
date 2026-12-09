@@ -16,6 +16,12 @@ fnm exec --using=../../../.nvmrc -- npx --yes wrangler@4.165.0 versions upload \
 python3 -I capture.py <the Version URL printed above> /tmp/nel-capture.txt
 ```
 
-Reading the table: `x-nel-test-broad` present on `/control/a.txt` and absent on `/detach-*` shows detach works on rule-added headers. If `nel` and `report-to` are also absent on `/detach-*`, the `_headers` detach removes NEL on that host; if they stay present, it does not. `/` and `/nope-404` show what the host adds by default (the 404 shows whether `_headers` and the edge headers reach not-found responses).
+Before and after the upload, check that production is unchanged (curl only, as in `docs/deploy.md`: fetch the production page and compare the entry bundle name; an uploaded version is not live, so it must not change).
+
+Reading the result. `capture.py` retries (a just-uploaded version can answer 404 for a few seconds) and then prints either a table with a per-folder verdict or **INCONCLUSIVE** (exit code 1). It is conclusive only when all four content paths return 200, `x-nel-test-broad` is present on `/control/a.txt`, and `nel` and `report-to` are present on `/` and `/control/a.txt`. Anything else, including NEL being absent everywhere on the preview host (not yet observed; see `nel-assessment-2026-12-09/` §7), is inconclusive: do not read the detach paths. When conclusive: `x-nel-test-broad` gone from `/detach-*` shows detach works on rule-added headers; if `nel` and `report-to` are also gone there, `_headers` detach removes NEL on that host; if they stay, it does not. `/nope-404` shows what the host adds to a not-found response in **this** test configuration, which has no `not_found_handling`; production uses `"404-page"`, so it does not describe production's 404 path.
+
+Redaction in `capture.py` covers the host, the NEL report token, `cf-ray` and cookie values, but it is a script: **the owner reads the raw capture file before anything is committed.**
+
+What this procedure changes. It adds one non-live version to the existing `orbital-web` Worker's version list; it does not put it live, and live traffic is unchanged. Remaining points: that version becomes the Worker's latest version, and promoting it from the dashboard or with a wrangler versions command would make the test site live, so nobody should; and the alias `nel-detach-test-orbital-web...` stays reachable (unlisted, not private). Its content is harmless (no ORBITAL code).
 
 Not part of the product; nothing here is built or published by CI.
