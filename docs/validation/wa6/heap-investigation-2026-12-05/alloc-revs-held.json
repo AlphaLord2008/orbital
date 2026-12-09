@@ -1,0 +1,44 @@
+{
+ "scenario": "revs-held",
+ "did": "3 export cycles, 5 inputs each",
+ "main": {
+  "allocatedMB": 2276,
+  "top": [
+   "767 MB  runCsv @index.js:36516",
+   "436 MB  String  <  runCsv @index.js:36516",
+   "288 MB  (anonymous) @index.js:38665  <  map  <  AltitudeStrip @index.js:38629",
+   "221 MB  updateProperties @design-system.js:9447  <  commitMutationEffectsOnFiber @design-system.js:7006  <  recursivelyTraverseMutationEffects @design-system.js:6970",
+   "101 MB  envelopeOf @index.js:38332  <  altitudeEnvelope @index.js:38348  <  (anonymous) @index.js:38634",
+   "88 MB  map  <  AltitudeStrip @index.js:38629  <  renderWithHooks @design-system.js:3819",
+   "65 MB  next  <  AltitudeStrip @index.js:38629  <  renderWithHooks @design-system.js:3819",
+   "63 MB  AltitudeStrip @index.js:38629  <  renderWithHooks @design-system.js:3819  <  updateFunctionComponent @design-system.js:5218",
+   "49 MB  hypot  <  envelopeOf @index.js:38332  <  altitudeEnvelope @index.js:38348"
+  ]
+ },
+ "worker": {
+  "allocatedMB": 1823,
+  "top": [
+   "453 MB  rdp @sim.worker.js:637  <  (anonymous) @sim.worker.js:824  <  map",
+   "241 MB  propagateChunks @sim.worker.js:106  <  next  <  run @sim.worker.js:797",
+   "219 MB  hypot  <  rdp @sim.worker.js:637  <  (anonymous) @sim.worker.js:824",
+   "195 MB  rdp @sim.worker.js:637  <  decimate @sim.worker.js:672  <  (anonymous) @sim.worker.js:824",
+   "150 MB  runDiagnostics @sim.worker.js:527  <  run @sim.worker.js:797",
+   "122 MB  (anonymous) @sim.worker.js:824  <  map  <  run @sim.worker.js:797",
+   "118 MB  propagateChunks @sim.worker.js:106  <  run @sim.worker.js:797",
+   "90 MB  hypot  <  rdp @sim.worker.js:637  <  decimate @sim.worker.js:672",
+   "75 MB  hypot  <  runDiagnostics @sim.worker.js:527  <  run @sim.worker.js:797"
+  ]
+ },
+ "domNodes": 9660,
+ "stripLines": 9435,
+ "liveAfterForcedGC": {
+  "main": {
+   "heapMB": 17,
+   "buffersMB": 59
+  },
+  "worker": {
+   "heapMB": 0,
+   "buffersMB": 0
+  }
+ }
+}

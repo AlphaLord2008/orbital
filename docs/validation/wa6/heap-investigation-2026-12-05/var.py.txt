@@ -1,0 +1,49 @@
+# Scratch variants for the investigation only; never committed.
+import sys
+def edit(p, a, b):
+    s = open(p).read(); assert s.count(a) == 1, (p, a); open(p, 'w').write(s.replace(a, b))
+for v in sys.argv[1].split('+'):
+    if v == 'ticks':  # build the revolution lines once per run and width, not on every playback frame
+        p = 'apps/web/src/ui/Transport.tsx'
+        edit(p, "  const ticks = p.bound ? [...p.starts].slice(1).map((s) => ((s * p.dt) / p.tEnd) * w) : [];\n",
+             """  const result = p.result;
+  const tickLines = useMemo(
+    () =>
+      result?.exact.classification === 'bound' && result.status === 'completed'
+        ? [...result.revStarts].slice(1).map((s, i) => {
+            const x = ((s * result.run.dt) / result.tEnd) * w;
+            return <line key={i} className="strip__tick" x1={x} x2={x} y1={0} y2={height} />;
+          })
+        : [],
+    [result, w, height],
+  );
+""")
+        edit(p, """            {ticks.map((x, i) => (
+              <line key={i} className="strip__tick" x1={x} x2={x} y1={0} y2={height} />
+            ))}
+""", "            {tickLines}\n")
+        p = 'apps/web/src/ui/Figures.tsx'
+        s = open(p).read()
+        i = s.index('            {revs.map((k0, i) => (')
+        j = s.index('            ))}\n', i) + len('            ))}\n')
+        block = s[i:j]
+        s = s[:i] + '            {revLines}\n' + s[j:]
+        s = s.replace("  const jNow = Math.min(cols - 1, Math.floor(p.frac * cols));\n", """  const jNow = Math.min(cols - 1, Math.floor(p.frac * cols));
+  const revLines = useMemo(() => {
+    if (!r || !(r.exact.classification === 'bound' && r.status === 'completed')) return null;
+    const revs = [...r.revStarts].slice(1);
+    const X = (t: number) => GL + (t / r.tEnd) * w;
+    const p = { dt: r.run.dt };
+    return revs.map((k0, i) => (
+""" + block.split('\n', 1)[1].rsplit('            ))}\n', 1)[0] + """    ));
+  }, [r, w]);
+""", 1)
+        s = s.replace("  const revs = p.bound ? [...p.starts].slice(1) : [];\n", '')
+        open(p, 'w').write(s)
+    if v == 'csvbytes':  # encode small batches into one reused buffer, so text never outlives a scavenge
+        p = 'apps/web/src/sim/csv.ts'
+        edit(p, "      let chunk = '';\n      for (let k = i; k < Math.min(n, i + ROWS_PER_CHUNK); k++)\n        chunk += `${String(r.t[k])},${String(r.x[k])},${String(r.y[k])},${String(r.vx[k])},${String(r.vy[k])}\\n`;\n      parts.push(new Blob([chunk]));\n",
+             "      let used = 0;\n      const end = Math.min(n, i + ROWS_PER_CHUNK);\n      for (let j = i; j < end; j += 200) {\n        let text = '';\n        for (let k = j; k < Math.min(end, j + 200); k++)\n          text += `${String(r.t[k])},${String(r.x[k])},${String(r.y[k])},${String(r.vx[k])},${String(r.vy[k])}\\n`;\n        used += encoder.encodeInto(text, bytes.subarray(used)).written;\n      }\n      parts.push(new Blob([bytes.subarray(0, used)]));\n")
+        edit(p, "    const n = r.x.length;\n", "    const n = r.x.length;\n    const encoder = new TextEncoder();\n    const bytes = new Uint8Array(ROWS_PER_CHUNK * 128);\n")
+    if v == 'csvsmall':  # only smaller chunks
+        edit('apps/web/src/sim/csv.ts', 'const ROWS_PER_CHUNK = 20_000;', 'const ROWS_PER_CHUNK = 1_000;')
