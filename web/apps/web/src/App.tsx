@@ -9,8 +9,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { TierBadge } from './evidence/TierBadge';
 import { Overlay } from './scene/Overlay';
 import { Scene } from './scene/Scene';
+import { ownership } from './sim/lifetime';
 import { type CameraPreset, type Mode, type Tab, useStore } from './state/store';
 import { Dialogs } from './ui/Dialogs';
+import { useCsv } from './ui/downloadCsv';
 import {
   BuildMeta,
   DiagnosticsTab,
@@ -150,6 +152,16 @@ function Header({ phone }: { phone: boolean }) {
       <header className="hud-header hud-header--phone hud-layer" data-occludes="top">
         <Wordmark tagline={false} />
         <ModeSwitch touch />
+        <button
+          className="navbtn navbtn--icon navbtn--touch"
+          aria-label="Data view"
+          title="Data view"
+          onClick={() => {
+            setDialog('data');
+          }}
+        >
+          <I.Table />
+        </button>
         <a
           className="navbtn navbtn--icon navbtn--touch"
           href="methodology.html"
@@ -477,36 +489,78 @@ function EarthCaption() {
   );
 }
 
+/** Exports of ordinary runs are over before a notice could be read. */
+const LONG_EXPORT_ROWS = 100_000;
+
+/** Not a live region itself: a waiting change is announced by the store (`announce`). */
+function ExportNotice() {
+  const held = useStore((s) => s.held);
+  return (
+    <div className="orb-banner">
+      <div className="orb-banner__body">
+        <p className="orb-banner__text">
+          Writing the CSV.{' '}
+          {held
+            ? 'Your latest change runs as soon as the file is ready.'
+            : 'New runs wait until the file is ready.'}
+        </p>
+      </div>
+      {held ? (
+        <button
+          className="orb-btn orb-btn--quiet orb-btn--sm"
+          onClick={() => {
+            useStore.getState().cancelRun();
+          }}
+        >
+          Discard change
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Notices over the scene. The export notice comes first and is its own element, so another notice
+ * appearing or going (a field error clears as a popover closes) neither hides it nor moves its
+ * button while it is being pressed.
+ */
 function SceneBanner() {
   const fieldError = useStore((s) => s.fieldError);
   const linkError = useStore((s) => s.linkError);
-  if (linkError)
-    return (
-      <div className="orb-banner orb-banner--warning scene-banner" role="alert">
-        <div className="orb-banner__body">
-          <p className="orb-banner__text">
-            This link could not be opened. {linkError} Showing the reference case V0 instead.
-          </p>
-        </div>
-        <button
-          className="orb-iconbtn"
-          aria-label="Dismiss"
-          onClick={() => {
-            useStore.setState({ linkError: null });
-          }}
-        >
-          <I.Close />
-        </button>
-      </div>
-    );
-  if (!fieldError) return null;
+  const exporting = useStore((s) => s.exporting);
+  const held = useStore((s) => s.held);
+  const rows = useCsv((s) => s.rows);
+  const writing = exporting && (held || rows >= LONG_EXPORT_ROWS);
+  if (!writing && !linkError && !fieldError) return null;
   return (
-    <div className="orb-banner orb-banner--warning scene-banner" role="status">
-      <div className="orb-banner__body">
-        <p className="orb-banner__text">
-          Showing the last valid run · fix the {fieldError.label.toLowerCase()} in the scenario
-        </p>
-      </div>
+    <div className="scene-banner">
+      {writing ? <ExportNotice /> : null}
+      {linkError ? (
+        <div className="orb-banner orb-banner--warning" role="alert">
+          <div className="orb-banner__body">
+            <p className="orb-banner__text">
+              This link could not be opened. {linkError} Showing the reference case V0 instead.
+            </p>
+          </div>
+          <button
+            className="orb-iconbtn"
+            aria-label="Dismiss"
+            onClick={() => {
+              useStore.setState({ linkError: null });
+            }}
+          >
+            <I.Close />
+          </button>
+        </div>
+      ) : fieldError ? (
+        <div className="orb-banner orb-banner--warning" role="status">
+          <div className="orb-banner__body">
+            <p className="orb-banner__text">
+              Showing the last valid run · fix the {fieldError.label.toLowerCase()} in the scenario
+            </p>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -721,6 +775,18 @@ function useShortcuts() {
   }, []);
 }
 
+/**
+ * Tells the result owner which run the interface now shows. It is the last child of the app, so
+ * its effect runs after React has committed that run everywhere (sim/lifetime.ts).
+ */
+function ResultShown() {
+  const r = useStore((s) => s.result);
+  useEffect(() => {
+    if (r) ownership.shown(r);
+  }, [r]);
+  return null;
+}
+
 export function App() {
   const mode = useStore((s) => s.mode);
   const lastRun = useStore((s) => s.lastRun);
@@ -792,6 +858,7 @@ export function App() {
       )}
       <Dialogs />
       <LiveRegion />
+      <ResultShown />
     </main>
   );
 }

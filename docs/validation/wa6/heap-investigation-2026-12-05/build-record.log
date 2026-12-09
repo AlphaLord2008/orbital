@@ -1,0 +1,8 @@
+# Combined build used: first-parent history of the local merge commit f0700e8
+f0700e8 parents 0dc7b5a 89e1205 investigation: wa6/phone-data-view
+0dc7b5a parents d442c76 bca4f5c investigation: wa6/csv-responsive
+d442c76 parents 24ca2fd 155e1e1 investigation: wa6/scene-revolution-geometry
+24ca2fd parents 087bf77 6494b73 investigation: wa6/engine-release
+087bf77 parents 568b57a ab72db5 investigation: wa6/memory-peak
+568b57a parents 8a95d43 b8853f4 investigation: wa6/closeout-prep
+8a95d43 parents 45d9854 c645845 Merge pull request #18 from AlphaLord2008/wa6/dialog-close-race

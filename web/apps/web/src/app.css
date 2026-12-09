@@ -428,6 +428,10 @@ body,
   left: 50%;
   transform: translateX(-50%);
   width: min(520px, calc(100% - 32px));
+  display: grid;
+  gap: 8px;
+}
+.scene-banner > .orb-banner {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1553,6 +1557,7 @@ select.orb-select {
 
 /* ---------- Phone (WA-A12): one bottom sheet, 44 px targets, safe areas ---------- */
 .hud-header--phone {
+  container-type: inline-size;
   height: 60px;
   gap: 10px;
   padding: 0 calc(8px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
@@ -1563,6 +1568,30 @@ select.orb-select {
 }
 .hud-header--phone .modes {
   margin-left: auto;
+}
+/* The two icon buttons sit together, so the mode switch keeps its room (WA-A2: Data view). */
+.hud-header--phone .modes ~ .navbtn + .navbtn {
+  margin-left: -8px;
+}
+/* A narrow header (most phones, and beside the landscape side panel) has no room for the
+   lettered wordmark next to the controls: the mark stays, the name stays the page heading. */
+@container (max-width: 439px) {
+  .hud-header--phone .wm__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* Dialogs on phones keep 44 px targets (WA-A12). */
+.app--phone .app-dialog .orb-iconbtn {
+  width: 44px;
+  height: 44px;
+}
+.app--phone .dv-csv {
+  min-height: 44px;
 }
 .phone-readouts {
   position: absolute;
@@ -1770,17 +1799,37 @@ select.orb-select {
   }
 }
 
+/* Short landscape up to 700 px wide: the side panel takes half the width, so the three readouts
+   get about 245 px; a smaller value, unit and gap keep them whole and apart (WA-A9). */
+@media (max-height: 500px) and (min-width: 561px) and (max-width: 700px) {
+  .app--phone .phone-readouts {
+    left: calc(12px + env(safe-area-inset-left));
+  }
+  .app--phone .phone-readouts .orb-primary {
+    column-gap: 8px;
+  }
+  .app--phone .phone-readouts .orb-primary__item dd {
+    font-size: 18px;
+    line-height: 22px;
+  }
+  .app--phone .phone-readouts .orb-primary__item .unit {
+    font-size: 12px;
+    margin-left: 2px;
+  }
+}
+
 /* Narrow phones (320–360 px). */
 @media (max-width: 360px) {
+  /* At 320 px the three values need 282 px of the 280 px available (measured on CI's fonts). */
+  .phone-readouts .orb-primary {
+    column-gap: 6px;
+  }
   .phone-readouts .orb-primary__item dd {
     font-size: 21px;
     line-height: 26px;
   }
   .phone-readouts .orb-primary__item .unit {
     font-size: 12px;
-  }
-  .hud-header--phone .wm__name {
-    display: none;
   }
   .modes--touch .modes__item {
     padding: 0 12px;

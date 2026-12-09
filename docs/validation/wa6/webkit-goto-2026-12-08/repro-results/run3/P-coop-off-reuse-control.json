@@ -1,0 +1,37 @@
+{
+  "config": {
+    "name": "P-coop-off-reuse-control",
+    "coop": "off",
+    "ka": "on",
+    "ctx": "reuse",
+    "workers": 2,
+    "seconds": 900,
+    "load": 0,
+    "timeoutMs": 10000,
+    "until": "load",
+    "probe": "off",
+    "port": 4400,
+    "out": "repro-out"
+  },
+  "sentHeaders": [],
+  "runner": {
+    "node": "v26.13.1",
+    "playwright": "1.65.1",
+    "platform": "linux"
+  },
+  "elapsedSeconds": 900,
+  "navigations": 8908,
+  "stalls": 0,
+  "loadMs": {
+    "median": 25,
+    "p95": 38,
+    "p99": 44,
+    "max": 76
+  },
+  "stallDetails": [],
+  "serverLog": {
+    "lines": 53456,
+    "requests": 26724,
+    "aborted": 0
+  }
+}

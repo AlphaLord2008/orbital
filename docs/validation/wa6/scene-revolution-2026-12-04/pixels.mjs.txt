@@ -1,0 +1,57 @@
+// Paused frames, base against change: the 3D canvas must be identical at first, middle and last revolution.
+import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
+const { chromium } = createRequire('<repo>/web/apps/web/package.json')('@playwright/test');
+const [portA, portB] = process.argv.slice(2);
+const browser = await chromium.launch();
+const cases = [
+  ['circular 10 revs', 'k=1&dt=1&d=10o'], ['ellipse', 'k=1.1&dt=1&d=2o'], ['impact', 'k=0.98&dt=1&d=1o'],
+  ['escape', 'k=1.42&dt=1&d=86400s'], ['coarse step', 'k=1&dt=60&d=10o'], ['10,800 revs', 'k=1&dt=60&d=60000000s'],
+];
+async function frames(port, q, mode, viewport) {
+  const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce' });
+  const page = await ctx.newPage();
+  // One Earth texture for both builds: the sharper one arrives whenever the view happens to settle.
+  await page.route(/earth-[48]k/, (r) => r.abort());
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`http://127.0.0.1:${port}/?v=1&h=400000&${q}&m=${mode}`);
+  await page.locator('main[data-run-seq]').waitFor({ timeout: 60000 });
+  await page.waitForTimeout(2500); // textures and the first camera placement
+  const track = page.getByRole('slider', { name: 'Playback time' });
+  const out = [];
+  const shoot = async (label) => {
+    await page.waitForTimeout(500);
+    // Only what the renderer drew: hide the interface laid over the canvas (as perf.spec does).
+    const hide = (v) => page.evaluate((v) => { for (const el of document.querySelectorAll('.scene-overlay,.scene-inset,header,.hud-layer,.hud-legend,.hud-bottom,.hud-panel,.scene-banner,.scene-tools,.page-meta,.earth-caption')) el.style.visibility = v; }, v);
+    await hide('hidden');
+    let canvas = await page.locator('.scene canvas').screenshot();
+    let stable = false;
+    for (let n = 0; n < 10 && !stable; n++) { await page.waitForTimeout(400); const next = await page.locator('.scene canvas').screenshot(); stable = next.equals(canvas); canvas = next; }
+    if (!stable) errors.push(`${label}: canvas never settled`);
+    await hide('');
+    // Visible overlay marks only: a hidden mark keeps whatever position it last had.
+    const marks = await page.evaluate(() => { const o = document.querySelector('.scene-overlay')?.cloneNode(true); if (!o) return ''; for (const h of o.querySelectorAll('[hidden]')) h.remove(); return o.innerHTML; });
+    out.push({ label, canvas: createHash('sha256').update(canvas).digest('hex').slice(0, 16), marks: createHash('sha256').update(marks).digest('hex').slice(0, 16), bytes: canvas.length });
+  };
+  await track.press('Home'); await shoot('first sample');
+  for (let i = 0; i < 3; i++) await track.press('PageUp'); await shoot('early');
+  for (let i = 0; i < 47; i++) await track.press('PageUp'); await shoot('middle');
+  await track.press('End'); await shoot('last sample');
+  for (let i = 0; i < 37; i++) await track.press('PageDown'); await shoot('scrubbed back');
+  await page.getByRole('button', { name: 'Top-down' }).click(); await shoot('top-down');
+  await page.getByRole('button', { name: 'Fit orbit' }).click(); await shoot('fit');
+  await ctx.close();
+  return { out, errors };
+}
+let same = 0, total = 0;
+for (const [name, q] of cases) for (const mode of ['e', 'a']) {
+  const a = await frames(portA, q, mode, { width: 1100, height: 700 });
+  const b = await frames(portB, q, mode, { width: 1100, height: 700 });
+  const diff = a.out.filter((x, i) => x.canvas !== b.out[i].canvas || x.marks !== b.out[i].marks).map((x) => x.label);
+  const distinct = new Set(a.out.map((x) => x.canvas)).size;
+  total += a.out.length; same += a.out.length - diff.length;
+  console.log(`${name} ${mode === 'a' ? 'Analyze' : 'Explore'}: ${a.out.length - diff.length}/${a.out.length} identical (${distinct} distinct frames)${diff.length ? ' DIFFERENT: ' + diff.join(', ') : ''}${a.errors.length + b.errors.length ? ' ERRORS ' + [...a.errors, ...b.errors].slice(0, 2) : ''}`);
+}
+console.log(`total ${same}/${total} identical (3D canvas pixels and overlay marks), ${browser.version()}, software rendering`);
+await browser.close();

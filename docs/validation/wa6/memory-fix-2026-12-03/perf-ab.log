@@ -1,0 +1,56 @@
+=== main run 1
+[perf] {"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)","fps":60.00225008437817,"frameIntervalMs":{"p50":16.699999999999818,"p95":16.700000000000728,"p99":16.800000000000182,"max":16.80000000000109},"framesOver2xBudget":0,"longTasks":{"count":0,"blockingMs":0,"maxMs":0},"inputLatencyMs":{"worst":64,"interactions":27,"worstInteraction":{"event":"pointerdown","target":"","atMs":39,"inputDelay":1,"processing":0,"presentation":63}},"earthTexture":{"beforeInteractions":"2k","after":"2k","downloads":[{"file":"earth-2k","startMs":-9922,"endMs":-9921}]}}
+[chromium] input→orbit p95 20 ms over 12 runs: 15, 15, 15, 15, 15, 16, 16, 16, 16, 17, 19, 20
+  ✓  9 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (763ms)
+  9 passed (26.9s)
+=== branch run 1
+[perf] {"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)","fps":60.00225008437817,"frameIntervalMs":{"p50":16.699999999999818,"p95":16.799999999999272,"p99":16.800000000000182,"max":16.80000000000109},"framesOver2xBudget":0,"longTasks":{"count":0,"blockingMs":0,"maxMs":0},"inputLatencyMs":{"worst":48,"interactions":27,"worstInteraction":{"event":"pointerdown","target":"","atMs":80,"inputDelay":0,"processing":0,"presentation":48}},"earthTexture":{"beforeInteractions":"2k","after":"2k","downloads":[{"file":"earth-2k","startMs":-9929,"endMs":-9927}]}}
+[chromium] input→orbit p95 19 ms over 12 runs: 14, 14, 14, 14, 14, 15, 15, 15, 16, 16, 16, 19
+  ✓  9 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (702ms)
+  9 passed (26.8s)
+=== main run 2
+[perf] {"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)","fps":60.002250084378176,"frameIntervalMs":{"p50":16.699999999999818,"p95":16.700000000000728,"p99":16.800000000000182,"max":16.80000000000109},"framesOver2xBudget":0,"longTasks":{"count":0,"blockingMs":0,"maxMs":0},"inputLatencyMs":{"worst":48,"interactions":27,"worstInteraction":{"event":"pointerdown","target":"","atMs":40,"inputDelay":1,"processing":0,"presentation":47}},"earthTexture":{"beforeInteractions":"2k","after":"2k","downloads":[{"file":"earth-2k","startMs":-9920,"endMs":-9919}]}}
+[chromium] input→orbit p95 19 ms over 12 runs: 14, 14, 14, 14, 14, 14, 15, 15, 15, 15, 16, 19
+  ✓  9 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (717ms)
+  9 passed (26.4s)
+=== branch run 2
+[perf] {"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)","fps":60.00225008437816,"frameIntervalMs":{"p50":16.699999999999818,"p95":16.799999999999272,"p99":16.800000000000182,"max":16.800000000000182},"framesOver2xBudget":0,"longTasks":{"count":0,"blockingMs":0,"maxMs":0},"inputLatencyMs":{"worst":48,"interactions":27,"worstInteraction":{"event":"pointerdown","target":"","atMs":64,"inputDelay":0,"processing":0,"presentation":48}},"earthTexture":{"beforeInteractions":"2k","after":"2k","downloads":[{"file":"earth-2k","startMs":-9925,"endMs":-9924}]}}
+[chromium] input→orbit p95 21 ms over 12 runs: 14, 14, 14, 14, 15, 15, 15, 16, 16, 17, 17, 21
+  ✓  9 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (698ms)
+  9 passed (26.5s)
+=== main run 3
+[perf] {"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)","fps":60.003000150007516,"frameIntervalMs":{"p50":16.699999999999818,"p95":16.700000000000728,"p99":16.800000000000182,"max":16.80000000000109},"framesOver2xBudget":0,"longTasks":{"count":0,"blockingMs":0,"maxMs":0},"inputLatencyMs":{"worst":48,"interactions":27,"worstInteraction":{"event":"pointerdown","target":"","atMs":56,"inputDelay":1,"processing":0,"presentation":47}},"earthTexture":{"beforeInteractions":"2k","after":"2k","downloads":[{"file":"earth-2k","startMs":-9920,"endMs":-9919}]}}
+[chromium] input→orbit p95 20 ms over 12 runs: 14, 15, 15, 15, 15, 15, 15, 15, 15, 16, 16, 20
+  ✓  9 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (711ms)
+  9 passed (26.6s)
+=== branch run 3
+[perf] {"renderer":"ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified Version)","fps":60.00274440826816,"frameIntervalMs":{"p50":16.699999999999818,"p95":16.799999999999272,"p99":16.800000000000182,"max":16.80000000000109},"framesOver2xBudget":0,"longTasks":{"count":0,"blockingMs":0,"maxMs":0},"inputLatencyMs":{"worst":48,"interactions":27,"worstInteraction":{"event":"pointerdown","target":"","atMs":49,"inputDelay":1,"processing":0,"presentation":46}},"earthTexture":{"beforeInteractions":"2k","after":"2k","downloads":[{"file":"earth-2k","startMs":-9923,"endMs":-9922}]}}
+[chromium] input→orbit p95 20 ms over 12 runs: 14, 14, 15, 15, 15, 15, 15, 15, 15, 17, 20, 20
+  ✓  9 [chromium] › e2e/smoke.spec.ts:149:1 › near-escape inputs compute, and a failed input never passes the old run off as new (Batch B) (744ms)
+  9 passed (27.0s)
+=== lighthouse (branch head)
+✅  Configuration file found
+✅  Chrome installation found
+⚠️   GitHub token not set
+Healthcheck passed!
+
+Started a web server with "node ../../scripts/serve-dist.mjs dist 4174"...
+Running Lighthouse 3 time(s) on http://127.0.0.1:4174/
+Run #1...done.
+Run #2...done.
+Run #3...done.
+Done running Lighthouse!
+
+Checking assertions against 1 URL(s), 3 total run(s)
+
+All results processed!
+
+Dumping 3 reports to disk at <scratch>/wt-mem/web/apps/web/.lighthouseci...
+Done writing reports to disk.
+
+Done running autorun.
+run6.sh: line 14: 82102 Terminated: 15          node $R/web/scripts/serve-dist.mjs $S/mem/dist-160 4481 > /dev/null 2>&1  (wd: <scratch>/wt-mem/web/apps/web)
+run6.sh: line 14: 82103 Terminated: 15          node $R/web/scripts/serve-dist.mjs $S/mem/dist-final 4482 > /dev/null 2>&1  (wd: <scratch>/wt-mem/web/apps/web)
+FCP 1087 LCP 1469 CLS 0.0182 TBT 0 a11y 1 perf 0.93
+FCP 282 LCP 1463 CLS 0.0182 TBT 0 a11y 1 perf 0.95
+FCP 283 LCP 1465 CLS 0.0182 TBT 0 a11y 1 perf 0.95

@@ -1,0 +1,11 @@
+# 2026-12-06 17:48 readout overflow (scrollWidth - clientWidth, px) per item [altitude, speed, period]; Chromium, local, fix applied; script: probe-widths.spec.ts.txt
+# GEO = 35 786 km circular (five-digit altitude); the same overflow was seen on main's CSS at 390 portrait and in landscape (not re-run on main for every size)
+320x568 LEO [0,0,0] GEO [26,0,0]
+360x640 LEO [0,0,0] GEO [0,0,0]
+390x844 LEO [0,0,0] GEO [21,0,0]
+561x320 LEO [0,0,0] GEO [20,0,0]
+568x320 LEO [0,0,0] GEO [18,0,0]
+640x360 LEO [0,0,0] GEO [0,0,0]
+667x375 LEO [0,0,0] GEO [0,0,0]
+844x390 LEO [0,0,0] GEO [0,0,0]
+# 320x568 with an elliptical orbit (k=1.1) after about 1.5 s: altitude item 102 px of text in an 88 px box

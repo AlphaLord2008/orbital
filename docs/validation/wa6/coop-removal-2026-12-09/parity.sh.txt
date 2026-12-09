@@ -1,0 +1,35 @@
+#!/bin/bash
+# Serve one build twice: with the _headers from origin/main (before) and with the working tree's (after).
+# Compare status, every header except date, and the body bytes, on several paths.
+W=<home>/Developer/wt-coopimpl
+S=<scratch>/s10
+B=$S/parity-before; A=$S/parity-after
+mkdir -p $B $A
+cp -R $W/web/apps/web/dist/. $B/
+cp -R $W/web/apps/web/dist/. $A/
+git -C $W show origin/main:web/apps/web/public/_headers > $B/_headers
+cd $W/web/apps/web
+fnm exec --using=../../../.nvmrc -- node ../../scripts/serve-dist.mjs $B 4511 >/dev/null 2>&1 &
+P1=$!
+fnm exec --using=../../../.nvmrc -- node ../../scripts/serve-dist.mjs $A 4512 >/dev/null 2>&1 &
+P2=$!
+sleep 3
+ASSET=$(cd $A && find assets -type f -name '*.js' | head -1 | sed 's|^|/|')
+FONT=$(cd $A && find assets -type f -name '*.woff2' | head -1 | sed 's|^|/|')
+n=0; coopOnlyDiffs=0; otherDiffs=0
+for p in / /index.html "$ASSET" "$FONT" /favicon.svg /methodology.html /nope-404; do
+  n=$((n+1))
+  curl -s -D $S/h1 -o $S/b1 "http://127.0.0.1:4511$p"
+  curl -s -D $S/h2 -o $S/b2 "http://127.0.0.1:4512$p"
+  d=$(diff <(tr -d '\r' < $S/h1 | grep -vi '^date:' | sort) <(tr -d '\r' < $S/h2 | grep -vi '^date:' | sort))
+  body=same; cmp -s $S/b1 $S/b2 || body=DIFFERENT
+  lines=$(echo "$d" | grep -c '^[<>]')
+  coop=$(echo "$d" | grep -ci '^< cross-origin-opener-policy: same-origin')
+  if [ "$lines" -eq 0 ]; then echo "$p: headers identical, body $body";
+  elif [ "$lines" -eq 1 ] && [ "$coop" -eq 1 ]; then echo "$p: only difference: COOP header removed; body $body"; coopOnlyDiffs=$((coopOnlyDiffs+1));
+  else echo "$p: UNEXPECTED DIFF:"; echo "$d"; otherDiffs=$((otherDiffs+1)); fi
+done
+echo "paths compared: $n; COOP-only differences: $coopOnlyDiffs; unexpected: $otherDiffs"
+echo "--- full header set AFTER for /:"; tr -d '\r' < $S/h2 >/dev/null
+curl -s -D - -o /dev/null http://127.0.0.1:4512/ | tr -d '\r' | grep -vi '^date:' | cut -c1-120
+kill $P1 $P2 2>/dev/null

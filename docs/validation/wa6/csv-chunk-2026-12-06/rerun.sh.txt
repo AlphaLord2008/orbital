@@ -1,0 +1,8 @@
+set -u
+S=<scratch>/s7; R=<home>/Developer/orbital; p=4810; d=9810
+one() { p=$((p+1)); d=$((d+1)); node $R/web/scripts/serve-dist.mjs $S/dist $p >/dev/null 2>&1 & SP=$!; sleep 1
+  perl -e 'alarm 420; exec @ARGV' node <scratch>/s5/$1 $p all $2 $d >> $S/results-rerun.jsonl 2>> $S/errors-rerun.log || echo "FAILED $1 $2" >> $S/errors-rerun.log
+  kill $SP; wait $SP 2>/dev/null; echo "done $1 $2 $(date +%H:%M:%S)"; }
+for rep in 1 2 3 4 5; do one m5.mjs large; done
+one m5-revs.mjs revs
+echo finished $(date +%H:%M:%S)

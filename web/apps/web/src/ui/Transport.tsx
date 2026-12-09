@@ -22,7 +22,7 @@ import { RATES, type Rate, revolutionOf } from '../state/clock';
 import { useStore } from '../state/store';
 import { clock, group } from './format';
 import * as I from './icons';
-import { altitudes, altitudeScale, envelope, envelopePath, kmLabel } from './strip';
+import { altitudeEnvelope, altitudeScale, envelopePath, kmLabel } from './strip';
 
 const EXPLORE_RATES: readonly Rate[] = [1, 60, 600];
 const rateLabel = (r: Rate) => (r === 'fit' ? 'Fit' : `${r.toLocaleString('en-US')}×`);
@@ -258,18 +258,13 @@ export function Scrubber(props: {
   );
 }
 
-/** Altitude of every sample for the run on screen, computed once per run. */
+/** The run's altitude range (measured by the worker over every sample) and the strip's scale. */
 export function useAltitudes(r: RunResult | null) {
   return useMemo(() => {
     if (!r) return null;
-    const a = altitudes(r);
-    let min = Infinity;
-    let max = -Infinity;
-    for (const v of a) {
-      if (v < min) min = v;
-      if (v > max) max = v;
-    }
-    return { a, min, max, scale: altitudeScale(min, max) };
+    const min = r.diag.altMinRun / 1000;
+    const max = r.diag.altMaxRun / 1000;
+    return { r, min, max, scale: altitudeScale(min, max) };
   }, [r]);
 }
 
@@ -283,7 +278,7 @@ function AltitudeStrip({ height, descId }: { height: number; descId: string }) {
   const alts = useAltitudes(p.result);
   const [ref, w] = useWidth<HTMLDivElement>();
   const cols = Math.max(1, Math.floor(w / 2));
-  const env = useMemo(() => (alts ? envelope(alts.a, cols) : null), [alts, cols]);
+  const env = useMemo(() => (alts ? altitudeEnvelope(alts.r, cols) : null), [alts, cols]);
   const pad = 3; // keep 2 px strokes inside the frame
   const h = height - 2 * pad;
   const jNow = Math.min(cols - 1, Math.floor(p.frac * cols));

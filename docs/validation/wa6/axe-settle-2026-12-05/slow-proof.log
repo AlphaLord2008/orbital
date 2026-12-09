@@ -1,0 +1,16 @@
+# Chromium. Every animation slowed to 2 % through the DevTools protocol, so that a scan taken too early is certain to land inside a fade.
+## diagnose (opacity and animations before and after the scan)
+1 waited 202 ms {"anims":[],"opacity":["1","1"]}
+1 violations [] {"anims":[],"opacity":["1","1"]}
+  ✓  1 [chromium] › e2e/zz_slow.spec.ts:6:3 › diagnose rate 1 (2.0s)
+0.02 waited 9578 ms {"anims":[],"opacity":["1","1"]}
+0.02 violations [] {"anims":[],"opacity":["1","1"]}
+  ✓  2 [chromium] › e2e/zz_slow.spec.ts:6:3 › diagnose rate 0.02 (11.5s)
+## scan as before against scan after transitionsDone
+slowed animations, scan as before / (1.8s)
+slowed animations, scan after transitionsDone / (11.1s)
+slowed animations, scan as before /?v=1&h=400000&k=1.1&dt=1&d=2o&m=a (1.7s)
+slowed animations, scan after transitionsDone /?v=1&h=400000&k=1.1&dt=1&d=2o&m=a (11.2s)
+  2 failed
+  2 passed (27.1s)
+  × "pnpm recursive exec" failed in <scratch>/wt-axe/web/apps/web

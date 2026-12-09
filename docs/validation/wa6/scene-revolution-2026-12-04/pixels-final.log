@@ -1,0 +1,28 @@
+=== control: current build against itself
+circular 10 revs Explore: 7/7 identical (6 distinct frames)
+circular 10 revs Analyze: 7/7 identical (6 distinct frames)
+ellipse Explore: 7/7 identical (6 distinct frames)
+ellipse Analyze: 7/7 identical (6 distinct frames)
+impact Explore: 7/7 identical (6 distinct frames)
+impact Analyze: 7/7 identical (6 distinct frames)
+escape Explore: 7/7 identical (6 distinct frames)
+escape Analyze: 7/7 identical (6 distinct frames)
+coarse step Explore: 7/7 identical (6 distinct frames)
+coarse step Analyze: 7/7 identical (6 distinct frames)
+10,800 revs Explore: 7/7 identical (6 distinct frames)
+10,800 revs Analyze: 7/7 identical (6 distinct frames)
+total 84/84 identical (3D canvas pixels and overlay marks), 159.0.8154.6, software rendering
+=== current build against the implementation
+circular 10 revs Explore: 7/7 identical (6 distinct frames)
+circular 10 revs Analyze: 7/7 identical (6 distinct frames)
+ellipse Explore: 7/7 identical (6 distinct frames)
+ellipse Analyze: 7/7 identical (6 distinct frames)
+impact Explore: 7/7 identical (6 distinct frames)
+impact Analyze: 7/7 identical (6 distinct frames)
+escape Explore: 7/7 identical (6 distinct frames)
+escape Analyze: 7/7 identical (6 distinct frames)
+coarse step Explore: 7/7 identical (6 distinct frames)
+coarse step Analyze: 7/7 identical (6 distinct frames)
+10,800 revs Explore: 7/7 identical (6 distinct frames)
+10,800 revs Analyze: 7/7 identical (6 distinct frames)
+total 84/84 identical (3D canvas pixels and overlay marks), 159.0.8154.6, software rendering

@@ -115,6 +115,14 @@ Remaining for acceptance: §7 of `docs/validation/wa6/README.md` (classes B–D,
 
 **Update (2026-12-05).** Scene geometry (#23), holding runs during CSV export (in #22) and a phone Data view entry (#24) approved and proposed. On the combined build the heap budget is still missed in three scenarios. Open on phones: the bottom sheet row runs off screen, and the mode switch is 40 px. WA-6 is not accepted. Evidence: `docs/validation/wa6/final-2026-12-05/`.
 
+**Update (2026-12-05, later).** Web Alpha scope freeze (owner): only what completes WA-6, the release candidate, device validation and WA-7. #18 and #19 merged. Approved: #24's header design; the phone sheet and 44 px target corrections (#25); making accessibility scans wait for page transitions; a final heap investigation, whose findings await a decision (`docs/validation/wa6/heap-investigation-2026-12-05/`). The 250 MB budget is unchanged and not yet met; no exception.
+
+**Update (2026-12-08).** A reproduction with no ORBITAL application code stalls only with `Cross-Origin-Opener-Policy` `same-origin` or `same-origin-allow-popups`; the recurring WebKit navigation timeouts in CI match its signature, and that link is monitored (`docs/validation/wa6/webkit-goto-2026-12-08/`). The owner approved ADR-0006 amendment 4a: remove it from production and the test server together, with the implementation and validation conditions recorded in the ADR. Implementation and validation are pending; stock Safari on macOS and iPhone is required before public release. WA-6 is not accepted.
+
+**Update (2026-12-09).** ADR-0006 amendment 4a is implemented in PR #41 (header removed from `_headers` and the test server; the smoke assertion and the Deploy check updated). Validation results are in `docs/validation/wa6/coop-removal-2026-12-09/`. The live site still sends the header until the next production deployment, which the owner authorizes; stock Safari on macOS and iPhone, and the preview-host header parity, are not run. WA-6 is not accepted.
+
+**Update (2026-12-09, heap investigation).** The 2026-12-05 heap investigation (#27) is historical: its proposed correction (CSV chunks of 1,000 rows) was approved and merged in #30, and the budget was then met on class A Chromium (`docs/validation/wa6/csv-chunk-2026-12-06/`, and again after the COOP removal, `docs/validation/wa6/coop-removal-2026-12-09/`). Class D hardware, Safari and Firefox are not measured.
+
 ### WA-7 — Usability test (8–12 h)
 
 About five moderated think-aloud sessions on the release candidate (protocol in the proposal §15), with tasks from J1–J5. Report in `docs/validation/usability-alpha.md`.

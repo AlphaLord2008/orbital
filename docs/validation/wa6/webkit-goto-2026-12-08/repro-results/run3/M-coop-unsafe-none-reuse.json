@@ -1,0 +1,39 @@
+{
+  "config": {
+    "name": "M-coop-unsafe-none-reuse",
+    "coop": "unsafe-none",
+    "ka": "on",
+    "ctx": "reuse",
+    "workers": 2,
+    "seconds": 900,
+    "load": 0,
+    "timeoutMs": 10000,
+    "until": "load",
+    "probe": "off",
+    "port": 4400,
+    "out": "repro-out"
+  },
+  "sentHeaders": [
+    "Cross-Origin-Opener-Policy: unsafe-none"
+  ],
+  "runner": {
+    "node": "v26.13.1",
+    "playwright": "1.65.1",
+    "platform": "linux"
+  },
+  "elapsedSeconds": 900,
+  "navigations": 11145,
+  "stalls": 0,
+  "loadMs": {
+    "median": 25,
+    "p95": 33,
+    "p99": 37,
+    "max": 55
+  },
+  "stallDetails": [],
+  "serverLog": {
+    "lines": 66904,
+    "requests": 33435,
+    "aborted": 0
+  }
+}

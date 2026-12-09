@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { openScenario, pickPreset } from './ui';
+import { openScenario, pickPreset, transitionsDone } from './ui';
 import { expect, test, type Page } from '@playwright/test';
 
 declare global {
@@ -47,7 +47,9 @@ test('production security headers are served', async ({ page }) => {
   expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['referrer-policy']).toBe('no-referrer');
-  expect(headers['cross-origin-opener-policy']).toBe('same-origin');
+  // ADR-0006 amendment 4a: no Cross-Origin-Opener-Policy (it stalls navigations in WebKit).
+  // Asserting its absence means reinstating it takes a decision, not an accident.
+  expect(headers['cross-origin-opener-policy']).toBeUndefined();
   expect(headers['cache-control']).toBe('no-cache');
 });
 
@@ -67,6 +69,9 @@ test('the CSP is enforced: an injected inline script is blocked and reported', a
 
 test('no automatically detectable accessibility violations (axe)', async ({ page }) => {
   await page.goto('/');
+  // Scan the page the first result has arrived on, once it has finished fading in.
+  await expect(page.locator('main')).toHaveAttribute('data-run-seq', /\d+/, { timeout: 15_000 });
+  await transitionsDone(page);
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });

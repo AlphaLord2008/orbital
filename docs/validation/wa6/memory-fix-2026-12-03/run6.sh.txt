@@ -1,0 +1,16 @@
+set -u
+S=<scratch>
+R=<repo>
+cd $S/wt-mem/web/apps/web
+node $R/web/scripts/serve-dist.mjs $S/mem/dist-160 4481 >/dev/null 2>&1 & A=$!
+node $R/web/scripts/serve-dist.mjs $S/mem/dist-final 4482 >/dev/null 2>&1 & B=$!
+sleep 1
+for rep in 1 2 3; do for v in 4481:main 4482:branch; do
+  echo "=== ${v#*:} run $rep"
+  ORBITAL_BASE_URL=http://127.0.0.1:${v%:*} pnpm exec playwright test -c playwright.hw.config.ts perf smoke --project=chromium --output=$S/mem/pw-${v#*:}-$rep 2>&1 | grep -E "^\[perf\]|input→orbit|passed|failed|✘"
+done; done
+kill $A $B
+echo "=== lighthouse (branch head)"
+cd $S/wt-mem/web && CHROME_PATH="$(node -e "console.log(require('$S/wt-mem/web/apps/web/node_modules/@playwright/test').chromium.executablePath())")" pnpm --filter @orbital/web run lhci 2>&1 | tail -20
+node -e '
+const fs=require("fs");const d="apps/web/.lighthouseci";for(const f of fs.readdirSync(d).filter(f=>/^lhr-.*\.json$/.test(f))){const r=JSON.parse(fs.readFileSync(d+"/"+f));const a=r.audits,c=r.categories;console.log("FCP",Math.round(a["first-contentful-paint"].numericValue),"LCP",Math.round(a["largest-contentful-paint"].numericValue),"CLS",a["cumulative-layout-shift"].numericValue.toFixed(4),"TBT",Math.round(a["total-blocking-time"].numericValue),"a11y",c.accessibility.score,"perf",c.performance.score)}'

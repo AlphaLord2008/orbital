@@ -1,0 +1,13 @@
+/?v=1&h=400000&k=1&dt=1&d=10o&m=e paths 2 identical
+/?v=1&h=400000&k=1&dt=1&d=10o&m=a paths 3 identical
+/?v=1&h=400000&k=1.1&dt=1&d=2o&m=e paths 2 identical
+/?v=1&h=400000&k=1.1&dt=1&d=2o&m=a paths 3 identical
+/?v=1&h=400000&k=0.98&dt=1&d=1o&m=e paths 2 identical
+/?v=1&h=400000&k=0.98&dt=1&d=1o&m=a paths 3 identical
+/?v=1&h=400000&k=1.42&dt=1&d=86400s&m=e paths 2 identical
+/?v=1&h=400000&k=1.42&dt=1&d=86400s&m=a paths 3 identical
+/?v=1&h=400000&k=1&dt=60&d=10o&m=e paths 2 identical
+/?v=1&h=400000&k=1&dt=60&d=10o&m=a paths 3 identical
+/?v=1&h=400000&k=1&dt=1&d=1000000s&m=e paths 2 identical
+/?v=1&h=400000&k=1&dt=1&d=1000000s&m=a paths 3 identical
+12/12 identical (main vs branch: strip and figure SVG paths and their text)
