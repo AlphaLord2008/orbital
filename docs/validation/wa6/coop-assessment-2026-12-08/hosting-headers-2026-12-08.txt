@@ -4,7 +4,7 @@
 # One request per path, one location. Redacted: the account subdomain, and the query string of the NEL report endpoint URL (it carries a token).
 # Not checked: preview Version URLs, a real browser (Cloudflare can vary responses for browsers, e.g. challenge cookies), other locations, the custom domain (not chosen yet).
 
-$ curl -s -o /dev/null -D - -A orbital-header-check https://<subdomain-host>/
+$ curl -s -o /dev/null -D - -A orbital-header-check https://orbital-web.<subdomain>.workers.dev/
 HTTP/2 200 
 date: Tue, 08 Dec 2026 23:30:57 GMT
 content-type: text/html
@@ -24,7 +24,7 @@ server: cloudflare
 cf-ray: <redacted>
 alt-svc: h3=":443"; ma=86400
 
-$ curl -s -o /dev/null -D - -A orbital-header-check https://<subdomain-host>/nope-404
+$ curl -s -o /dev/null -D - -A orbital-header-check https://orbital-web.<subdomain>.workers.dev/nope-404
 HTTP/2 404 
 date: Tue, 08 Dec 2026 23:30:57 GMT
 content-type: text/html
@@ -44,7 +44,7 @@ server: cloudflare
 cf-ray: <redacted>
 alt-svc: h3=":443"; ma=86400
 
-$ curl -s -o /dev/null -D - -A orbital-header-check https://<subdomain-host>/assets/index-CIIpQe6P.js
+$ curl -s -o /dev/null -D - -A orbital-header-check https://orbital-web.<subdomain>.workers.dev/assets/index-CIIpQe6P.js
 HTTP/2 200 
 date: Tue, 08 Dec 2026 23:30:57 GMT
 content-type: text/javascript

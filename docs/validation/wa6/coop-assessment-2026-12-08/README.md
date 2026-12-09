@@ -142,7 +142,7 @@ Amendment 4a is approved on these conditions. Where each is handled:
 | 9 | Stock Safari on macOS and iPhone before public release | `docs/validation/wa6/device-validation.md` §5 update; ADR condition 4; not run |
 | 10 | Retain the stable Playwright version; do not adopt the pre-release | ADR-0006 §4a; nothing changed in `package.json` or the lockfile |
 | 11 | Retain PR #32 as investigation evidence without merging its experimental workflow | PR #32 stays an open draft |
-| 12 | Independent review of the final proposal before implementation | **Re-check run 2026-12-08: CHANGES REQUESTED** (six major, several minor findings, all addressed in later commits of this PR and of the amendment PR); the reviewer is asked to re-check only the open findings. Not complete until that returns. |
+| 12 | Independent review of the final proposal before implementation | **Re-check run 2026-12-08: CHANGES REQUESTED** (six major, several minor findings, all addressed in later commits of this PR and of the amendment PR); the reviewer then re-checked the open findings: **APPROVE**, with one nit (placeholder in the capture file) fixed afterwards. |
 
 No further large-scale reproduction campaign is planned.
 
