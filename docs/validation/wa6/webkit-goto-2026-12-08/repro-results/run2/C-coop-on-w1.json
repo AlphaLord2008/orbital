@@ -1,0 +1,39 @@
+{
+  "config": {
+    "name": "C-coop-on-w1",
+    "coop": "on",
+    "ka": "on",
+    "ctx": "new",
+    "workers": 1,
+    "seconds": 900,
+    "load": 0,
+    "timeoutMs": 10000,
+    "until": "load",
+    "probe": "off",
+    "port": 4400,
+    "out": "repro-out"
+  },
+  "sentHeaders": [
+    "Cross-Origin-Opener-Policy: same-origin"
+  ],
+  "runner": {
+    "node": "v26.13.1",
+    "playwright": "1.65.1",
+    "platform": "linux"
+  },
+  "elapsedSeconds": 900,
+  "navigations": 2693,
+  "stalls": 0,
+  "loadMs": {
+    "median": 169,
+    "p95": 182,
+    "p99": 189,
+    "max": 448
+  },
+  "stallDetails": [],
+  "serverLog": {
+    "lines": 26680,
+    "requests": 8079,
+    "aborted": 0
+  }
+}

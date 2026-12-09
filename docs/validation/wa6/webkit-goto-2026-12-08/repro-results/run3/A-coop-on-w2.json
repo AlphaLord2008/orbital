@@ -1,0 +1,56 @@
+{
+  "config": {
+    "name": "A-coop-on-w2",
+    "coop": "on",
+    "ka": "on",
+    "ctx": "new",
+    "workers": 2,
+    "seconds": 900,
+    "load": 0,
+    "timeoutMs": 10000,
+    "until": "load",
+    "probe": "off",
+    "port": 4400,
+    "out": "repro-out"
+  },
+  "sentHeaders": [
+    "Cross-Origin-Opener-Policy: same-origin"
+  ],
+  "runner": {
+    "node": "v26.13.1",
+    "playwright": "1.65.1",
+    "platform": "linux"
+  },
+  "elapsedSeconds": 900,
+  "navigations": 3663,
+  "stalls": 2,
+  "loadMs": {
+    "median": 238,
+    "p95": 278,
+    "p99": 296,
+    "max": 339
+  },
+  "stallDetails": [
+    {
+      "worker": 0,
+      "iter": 1537,
+      "startedAt": "2026-12-08T20:37:07.648Z",
+      "ms": 10002,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (9 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 1667,
+      "startedAt": "2026-12-08T20:38:20.443Z",
+      "ms": 10001,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (9 document requests in the window)"
+    }
+  ],
+  "serverLog": {
+    "lines": 34476,
+    "requests": 10985,
+    "aborted": 0
+  }
+}
