@@ -65,7 +65,7 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 
 WA-1 must show the stack runs under this policy with no violations. No `'unsafe-inline'` for scripts.
 
-The list above is the set to be served after amendment 4a below, which removed `Cross-Origin-Opener-Policy: same-origin`. Until the implementation pull request of 4a merges, `public/_headers` and the test server still send it, and the live site keeps sending it until the next production deployment, which the owner authorizes (Deploy is disabled). §3 records what was served and checked on 2026-11-25 and is not changed.
+The list above is the set to be served after amendment 4a below, which removed `Cross-Origin-Opener-Policy: same-origin`. The implementation pull request of 4a (PR #41) removes it from `public/_headers` and so from the test server; the live site keeps sending it until the next production deployment, which the owner authorizes (Deploy is disabled). §3 records what was served and checked on 2026-11-25 and is not changed.
 
 ## 4a. Amendment: no `Cross-Origin-Opener-Policy` (Accepted 2026-12-08, rev 4)
 
@@ -111,3 +111,4 @@ About $10–15/year for the domain. Everything else is $0 at Web Alpha scale.
 | 2 | 2026-11-25 | WA-1: Workers Static Assets chosen over Pages; documentation checks done; temporary workers.dev domain; deploy, header check, Lighthouse and rollback workflows. |
 | 3 | 2026-11-25 | Accepted: first deploys, preview URL, live header, e2e and Lighthouse checks, and rollback rehearsal all passed. `wrangler deployments list` removed from the workflow because it prints the account e-mail into public Actions logs; the one affected run's logs were deleted. |
 | 4 | 2026-12-08 | Amendment 4a accepted by the owner: `Cross-Origin-Opener-Policy` removed from §4 (WebKit navigation stall; no use in Web Alpha); decision, evidence, hosting check, residual risks and conditions recorded. The header stays in `public/_headers` and the test server until the implementation pull request merges, and on the live site until the next production deployment, which the owner authorizes. |
+| 5 | 2026-12-09 | Amendment 4a implemented (PR #41): the header is removed from `public/_headers` and the test server, `e2e/smoke.spec.ts` asserts it is absent, and the Deploy header check fails if it is served. Production still sends it until the next production deployment, which the owner authorizes. |
