@@ -13,6 +13,7 @@ All four are WebKit, in `e2e/journeys.spec.ts`, in the first `page.goto` of a te
 | 47944265822 (job 147066143206) | 2026-12-07 | wa6/readout-collision (PR #29, head f1103f2) | a key pressed as a dialog closes is not lost (button) | `/` |
 | 47973373698 (job 147165217595) | 2026-12-08 | wa6/csv-chunk (PR #30, head 352cb1b) | phone 360×640: nothing overflows, targets are 44 px, controls work | `/` |
 | 48131547431 (job 147709612747) | 2026-12-08 | wa6/heap-investigation (PR #27 merged with main, head eb3e4f0) | phone 390×844: nothing overflows, targets are 44 px, controls work | `/` |
+| 48204098659 | 2026-12-09 | wa6/coop-assessment (PR #34, documentation only, head 624e5d8) | keyboard: the scenario popover opens, edits and closes from the keyboard; Analyze tabs follow the arrow keys | `/` |
 
 In run 47944265822, 52 tests passed, 1 failed, 2 were skipped; all phone-readout tests passed.
 
@@ -201,3 +202,18 @@ Totals over the four runs: `same-origin` 881 stalls / 142,423 navigations (0.62 
 ## Newer Playwright pre-release (2026-12-08, appended)
 
 One check on PR #32's branch (run 48165225008): the reproduction with `same-origin`, 15 minutes per variant, using `@playwright/test` 1.66.0-alpha-2026-11-30 installed in the job only (8 days old, within the repository's 7-day release-age rule; nothing committed to `package.json` or the lockfile). The job installed WebKit revision 2403 (27.2) instead of 2388. Variant F (one context, 2 workers): 61 stalls in 4,668 navigations (1.31 %); variant D (new context, 4 workers): 22 in 5,110 (0.43 %); all 83 were `page.goto` timeouts, no other error. The same rates as WebKit 2388, so revision 2403 still stalls. Stable 1.65.2 (2026-12-01) ships revision 2388, the build in use. One build and one run per variant: this shows the stall is present in 2403, not that no later build fixes it. The summaries are in `repro-results/newer-playwright/`.
+
+## Sixth occurrence (2026-12-09, appended)
+
+Run 48204098659, PR #34 (documentation only, head 624e5d8; the code is `main`, which still serves `Cross-Origin-Opener-Policy: same-origin`). WebKit 52 passed, 1 failed (`journeys.spec.ts:358`, keyboard: the scenario popover opens, edits and closes from the keyboard; Analyze tabs follow the arrow keys); Chromium and Firefox and the other checks passed. `page.goto` timed out at `ready()` (`waitUntil: "load"`, 30 s). Trace as before: one document request with no status, one blank screencast frame, no other request. The second occurrence with the server's request log; it matches the fifth in every point:
+
+| Time (UTC, 2026-12-09) | Source | Event |
+|---|---|---|
+| 01:24:47.485 | trace | `goto` starts |
+| 01:24:47.494 | server | connection 71 opens |
+| 01:24:47.496 | server and trace | `GET /` arrives; the trace records the document request at the same millisecond |
+| 01:24:47.497 | server | response finishes, status 200, 1 ms |
+| 01:24:47.497 to 01:24:53.502 | server | nothing more on connection 71 |
+| 01:24:53.502 | server | connection 71 closes, 6.0 s after the response, no error |
+
+Whole run: 802 requests and 802 finished responses (all 200), 196 connections opened and closed, 0 aborted. Another connection (72) opened 30 ms later and served its own `/` normally (the other worker's navigation). Same reading as the fifth occurrence: the server received the request and answered promptly; what happened afterwards, inside WebKit or between the server and WebKit, is not established. This is evidence of recurrence with the header present; it does not prove the cause (the reproduction does). The run is also a reminder that a documentation-only change fails the required WebKit check at the rate of this issue.
