@@ -46,7 +46,7 @@ Highest peak: 231 MB before, 227 MB after. Every session is under 250 MB; no ses
 
 Limits: one machine, Chromium only, 2 to 3 sessions per cell; the Mac's GPU path (`--use-angle=metal`) differs from CI's software rendering. **No consistent difference was detected** and every peak is under 250 MB; two rows do not overlap, in opposite directions (ordinary "revisit the first 10": 87 to 91 before, 86 to 87 after; 10,800 revolutions "inputs during CSV exports": 200 to 202 before, 204 to 219 after), which is what 2 to 3 sessions per cell can be expected to show. It says nothing about Safari, Firefox, phones or slower devices.
 
-Raw data, kept here: `mem-results.jsonl`, `mem-revs-results.jsonl`, `mem.out`, `mem-revs.out`, empty error logs, and the scripts as `mem.sh.txt`, `mem-revs.sh.txt` (local paths replaced by `<home>`, `<scratch>`). Before/after are alternating sessions of the same file order in the scripts.
+Raw data, kept here: `mem-results.jsonl`, `mem-revs-results.jsonl`, `mem.out`, `mem-revs.out`, empty error logs, and the scripts as `mem.sh.txt`, `mem-revs.sh.txt` (local paths replaced by `<home>`, `<scratch>`). Before and after alternate in two rounds (and in three for the revolutions run); `mem.sh.txt` then adds one more ordinary and one more large session, both after, which is why after has n=3.
 
 ## Isolation-dependent features search
 
@@ -54,7 +54,7 @@ The plan's repeat repository search (SharedArrayBuffer, Atomics, `crossOriginIso
 
 ## Independent review
 
-The reviewer approved the four-file diff. Follow-ups made in this PR: ADR-0006 line "until the implementation merges" and revision row 5, a roadmap update, and the PR body wording (parity pending a preview, CI results cited, test-file changes described as following from the approved Deploy check).
+The reviewer approved the four-file diff. A second review asked for the raw evidence to be committed and for wording fixes (latency, n in the table headers, the isolation search); these are done in the later commit, and the reviewer's re-check of them approved. Follow-ups made in this PR: ADR-0006 line "until the implementation merges" and revision row 5, a roadmap update, and the PR body wording (parity pending a preview, CI results cited, test-file changes described as following from the approved Deploy check).
 
 ## Not run, and still required
 
