@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -33,11 +33,15 @@ const GOOD = [
 
 function run(headers) {
   const dir = mkdtempSync(join(tmpdir(), 'deploy-headers-'));
-  writeFileSync(join(dir, 'headers.txt'), headers);
-  writeFileSync(join(dir, 'step.sh'), checks);
-  // The same shell invocation GitHub uses for a step with no `shell:` key.
-  const r = spawnSync('bash', ['-e', 'step.sh'], { cwd: dir, encoding: 'utf8' });
-  return { status: r.status, out: `${r.stdout}${r.stderr}` };
+  try {
+    writeFileSync(join(dir, 'headers.txt'), headers);
+    writeFileSync(join(dir, 'step.sh'), checks);
+    // The same shell invocation GitHub uses for a step with no `shell:` key.
+    const r = spawnSync('bash', ['-e', 'step.sh'], { cwd: dir, encoding: 'utf8' });
+    return { status: r.status, out: `${r.stdout}${r.stderr}` };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 describe('Deploy workflow: served-header checks', () => {
@@ -45,6 +49,33 @@ describe('Deploy workflow: served-header checks', () => {
     expect(start).toBeGreaterThan(0);
     expect(end).toBeGreaterThan(start);
     expect(checks).toContain('unsafe-inline');
+  });
+
+  it('extracts only header checks, and every one the step relies on', () => {
+    // If a marker drifts or a line is inserted, the extraction could run curl, sleep or the asset
+    // loop here; fail instead.
+    const lines = checks
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l !== '' && !l.startsWith('#'));
+    for (const l of lines) expect(l).toMatch(/^(if )?grep -qi /);
+    for (const needle of [
+      'content-security-policy',
+      'unsafe-inline',
+      'nosniff',
+      'cross-origin-opener-policy',
+    ]) {
+      expect(checks).toContain(needle);
+    }
+  });
+
+  it('keeps the step on the default shell, `bash -e`, that run() reproduces', () => {
+    const at = workflow.indexOf('name: Check deployed headers');
+    expect(at).toBeGreaterThan(0);
+    const next = workflow.indexOf('\n      - ', at);
+    const step = workflow.slice(at, next === -1 ? undefined : next);
+    expect(step).not.toMatch(/^\s*shell:/m);
+    expect(workflow).not.toMatch(/^defaults:/m);
   });
 
   it('passes headers that meet every check', () => {
