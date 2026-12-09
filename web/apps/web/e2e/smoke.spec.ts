@@ -47,7 +47,9 @@ test('production security headers are served', async ({ page }) => {
   expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['referrer-policy']).toBe('no-referrer');
-  expect(headers['cross-origin-opener-policy']).toBe('same-origin');
+  // ADR-0006 amendment 4a: no Cross-Origin-Opener-Policy (it stalls navigations in WebKit).
+  // Asserting its absence means reinstating it takes a decision, not an accident.
+  expect(headers['cross-origin-opener-policy']).toBeUndefined();
   expect(headers['cache-control']).toBe('no-cache');
 });
 

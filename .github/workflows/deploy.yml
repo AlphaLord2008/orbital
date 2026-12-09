@@ -130,7 +130,8 @@ jobs:
           # Not `! grep ...`: a negated command never stops a `bash -e` step, so that form cannot fail.
           if grep -qi 'unsafe-inline' headers.txt; then echo "::error::the served headers contain unsafe-inline"; exit 1; fi
           grep -qi '^x-content-type-options: nosniff' headers.txt
-          grep -qi '^cross-origin-opener-policy: same-origin' headers.txt
+          # ADR-0006 amendment 4a: no Cross-Origin-Opener-Policy, of any value. The `if` form, as above.
+          if grep -qi '^cross-origin-opener-policy' headers.txt; then echo "::error::a Cross-Origin-Opener-Policy header is served (ADR-0006 amendment 4a)"; exit 1; fi
           # The entry bundle must be found and served immutable. Like the page check above, allow
           # a just-uploaded version a few seconds to propagate; the criteria are unchanged.
           ok=

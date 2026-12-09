@@ -123,6 +123,8 @@ Safari on macOS and on iOS, Firefox, Chrome and Edge as installed (Edge also run
 
 **Update (2026-12-08).** Owner's decision (ADR-0006 amendment 4a): stock Safari on macOS **and** on iPhone must be validated before public release; no exception is approved for either (EX-5 stays unapproved). **Proposed procedure, not yet agreed by the owner:** on each, against the build to be released (served without `Cross-Origin-Opener-Policy`), load the preview 50 times (25 from the address bar or a bookmark, 25 from a link on a page of another origin hosted by the tester) and record whether every load completes without a blank page or a reload; record the Safari and iOS or macOS versions. A blank page or a stall is a failure reported to the owner; it does not change the pass limits in this document.
 
+**Update (2026-12-09).** The owner approved the 50-load procedure above for stock Safari on macOS and iPhone before public release, as a **compatibility check, not statistical proof** that the issue is absent. The wording above ("Proposed procedure, not yet agreed by the owner") is kept as the record of 2026-12-08.
+
 ## 6. Layout and touch
 
 | # | Check | Where |

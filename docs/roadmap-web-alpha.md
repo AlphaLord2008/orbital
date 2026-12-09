@@ -117,6 +117,8 @@ Remaining for acceptance: §7 of `docs/validation/wa6/README.md` (classes B–D,
 
 **Update (2026-12-08).** A reproduction with no ORBITAL application code stalls only with `Cross-Origin-Opener-Policy` `same-origin` or `same-origin-allow-popups`; the recurring WebKit navigation timeouts in CI match its signature, and that link is monitored (`docs/validation/wa6/webkit-goto-2026-12-08/`). The owner approved ADR-0006 amendment 4a: remove it from production and the test server together, with the implementation and validation conditions recorded in the ADR. Implementation and validation are pending; stock Safari on macOS and iPhone is required before public release. WA-6 is not accepted.
 
+**Update (2026-12-09).** ADR-0006 amendment 4a is implemented in PR #41 (header removed from `_headers` and the test server; the smoke assertion and the Deploy check updated). Validation results are in `docs/validation/wa6/coop-removal-2026-12-09/`. The live site still sends the header until the next production deployment, which the owner authorizes; stock Safari on macOS and iPhone, and the preview-host header parity, are not run. WA-6 is not accepted.
+
 ### WA-7 — Usability test (8–12 h)
 
 About five moderated think-aloud sessions on the release candidate (protocol in the proposal §15), with tasks from J1–J5. Report in `docs/validation/usability-alpha.md`.
