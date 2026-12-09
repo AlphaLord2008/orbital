@@ -47,3 +47,12 @@ Not measured: the other eight scenarios with this change; Safari or Firefox (1,0
 ## Files
 
 `results6.jsonl` (all variant sessions), `summary.txt`, `alloc-*.json`, scripts as `.txt`.
+
+## Status update (2026-12-09): what has been superseded
+
+Everything above is the record of 2026-12-05 and is unchanged. Later merged work changes how it should be read:
+
+- **The proposal was adopted.** `ROWS_PER_CHUNK` 20,000 → 1,000 was owner-approved on 2026-12-06 and merged in #30; its acceptance run is `../csv-chunk-2026-12-06/` (all scenarios, 5 to 6 sessions each, every kept session under 250 MB; peaks at most 240 MB; CSV hashes unchanged). "Nothing here is implemented" and "not met" describe 2026-12-05, not the current build. The shortened-session figures above are still not comparable with the acceptance sessions, as stated above.
+- **The Cross-Origin-Opener-Policy header was removed** (ADR-0006 amendment 4a, #41). Chromium memory before and after, same build, interleaved: peaks at most 231 MB before and 227 MB after, no consistent difference detected (`../coop-removal-2026-12-09/`).
+- **Still true, still unmeasured:** the altitude-strip finding (one SVG line per revolution, rebuilt per frame) was not changed; the other proposal caveats (Safari, Firefox, slower devices, class D hardware) remain open. This branch carries no code.
+

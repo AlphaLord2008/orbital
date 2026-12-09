@@ -1,0 +1,21 @@
+/: only difference: COOP header removed; body same
+/index.html: only difference: COOP header removed; body same
+/assets/sim.worker-CeSZzFz1.js: only difference: COOP header removed; body same
+/assets/ibm-plex-sans-greek-600-normal-DzTrcv_p.woff2: only difference: COOP header removed; body same
+/favicon.svg: only difference: COOP header removed; body same
+/methodology.html: only difference: COOP header removed; body same
+/nope-404: only difference: COOP header removed; body same
+paths compared: 7; COOP-only differences: 7; unexpected: 0
+--- full header set AFTER for /:
+HTTP/1.1 200 OK
+content-security-policy: default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data
+x-content-type-options: nosniff
+referrer-policy: no-referrer
+permissions-policy: camera=(), microphone=(), geolocation=()
+strict-transport-security: max-age=31536000; includeSubDomains
+cache-control: no-cache
+content-type: text/html; charset=utf-8
+Connection: keep-alive
+Keep-Alive: timeout=5
+Content-Length: 862
+

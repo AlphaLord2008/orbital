@@ -1,0 +1,37 @@
+{
+  "config": {
+    "name": "I-coop-off-w2-load2",
+    "coop": "off",
+    "ka": "on",
+    "ctx": "new",
+    "workers": 2,
+    "seconds": 900,
+    "load": 2,
+    "timeoutMs": 10000,
+    "until": "load",
+    "probe": "off",
+    "port": 4400,
+    "out": "repro-out"
+  },
+  "sentHeaders": [],
+  "runner": {
+    "node": "v26.13.1",
+    "playwright": "1.65.1",
+    "platform": "linux"
+  },
+  "elapsedSeconds": 900,
+  "navigations": 5988,
+  "stalls": 0,
+  "loadMs": {
+    "median": 39,
+    "p95": 56,
+    "p99": 65,
+    "max": 90
+  },
+  "stallDetails": [],
+  "serverLog": {
+    "lines": 55636,
+    "requests": 17964,
+    "aborted": 0
+  }
+}

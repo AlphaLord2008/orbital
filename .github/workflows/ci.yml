@@ -129,9 +129,39 @@ jobs:
       - run: pnpm --filter @orbital/web exec playwright install --with-deps ${{ matrix.browser }}
       # Diagnostics only (WA-6): the test server logs connections, requests and responses so a
       # navigation that never completes can be matched against what the server saw.
-      - run: pnpm --filter @orbital/web exec playwright test --project=${{ matrix.browser }}
+      # WebKit only: once a second, the state of the sockets on the test port (ss), and the
+      # Playwright protocol messages about navigation and network, filtered below. Both files are
+      # size-capped, written to server-log/ and uploaded only when the job fails.
+      - name: Sample socket state (WebKit diagnostics only)
+        if: matrix.browser == 'webkit'
+        shell: bash
+        run: |
+          mkdir -p apps/web/server-log
+          nohup bash -c 'while :; do printf "== %s\n" "$(date -u +%FT%T.%3NZ)"; ss -tanpi "( sport = :4173 or dport = :4173 )"; sleep 1; done | head -c 20000000 > apps/web/server-log/sockets.log' > /dev/null 2>&1 &
+      - name: End-to-end tests
+        shell: bash
+        run: |
+          if [ -n "$DEBUG" ]; then
+            pnpm --filter @orbital/web exec playwright test --project=${{ matrix.browser }} 2> pw-stderr.raw
+          else
+            pnpm --filter @orbital/web exec playwright test --project=${{ matrix.browser }}
+          fi
         env:
           ORBITAL_SERVER_LOG: ${{ github.workspace }}/web/apps/web/server-log/server.log
+          DEBUG: ${{ matrix.browser == 'webkit' && 'pw:protocol,pw:browser' || '' }}
+      - name: Keep the navigation and network protocol lines (WebKit diagnostics only)
+        if: always() && matrix.browser == 'webkit'
+        shell: bash
+        run: |
+          mkdir -p apps/web/server-log
+          pkill -f 'sport = :4173' || true # stop the sampler so the upload sees a finished file
+          if [ -f pw-stderr.raw ]; then
+            # Diagnostic lines only, each cut to 500 characters, at most the last 30 MB.
+            grep -E 'Network\.(requestWillBeSent|responseReceived|loadingFailed|loadingFinished)|Page\.(frameNavigated|frameStartedLoading|frameStoppedLoading|loadEventFired|domContentEventFired|frameScheduledNavigation)|provisionalLoad|didCommitProvisionalTarget|Target\.(targetCreated|targetDestroyed|resume)|Page\.navigate|errorText|loaderId|Playwright\.(navigate|createPage|createContext|pageProxy|deleteContext|closePage)|pw:browser' pw-stderr.raw | cut -c1-500 | tail -c 30000000 > apps/web/server-log/protocol.log || true
+            # Everything else that went to stderr stays visible in the job log (last 200 lines).
+            grep -v 'pw:' pw-stderr.raw | tail -n 200 >&2 || true
+            rm -f pw-stderr.raw
+          fi
       # Engine conformance C1-C8, REF-1 and TS-V0..TS-P2 in this browser (ADR-0003 §3.3).
       - run: pnpm exec vitest run --project browser --browser=${{ matrix.browser }}
       - if: failure()

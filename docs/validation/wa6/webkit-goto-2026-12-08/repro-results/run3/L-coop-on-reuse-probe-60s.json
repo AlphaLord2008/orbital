@@ -1,0 +1,503 @@
+{
+  "config": {
+    "name": "L-coop-on-reuse-probe-60s",
+    "coop": "on",
+    "ka": "on",
+    "ctx": "reuse",
+    "workers": 2,
+    "seconds": 1200,
+    "load": 0,
+    "timeoutMs": 60000,
+    "until": "load",
+    "probe": "on",
+    "port": 4400,
+    "out": "repro-out"
+  },
+  "sentHeaders": [
+    "Cross-Origin-Opener-Policy: same-origin"
+  ],
+  "runner": {
+    "node": "v26.13.1",
+    "playwright": "1.65.1",
+    "platform": "linux"
+  },
+  "elapsedSeconds": 1221,
+  "navigations": 3843,
+  "stalls": 27,
+  "loadMs": {
+    "median": 30,
+    "p95": 59,
+    "p99": 73,
+    "max": 235
+  },
+  "stallDetails": [
+    {
+      "worker": 1,
+      "iter": 44,
+      "startedAt": "2026-12-08T20:21:03.154Z",
+      "ms": 60002,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 47
+      },
+      "server": "ambiguous (16 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 388,
+      "startedAt": "2026-12-08T20:22:12.543Z",
+      "ms": 60000,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 27
+      },
+      "server": "ambiguous (17 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 246,
+      "startedAt": "2026-12-08T20:22:44.681Z",
+      "ms": 60003,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 29
+      },
+      "server": {
+        "conn": 4,
+        "nth": 203,
+        "arrivedAfterMs": 4,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 488,
+      "startedAt": "2026-12-08T20:23:31.509Z",
+      "ms": 60000,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 43
+      },
+      "server": {
+        "conn": 5,
+        "nth": 101,
+        "arrivedAfterMs": 5,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 514,
+      "startedAt": "2026-12-08T20:24:36.490Z",
+      "ms": 60001,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 25
+      },
+      "server": "ambiguous (16 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 716,
+      "startedAt": "2026-12-08T20:25:16.459Z",
+      "ms": 60000,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 46
+      },
+      "server": {
+        "conn": 7,
+        "nth": 229,
+        "arrivedAfterMs": 5,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 761,
+      "startedAt": "2026-12-08T20:26:27.783Z",
+      "ms": 59999,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 28
+      },
+      "server": "ambiguous (16 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 1018,
+      "startedAt": "2026-12-08T20:27:17.833Z",
+      "ms": 60005,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 28
+      },
+      "server": {
+        "conn": 9,
+        "nth": 303,
+        "arrivedAfterMs": 5,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 762,
+      "startedAt": "2026-12-08T20:27:27.964Z",
+      "ms": 60000,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 48
+      },
+      "server": {
+        "conn": 10,
+        "nth": 2,
+        "arrivedAfterMs": 3,
+        "finish": 200,
+        "finishMs": 1,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 773,
+      "startedAt": "2026-12-08T20:28:31.082Z",
+      "ms": 60004,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 32
+      },
+      "server": "ambiguous (16 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 1098,
+      "startedAt": "2026-12-08T20:28:34.300Z",
+      "ms": 60000,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 26
+      },
+      "server": {
+        "conn": 11,
+        "nth": 81,
+        "arrivedAfterMs": 5,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 783,
+      "startedAt": "2026-12-08T20:29:33.152Z",
+      "ms": 60001,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 34
+      },
+      "server": "ambiguous (11 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 1126,
+      "startedAt": "2026-12-08T20:29:39.781Z",
+      "ms": 60001,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 55
+      },
+      "server": {
+        "conn": 14,
+        "nth": 29,
+        "arrivedAfterMs": 4,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 1156,
+      "startedAt": "2026-12-08T20:30:48.913Z",
+      "ms": 60025,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 26
+      },
+      "server": "ambiguous (16 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 961,
+      "startedAt": "2026-12-08T20:31:12.035Z",
+      "ms": 59999,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 38
+      },
+      "server": {
+        "conn": 15,
+        "nth": 179,
+        "arrivedAfterMs": 4,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 1310,
+      "startedAt": "2026-12-08T20:32:23.874Z",
+      "ms": 60035,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 30
+      },
+      "server": "ambiguous (16 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 1066,
+      "startedAt": "2026-12-08T20:32:37.441Z",
+      "ms": 60001,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 55
+      },
+      "server": {
+        "conn": 18,
+        "nth": 106,
+        "arrivedAfterMs": 5,
+        "finish": 200,
+        "finishMs": 1,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 1393,
+      "startedAt": "2026-12-08T20:33:42.351Z",
+      "ms": 60003,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 26
+      },
+      "server": "ambiguous (16 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 1245,
+      "startedAt": "2026-12-08T20:34:14.813Z",
+      "ms": 60005,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 27
+      },
+      "server": {
+        "conn": 20,
+        "nth": 180,
+        "arrivedAfterMs": 5,
+        "finish": 200,
+        "finishMs": 1,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 1419,
+      "startedAt": "2026-12-08T20:34:47.349Z",
+      "ms": 60002,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 40
+      },
+      "server": {
+        "conn": 21,
+        "nth": 27,
+        "arrivedAfterMs": 2,
+        "finish": 200,
+        "finishMs": 1,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 1448,
+      "startedAt": "2026-12-08T20:35:55.836Z",
+      "ms": 60021,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 26
+      },
+      "server": "ambiguous (17 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 1591,
+      "startedAt": "2026-12-08T20:36:24.279Z",
+      "ms": 60000,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 40
+      },
+      "server": {
+        "conn": 22,
+        "nth": 347,
+        "arrivedAfterMs": 4,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 1593,
+      "startedAt": "2026-12-08T20:37:24.862Z",
+      "ms": 59999,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 41
+      },
+      "server": "ambiguous (16 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 1923,
+      "startedAt": "2026-12-08T20:38:27.271Z",
+      "ms": 60045,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 24
+      },
+      "server": "ambiguous (16 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 1623,
+      "startedAt": "2026-12-08T20:38:31.486Z",
+      "ms": 60000,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 50
+      },
+      "server": {
+        "conn": 26,
+        "nth": 31,
+        "arrivedAfterMs": 5,
+        "finish": 200,
+        "finishMs": 0,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 1643,
+      "startedAt": "2026-12-08T20:39:37.239Z",
+      "ms": 60017,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 24
+      },
+      "server": "ambiguous (16 document requests in the window)"
+    },
+    {
+      "worker": 0,
+      "iter": 2136,
+      "startedAt": "2026-12-08T20:40:09.716Z",
+      "ms": 60009,
+      "error": "page.goto: Timeout 60000ms exceeded.",
+      "urlAfterStall": "about:blank",
+      "probe": {
+        "ok": true,
+        "ms": 27
+      },
+      "server": {
+        "conn": 27,
+        "nth": 214,
+        "arrivedAfterMs": 3,
+        "finish": 200,
+        "finishMs": 1,
+        "aborted": false,
+        "subresourceRequestsAfter": 0
+      }
+    }
+  ],
+  "serverLog": {
+    "lines": 7808,
+    "requests": 3874,
+    "aborted": 0
+  }
+}
