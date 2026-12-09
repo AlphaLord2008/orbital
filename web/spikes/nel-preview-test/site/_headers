@@ -1,0 +1,17 @@
+# NEL header test (investigation only). No ORBITAL code.
+# Positive control: the broad rule sets X-Nel-Test-Broad on every path; the narrower rules below it
+# detach that header. If X-Nel-Test-Broad disappears from /detach-* but `nel` and `report-to` do
+# not, detach works on headers set by rules and not on the ones Cloudflare adds. A detach rule
+# only works when it comes after the broader rule it targets (Cloudflare documentation).
+/*
+  X-Nel-Test-Broad: 1
+
+/detach-lower/*
+  ! x-nel-test-broad
+  ! nel
+  ! report-to
+
+/detach-upper/*
+  ! X-Nel-Test-Broad
+  ! NEL
+  ! Report-To

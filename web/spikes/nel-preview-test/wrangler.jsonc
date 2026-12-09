@@ -1,0 +1,10 @@
+// NEL header test (investigation only): a throwaway static site, no ORBITAL code. Used only with
+// `wrangler versions upload --preview-alias nel-detach-test`, which stores a Worker version and does
+// not make it live, so production is unchanged. The name must match the existing Worker.
+{
+  "name": "orbital-web",
+  "compatibility_date": "2026-11-25",
+  "assets": { "directory": "./site" },
+  "workers_dev": true,
+  "preview_urls": true,
+}
