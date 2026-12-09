@@ -6,7 +6,7 @@ Rules: test the one release-candidate build (check the build hash on screen). Em
 
 ## 0. Before any session
 
-**Release candidate.** The commit on `main` after the owner has merged the approved WA-6 pull requests, with CI green on exactly that commit. Upload it only once the open product decisions (EX-9 below, and the two phone findings in L6 and L7) are settled; otherwise device results may have to be repeated. Write down its hash and check it on every device (Analyze view).
+**Release candidate.** The commit on `main` after the owner has merged the approved WA-6 pull requests, with CI green on exactly that commit. Upload it only once the open product decisions (EX-9 below; the phone findings in L6 and L7 were corrected in #25 and still need a real-phone check) are settled; otherwise device results may have to be repeated. Write down its hash and check it on every device (Analyze view).
 
 1. The release-candidate preview is uploaded (`docs/deploy.md`, "Release-candidate preview"). Below, `RC` is its URL.
 2. Note for each device: class, maker and model, year, CPU/GPU, RAM, OS version, browser versions, display resolution and scaling, mains or battery. Battery saver and Low Power Mode off.
@@ -134,8 +134,8 @@ Safari on macOS and on iOS, Firefox, Chrome and Edge as installed (Edge also run
 | L3 | Portrait and landscape; notch and home-bar areas respected | iPhone, Android |
 | L4 | All controls reachable, targets at least 44 px; frame rate holds while playing (J7) | class C phone |
 | L5 | Reduced motion on: paused on load, nothing moves by itself (WA-A7) | one desktop, one phone |
-| L6 | Bottom sheet: both row buttons fully on screen and working; Diagnostics, Evidence and Setup sheets with nothing cut off sideways. Fails on `main` in emulation (row buttons off screen at 320–390 px wide); correction proposed in pull request #25, not merged | iPhone, Android |
-| L7 | Explore / Analyze switch targets at least 44 × 44 px (WA-A9). 40 px on `main`; correction proposed in pull request #25, not merged | iPhone, Android |
+| L6 | Bottom sheet: both row buttons fully on screen and working; Diagnostics, Evidence and Setup sheets with nothing cut off sideways. Failed on `main` in emulation before 2026-12-07 (row buttons off screen at 320–390 px wide); the correction was merged in pull request #25 (2026-12-07); **not yet checked on a real phone** | iPhone, Android |
+| L7 | Explore / Analyze switch targets at least 44 × 44 px (WA-A9). 40 px before 2026-12-07; the correction was merged in pull request #25 (2026-12-07); **not yet checked on a real phone** | iPhone, Android |
 | L8 | Seen on `main` in emulation, not changed under the scope freeze: at about 561 × 320 the headline readouts collide; the phone Evidence sheet shows the build line twice. Record whether either appears on a device | phones |
 
 ## 7. Exceptions (EX-7 and EX-11 are approved; no hardware exception)

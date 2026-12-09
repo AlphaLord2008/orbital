@@ -4,6 +4,8 @@ Prepared for the owner. **The classification below (blocker or deferrable) is a 
 
 Constraints that hold throughout: no production deployment, merge, domain purchase or version upload without the owner's explicit authorization; no Worker script or extra backend infrastructure; no further experimental uploads unless essential to release; no acceptance criterion, tolerance or timeout changed to get a pass.
 
+**Owner's confirmations (2026-12-09, after this checklist was prepared):** EX-11's wording, scope, exclusions and expiry are confirmed; the blocker and deferrable classifications below are approved; the 60-second demonstration video must be completed **before the LinkedIn announcement** but does **not** block the release tag; updating PROJECT_INDEX **can follow the release**; the outdated references to PR #25 are corrected in the next relevant documentation update (done in this PR, `device-validation.md` L6 and L7). Custom-domain setup: `docs/custom-domain-setup.md`. The protocol decisions for WA-7 are with the owner (PR #28, §11).
+
 ## A. Done (engineering state on `main`)
 
 | Item | State | Evidence |
@@ -67,7 +69,7 @@ Each is needed before the public release, on the owner's own criteria (WA-6 acce
 | Medium and low usability findings | Go to `BACKLOG.md` (protocol §8) |
 | Monitoring the WebKit stall upstream (bug 327297); reinstating COOP or COEP | Reinstatement and re-evaluation follow the triggers in ADR-0006 §4a (including a stable WebKit that does not stall, and a recurrence after removal); not paraphrased here |
 | Playwright upgrade past 1.65.1 | Stable version retained by the owner's decision |
-| 60 s demo recording and PROJECT_INDEX update (WA-8) | Roadmap lists them in WA-8; they are not quality gates. **Owner to say** whether they must precede the tag |
+| 60 s demo recording and PROJECT_INDEX update (WA-8) | Owner's ruling 2026-12-09: the demo video is required **before the LinkedIn announcement**, not before the tag; PROJECT_INDEX can follow the release |
 
 ## D. Suggested order (shortest responsible path)
 
