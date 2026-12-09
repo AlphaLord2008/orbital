@@ -50,3 +50,7 @@ Nothing here weakens WA-N5 or WA-E7; O4 and O5 are interim states that need the 
 1. After the PR #39 result: which of O1 to O4 to pursue for the preview hosts, or whether to ask Cloudflare (O3) in parallel.
 2. Whether the production `workers.dev` host is to be switched off once the custom domain serves production.
 3. For WA-7 and device runs before NEL is removed from the preview hosts: the written approval of the interim deviation, or a wait.
+
+## Update (2026-12-09, later): the PR #39 result is in
+
+Recorded in `../nel-preview-test-2026-12-09/`. On the one preview host tested, `! nel` and `! report-to` in `_headers` did **not** remove the headers although the positive control worked: O2 does not work there, and it is not generalized to other hosts. That host does send NEL (previously unobserved for previews). The "not established" items about `_headers` detach and about whether preview hosts send NEL are answered for that host only; the rest of §4 stands. The text above is the state before the result.

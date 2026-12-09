@@ -1,0 +1,73 @@
+# NEL header test capture. One GET per path; the host, the NEL report token, cf-ray and cookie values are redacted.
+
+$ curl -sS -o /dev/null -D - -A orbital-header-check https://<host>/
+HTTP/2 200 
+date: Wed, 09 Dec 2026 22:03:54 GMT
+content-type: text/html
+cf-cache-status: HIT
+cache-control: public, max-age=0, must-revalidate
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+x-robots-tag: noindex
+x-nel-test-broad: 1
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=<redacted>"}]}
+server: cloudflare
+cf-ray: <redacted>
+alt-svc: h3=":443"; ma=86400
+
+$ curl -sS -o /dev/null -D - -A orbital-header-check https://<host>/control/a.txt
+HTTP/2 200 
+date: Wed, 09 Dec 2026 22:03:54 GMT
+content-type: text/plain
+content-length: 8
+cf-cache-status: HIT
+cache-control: public, max-age=0, must-revalidate
+etag: "cf889dd4a4fa9da356e0ab0300856ddf"
+x-robots-tag: noindex
+x-nel-test-broad: 1
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=<redacted>"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+cf-ray: <redacted>
+alt-svc: h3=":443"; ma=86400
+
+$ curl -sS -o /dev/null -D - -A orbital-header-check https://<host>/detach-lower/a.txt
+HTTP/2 200 
+date: Wed, 09 Dec 2026 22:03:55 GMT
+content-type: text/plain
+content-length: 13
+cf-cache-status: HIT
+cache-control: public, max-age=0, must-revalidate
+etag: "ce0a0610c57b376a0dbe535ba91ec4fc"
+x-robots-tag: noindex
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=<redacted>"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+cf-ray: <redacted>
+alt-svc: h3=":443"; ma=86400
+
+$ curl -sS -o /dev/null -D - -A orbital-header-check https://<host>/detach-upper/a.txt
+HTTP/2 200 
+date: Wed, 09 Dec 2026 22:03:55 GMT
+content-type: text/plain
+content-length: 13
+cf-cache-status: HIT
+cache-control: public, max-age=0, must-revalidate
+etag: "f20edc2507be1bb0291e23ec175d771a"
+x-robots-tag: noindex
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=<redacted>"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+cf-ray: <redacted>
+alt-svc: h3=":443"; ma=86400
+
+$ curl -sS -o /dev/null -D - -A orbital-header-check https://<host>/nope-404
+HTTP/2 404 
+date: Wed, 09 Dec 2026 22:03:55 GMT
+content-length: 0
+x-robots-tag: noindex
+x-nel-test-broad: 1
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=<redacted>"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+cf-ray: <redacted>
+alt-svc: h3=":443"; ma=86400
