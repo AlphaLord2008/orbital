@@ -1,0 +1,40 @@
+{
+  "config": {
+    "name": "B-coop-off-w2",
+    "coop": "off",
+    "ka": "on",
+    "ctx": "new",
+    "workers": 2,
+    "seconds": 900,
+    "load": 0,
+    "timeoutMs": 10000,
+    "until": "load",
+    "probe": "off",
+    "port": 4400,
+    "out": "repro-out"
+  },
+  "sentHeaders": [],
+  "runner": {
+    "node": "v26.13.1",
+    "playwright": "1.65.1",
+    "platform": "linux"
+  },
+  "elapsedSeconds": 900,
+  "navigations": 7498,
+  "stalls": 0,
+  "otherNavigationErrors": [],
+  "setupErrors": [],
+  "stallsMatchedToOneRequest": 0,
+  "loadMs": {
+    "median": 29,
+    "p95": 43,
+    "p99": 49,
+    "max": 71
+  },
+  "stallDetails": [],
+  "serverLog": {
+    "lines": 68702,
+    "requests": 22494,
+    "aborted": 0
+  }
+}

@@ -1,0 +1,390 @@
+{
+  "config": {
+    "name": "D-coop-on-w4",
+    "coop": "on",
+    "ka": "on",
+    "ctx": "new",
+    "workers": 4,
+    "seconds": 900,
+    "load": 0,
+    "timeoutMs": 10000,
+    "port": 4400,
+    "out": "repro-out"
+  },
+  "sentHeaders": [
+    "Cross-Origin-Opener-Policy: same-origin"
+  ],
+  "runner": {
+    "node": "v26.13.1",
+    "playwright": "1.65.1",
+    "platform": "linux"
+  },
+  "elapsedSeconds": 900,
+  "navigations": 5512,
+  "stalls": 22,
+  "loadMs": {
+    "median": 306,
+    "p95": 412,
+    "p99": 451,
+    "max": 506
+  },
+  "stallDetails": [
+    {
+      "worker": 2,
+      "iter": 34,
+      "startedAt": "2026-12-08T19:05:45.303Z",
+      "ms": 10001,
+      "url": "?n=2-34",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 204,
+        "nth": 1,
+        "arrivedAfterMs": -2897,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 2
+      }
+    },
+    {
+      "worker": 3,
+      "iter": 94,
+      "startedAt": "2026-12-08T19:06:20.629Z",
+      "ms": 10000,
+      "url": "?n=3-94",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 577,
+        "nth": 1,
+        "arrivedAfterMs": -2903,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 2
+      }
+    },
+    {
+      "worker": 2,
+      "iter": 92,
+      "startedAt": "2026-12-08T19:06:29.120Z",
+      "ms": 10006,
+      "url": "?n=2-92",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 662,
+        "nth": 1,
+        "arrivedAfterMs": -2923,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 2
+      }
+    },
+    {
+      "worker": 3,
+      "iter": 163,
+      "startedAt": "2026-12-08T19:07:12.224Z",
+      "ms": 10005,
+      "url": "?n=3-163",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 1103,
+        "nth": 1,
+        "arrivedAfterMs": -2927,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 2
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 222,
+      "startedAt": "2026-12-08T19:07:36.598Z",
+      "ms": 10000,
+      "url": "?n=0-222",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 1354,
+        "nth": 1,
+        "arrivedAfterMs": -2735,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 2
+      }
+    },
+    {
+      "worker": 3,
+      "iter": 204,
+      "startedAt": "2026-12-08T19:07:45.632Z",
+      "ms": 10001,
+      "url": "?n=3-204",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 1442,
+        "nth": 1,
+        "arrivedAfterMs": -2890,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 3
+      }
+    },
+    {
+      "worker": 3,
+      "iter": 254,
+      "startedAt": "2026-12-08T19:08:27.618Z",
+      "ms": 10000,
+      "url": "?n=3-254",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 1873,
+        "nth": 1,
+        "arrivedAfterMs": -2760,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 2
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 364,
+      "startedAt": "2026-12-08T19:08:56.482Z",
+      "ms": 10000,
+      "url": "?n=1-364",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 2169,
+        "nth": 1,
+        "arrivedAfterMs": -2868,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 3
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 466,
+      "startedAt": "2026-12-08T19:10:18.418Z",
+      "ms": 10001,
+      "url": "?n=0-466",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 3002,
+        "nth": 1,
+        "arrivedAfterMs": -2535,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 2
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 535,
+      "startedAt": "2026-12-08T19:10:53.939Z",
+      "ms": 10001,
+      "url": "?n=1-535",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 3359,
+        "nth": 1,
+        "arrivedAfterMs": -2986,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 2
+      }
+    },
+    {
+      "worker": 2,
+      "iter": 877,
+      "startedAt": "2026-12-08T19:14:43.006Z",
+      "ms": 10005,
+      "url": "?n=2-877",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 5767,
+        "nth": 1,
+        "arrivedAfterMs": -2975,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 2
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 890,
+      "startedAt": "2026-12-08T19:14:51.530Z",
+      "ms": 10000,
+      "url": "?n=1-890",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 5856,
+        "nth": 1,
+        "arrivedAfterMs": -2709,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 3
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 892,
+      "startedAt": "2026-12-08T19:15:02.584Z",
+      "ms": 10000,
+      "url": "?n=1-892",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 5976,
+        "nth": 1,
+        "arrivedAfterMs": -2907,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 2
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 985,
+      "startedAt": "2026-12-08T19:15:49.937Z",
+      "ms": 10001,
+      "url": "?n=0-985",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 6468,
+        "nth": 1,
+        "arrivedAfterMs": -2871,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 2
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 1018,
+      "startedAt": "2026-12-08T19:16:29.623Z",
+      "ms": 10001,
+      "url": "?n=1-1018",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 6893,
+        "nth": 1,
+        "arrivedAfterMs": -2965,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 2
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 1040,
+      "startedAt": "2026-12-08T19:16:53.163Z",
+      "ms": 10000,
+      "url": "?n=1-1040",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 7139,
+        "nth": 1,
+        "arrivedAfterMs": -2635,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 3
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 1136,
+      "startedAt": "2026-12-08T19:17:30.156Z",
+      "ms": 10001,
+      "url": "?n=0-1136",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 7521,
+        "nth": 1,
+        "arrivedAfterMs": -2930,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 3
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 1102,
+      "startedAt": "2026-12-08T19:17:39.883Z",
+      "ms": 10000,
+      "url": "?n=1-1102",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 7618,
+        "nth": 1,
+        "arrivedAfterMs": -2986,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 2
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 1127,
+      "startedAt": "2026-12-08T19:18:05.708Z",
+      "ms": 10003,
+      "url": "?n=1-1127",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 7886,
+        "nth": 1,
+        "arrivedAfterMs": -2875,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 2
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 1186,
+      "startedAt": "2026-12-08T19:18:08.372Z",
+      "ms": 10002,
+      "url": "?n=0-1186",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 7917,
+        "nth": 1,
+        "arrivedAfterMs": -2650,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 1
+      }
+    },
+    {
+      "worker": 2,
+      "iter": 1358,
+      "startedAt": "2026-12-08T19:19:33.164Z",
+      "ms": 10000,
+      "url": "?n=2-1358",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 8783,
+        "nth": 1,
+        "arrivedAfterMs": -2889,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 2
+      }
+    },
+    {
+      "worker": 2,
+      "iter": 1370,
+      "startedAt": "2026-12-08T19:19:50.533Z",
+      "ms": 10001,
+      "url": "?n=2-1370",
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 8964,
+        "nth": 1,
+        "arrivedAfterMs": -2804,
+        "finish": 200,
+        "aborted": false,
+        "requestsOnConnection": 3
+      }
+    }
+  ],
+  "serverLog": {
+    "lines": 51514,
+    "requests": 16492,
+    "aborted": 0
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "config": {
+    "name": "G-coop-on-w2-no-keepalive",
+    "coop": "on",
+    "ka": "off",
+    "ctx": "new",
+    "workers": 2,
+    "seconds": 900,
+    "load": 0,
+    "timeoutMs": 10000,
+    "until": "load",
+    "probe": "off",
+    "port": 4400,
+    "out": "repro-out"
+  },
+  "sentHeaders": [
+    "Connection: close",
+    "Cross-Origin-Opener-Policy: same-origin"
+  ],
+  "runner": {
+    "node": "v26.13.1",
+    "playwright": "1.65.1",
+    "platform": "linux"
+  },
+  "elapsedSeconds": 900,
+  "navigations": 3074,
+  "stalls": 4,
+  "otherNavigationErrors": [],
+  "setupErrors": [],
+  "stallsMatchedToOneRequest": 3,
+  "loadMs": {
+    "median": 281,
+    "p95": 323,
+    "p99": 341,
+    "max": 398
+  },
+  "stallDetails": [
+    {
+      "worker": 0,
+      "iter": 418,
+      "startedAt": "2026-12-08T20:48:24.503Z",
+      "ms": 10003,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 2503,
+        "nth": 1,
+        "arrivedAfterMs": 4,
+        "finish": 200,
+        "finishMs": 1,
+        "aborted": false,
+        "laterRequestsOnSameConnection": 0,
+        "requestsOnOtherConnections": 73
+      }
+    },
+    {
+      "worker": 0,
+      "iter": 487,
+      "startedAt": "2026-12-08T20:49:13.455Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous: 2 document requests in the window"
+    },
+    {
+      "worker": 1,
+      "iter": 1185,
+      "startedAt": "2026-12-08T20:55:38.219Z",
+      "ms": 10003,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 6963,
+        "nth": 1,
+        "arrivedAfterMs": 10,
+        "finish": 200,
+        "finishMs": 4,
+        "aborted": false,
+        "laterRequestsOnSameConnection": 0,
+        "requestsOnOtherConnections": 75
+      }
+    },
+    {
+      "worker": 1,
+      "iter": 1268,
+      "startedAt": "2026-12-08T20:56:36.193Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": {
+        "conn": 7529,
+        "nth": 1,
+        "arrivedAfterMs": 6,
+        "finish": 200,
+        "finishMs": 1,
+        "aborted": false,
+        "laterRequestsOnSameConnection": 0,
+        "requestsOnOtherConnections": 74
+      }
+    }
+  ],
+  "serverLog": {
+    "lines": 36856,
+    "requests": 9214,
+    "aborted": 0
+  }
+}
