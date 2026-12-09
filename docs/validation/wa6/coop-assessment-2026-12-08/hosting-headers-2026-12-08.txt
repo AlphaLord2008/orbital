@@ -1,0 +1,66 @@
+# Live production response headers, captured 2026-12-08T23:30:56Z
+# Method: HTTP GET (body discarded), HTTP/2, no cookies sent, curl, User-Agent: orbital-header-check
+# Host: the temporary workers.dev domain of ADR-0006 (the owner's account subdomain is replaced by <subdomain>).
+# One request per path, one location. Redacted: the account subdomain, and the query string of the NEL report endpoint URL (it carries a token).
+# Not checked: preview Version URLs, a real browser (Cloudflare can vary responses for browsers, e.g. challenge cookies), other locations, the custom domain (not chosen yet).
+
+$ curl -s -o /dev/null -D - -A orbital-header-check https://<subdomain-host>/
+HTTP/2 200 
+date: Tue, 08 Dec 2026 23:30:57 GMT
+content-type: text/html
+content-length: 862
+cf-cache-status: HIT
+cache-control: no-cache
+etag: "21d01ea579a7e3d7d443016ef8807114"
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+cross-origin-opener-policy: same-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=<redacted>"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+cf-ray: <redacted>
+alt-svc: h3=":443"; ma=86400
+
+$ curl -s -o /dev/null -D - -A orbital-header-check https://<subdomain-host>/nope-404
+HTTP/2 404 
+date: Tue, 08 Dec 2026 23:30:57 GMT
+content-type: text/html
+content-length: 316
+cf-cache-status: HIT
+cache-control: public, max-age=0, must-revalidate
+etag: "144e3b484c4fa7407b702edf0d38c27e"
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+cross-origin-opener-policy: same-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=<redacted>"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+cf-ray: <redacted>
+alt-svc: h3=":443"; ma=86400
+
+$ curl -s -o /dev/null -D - -A orbital-header-check https://<subdomain-host>/assets/index-CIIpQe6P.js
+HTTP/2 200 
+date: Tue, 08 Dec 2026 23:30:57 GMT
+content-type: text/javascript
+content-length: 646495
+cf-cache-status: HIT
+cache-control: public, max-age=31536000, immutable
+etag: "22f2c211c53154dd2fbe174c3973ca88"
+strict-transport-security: max-age=31536000; includeSubDomains
+content-security-policy: default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+cross-origin-opener-policy: same-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+referrer-policy: no-referrer
+x-content-type-options: nosniff
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=<redacted>"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+server: cloudflare
+cf-ray: <redacted>
+alt-svc: h3=":443"; ma=86400
+

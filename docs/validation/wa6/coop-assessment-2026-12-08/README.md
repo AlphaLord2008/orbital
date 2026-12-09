@@ -137,11 +137,13 @@ Amendment 4a is approved on these conditions. Where each is handled:
 | 4 | Correct the Deploy COOP header check so that it fails when the policy is violated (explicitly approved) | Implementation PR, `.github/workflows/deploy.yml:132`, with a regression test |
 | 5 | Fix the defective `unsafe-inline` deployment check in a separate, narrowly scoped PR with regression verification | Separate PR (§7 item 4a); a regression test runs the check on fixture headers |
 | 6 | Preserve all other security headers, browser coverage, test assertions, timeouts and acceptance criteria | Implementation PR diff; checked in the validation plan |
-| 7 | Check whether the hosting environment adds cookies or other security headers | ADR-0006 §4a "Hosting environment": no `Set-Cookie`; Cloudflare adds `report-to`, `nel`, `alt-svc`, `cf-cache-status`, `cf-ray`, `server`, and no COEP, CORP, `X-Frame-Options` or COOP. One day, one location, temporary domain; repeat when the custom domain is chosen |
+| 7 | Check whether the hosting environment adds cookies or other security headers | ADR-0006 §4a "Hosting environment", with the dated capture `hosting-headers-2026-12-08.txt` in this folder: no `Set-Cookie` on three GETs; Cloudflare adds `report-to`, `nel`, `alt-svc`, `cf-cache-status`, `cf-ray`, `server`; no COEP, CORP or `X-Frame-Options`, and no second COOP seen (the site still sends the one from `_headers`, so a Cloudflare-added one is checked after the change). One day, one location, temporary domain; preview Version URLs and a real browser not checked. **Open question for the owner:** do NEL reports (browser-originated, to a Cloudflare endpoint) fall under WA-N5 and WA-E7? |
 | 8 | Complete the validation plan (§8), including production-test parity and independent review | Implementation PR; results reported there |
 | 9 | Stock Safari on macOS and iPhone before public release | `docs/validation/wa6/device-validation.md` §5 update; ADR condition 4; not run |
 | 10 | Retain the stable Playwright version; do not adopt the pre-release | ADR-0006 §4a; nothing changed in `package.json` or the lockfile |
 | 11 | Retain PR #32 as investigation evidence without merging its experimental workflow | PR #32 stays an open draft |
-| 12 | Independent review of the final proposal before implementation | Done for this document and the ADR amendment; see the amendment PR |
+| 12 | Independent review of the final proposal before implementation | **Re-check run 2026-12-08: CHANGES REQUESTED** (six major, several minor findings, all addressed in later commits of this PR and of the amendment PR); the reviewer is asked to re-check only the open findings. Not complete until that returns. |
 
 No further large-scale reproduction campaign is planned.
+
+*Added 2026-12-08, after the re-check: the stock Safari procedure in `device-validation.md` §5 (50 loads) is a proposed procedure, not an owner decision; the owner's decision is that stock Safari on macOS and iPhone be validated before public release.*
