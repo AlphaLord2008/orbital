@@ -71,7 +71,7 @@ Each is needed before the public release, on the owner's own criteria (WA-6 acce
 
 ## D. Suggested order (shortest responsible path)
 
-1. Owner: merge PR #42 (independent review done; CI must be green); decide the custom-domain name and, when ready, purchase and configure it (owner's action). In parallel, owner reviews PR #28 and this checklist.
+1. Owner: merge PR #42 (CI must be green); decide the custom-domain name and, when ready, purchase and configure it (owner's action). In parallel, owner reviews PR #28 and this checklist.
 2. Claude, once the name is known: the ADR-0006 revision and the Deploy workflow and docs PR for the custom domain (B1.3), and the header-capture command for B1.2 and B1.4.
 3. Owner-operated B2 device runs on the existing RC preview host under EX-11, and the exception decisions (B2.3, B2.6, B2.8). **WA-6 acceptance, or the owner's explicit approval of its remaining exceptions, is the entry condition for WA-7 sessions** (protocol §9); the two overlap only if the owner decides so and amends the protocol.
 4. Owner: authorize the RC on the custom domain; capture headers (B1.2, B1.4); then run the B3 sessions.
