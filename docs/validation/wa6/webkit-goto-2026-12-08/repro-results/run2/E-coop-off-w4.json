@@ -1,0 +1,37 @@
+{
+  "config": {
+    "name": "E-coop-off-w4",
+    "coop": "off",
+    "ka": "on",
+    "ctx": "new",
+    "workers": 4,
+    "seconds": 900,
+    "load": 0,
+    "timeoutMs": 10000,
+    "until": "load",
+    "probe": "off",
+    "port": 4400,
+    "out": "repro-out"
+  },
+  "sentHeaders": [],
+  "runner": {
+    "node": "v26.13.1",
+    "playwright": "1.65.1",
+    "platform": "linux"
+  },
+  "elapsedSeconds": 900,
+  "navigations": 11740,
+  "stalls": 0,
+  "loadMs": {
+    "median": 39,
+    "p95": 60,
+    "p99": 70,
+    "max": 98
+  },
+  "stallDetails": [],
+  "serverLog": {
+    "lines": 108852,
+    "requests": 35220,
+    "aborted": 0
+  }
+}

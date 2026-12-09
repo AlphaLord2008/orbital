@@ -1,0 +1,57 @@
+{
+  "config": {
+    "name": "G-coop-on-w2-no-keepalive",
+    "coop": "on",
+    "ka": "off",
+    "ctx": "new",
+    "workers": 2,
+    "seconds": 900,
+    "load": 0,
+    "timeoutMs": 10000,
+    "until": "load",
+    "probe": "off",
+    "port": 4400,
+    "out": "repro-out"
+  },
+  "sentHeaders": [
+    "Connection: close",
+    "Cross-Origin-Opener-Policy: same-origin"
+  ],
+  "runner": {
+    "node": "v26.13.1",
+    "playwright": "1.65.1",
+    "platform": "linux"
+  },
+  "elapsedSeconds": 900,
+  "navigations": 3213,
+  "stalls": 2,
+  "loadMs": {
+    "median": 273,
+    "p95": 315,
+    "p99": 332,
+    "max": 375
+  },
+  "stallDetails": [
+    {
+      "worker": 1,
+      "iter": 1162,
+      "startedAt": "2026-12-08T20:31:50.909Z",
+      "ms": 10003,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (8 document requests in the window)"
+    },
+    {
+      "worker": 1,
+      "iter": 1167,
+      "startedAt": "2026-12-08T20:32:03.448Z",
+      "ms": 10000,
+      "error": "page.goto: Timeout 10000ms exceeded.",
+      "server": "ambiguous (8 document requests in the window)"
+    }
+  ],
+  "serverLog": {
+    "lines": 38540,
+    "requests": 9635,
+    "aborted": 0
+  }
+}
