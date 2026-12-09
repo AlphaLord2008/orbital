@@ -13,7 +13,7 @@ Four files: `web/apps/web/public/_headers` (one line out; the test server applie
 | `deploy-headers-check.test.mjs` | 3 of 11 fail (the GOOD fixture without COOP, and the two new "COOP served" cases) | 11 of 11 pass |
 | `smoke.spec.ts` "production security headers are served", Chromium | Fails: `Received: "same-origin"` | Passes in Chromium, Firefox and WebKit (local) |
 
-## Production-test parity (local)
+## Local header comparison (not the plan's preview parity)
 
 The same build served twice with `serve-dist.mjs`, once with the `_headers` from `main` and once with the new one, compared on 7 paths (page, `index.html`, a script, a font, `favicon.svg`, `methodology.html`, a 404): status, every header except `date`, and body bytes. On every path the only difference is the removed COOP header; every other header and every body is identical. The test server and the Deploy check now state the same policy. **Not done:** parity against a deployed preview or production (needs the owner's deployment); whether Cloudflare adds a COOP header of its own once `_headers` omits it can only be seen there.
 
@@ -23,7 +23,7 @@ Run 48221902064 on `1a3aecd` (the code commit): all 10 checks pass, including th
 
 ## Memory on Chromium (250 MB limit; peak V8 heap plus array buffers, main thread and worker, no forced collection)
 
-The recorded harness (`m5.mjs`, `m5-revs.mjs`; hashes as in the earlier validation notes), Chromium 159.0.8154.6, the same Mac, caffeinate on. The "before" and "after" builds are the **same bytes** served with the old and the new `_headers`, interleaved, so a difference could only come from the header. Peak MB per phase, range over sessions:
+The recorded harness (`m5.mjs`, `m5-revs.mjs`; hashes as in the earlier validation notes), Chromium 159.0.8154.6, the same Mac, caffeinate on. The "before" and "after" builds are the **same bytes** served with the old and the new `_headers`, interleaved. Peak MB per phase, range over sessions (run-to-run variance is visible in the table itself):
 
 | Phase | Before (header served) | After (header removed) |
 |---|---|---|
@@ -42,9 +42,9 @@ The recorded harness (`m5.mjs`, `m5-revs.mjs`; hashes as in the earlier validati
 | 10,800 revolutions: inputs during CSV exports (held), 5 exports | 200 to 202 | 204 to 219 |
 | 10,800 revolutions: new input every 80 ms ×40 | 221 to 230 | 222 to 227 |
 
-Highest peak: 231 MB before, 227 MB after. Every session is under 250 MB; no session had a page error. The ranges are in line with the earlier recorded results (ordinary 83 to 87; large phases 150 to 218; 10,800 revolutions 199 to 240). CSV output is unchanged: the ordinary-run hash (`8489fb38ac449778`) and the impact-run hash (`20859cdc…db29`) are identical before and after; download-click latency 32 ms at the step cap and 32 to 48 ms for the ordinary run, both before and after.
+Highest peak: 231 MB before, 227 MB after. Every session is under 250 MB; no session had a page error. The after build is within the earlier recorded ranges: ordinary 83 to 87 and large phases 150 to 218 (plan §8, `docs/validation/wa6/coop-assessment-2026-12-08/`), and 10,800 revolutions 199 to 240 (`docs/validation/wa6/csv-chunk-2026-12-06/`). CSV output is unchanged: the ordinary-run hash (`8489fb38ac449778`) and the impact-run hash (`20859cdc…db29`) are identical before and after; download-click latency 32 ms at the step cap and 32 to 48 ms for the ordinary run, both before and after.
 
-Limits: one machine, Chromium only, 2 to 3 sessions per cell; the Mac's GPU path (`--use-angle=metal`) differs from CI's software rendering. This shows no memory effect of removing the header in these scenarios; it says nothing about Safari, Firefox, phones or slower devices.
+Limits: one machine, Chromium only, 2 to 3 sessions per cell; the Mac's GPU path (`--use-angle=metal`) differs from CI's software rendering. **No consistent difference was detected** and every peak is under 250 MB; two rows do not overlap, in opposite directions (ordinary "revisit the first 10": 87 to 91 before, 86 to 87 after; 10,800 revolutions "inputs during CSV exports": 200 to 202 before, 204 to 219 after), which is what 2 to 3 sessions per cell can be expected to show. It says nothing about Safari, Firefox, phones or slower devices.
 
 ## Independent review
 
@@ -52,7 +52,7 @@ The reviewer approved the four-file diff. Follow-ups made in this PR: ADR-0006 l
 
 ## Not run, and still required
 
-- **Stock Safari on macOS and on iPhone, before public release** (owner's condition; the 50-load procedure in `docs/validation/wa6/device-validation.md` §5 is approved as a compatibility check, not statistical proof). Also stock Firefox and the other device classes, as before.
+- **Stock Safari on macOS and on iPhone, before public release** (owner's condition; the 50-load procedure in `docs/validation/wa6/device-validation.md` §5, approved by the owner on 2026-12-09 as a compatibility check, not statistical proof). Also stock Firefox and the other device classes, as before.
 - Parity against a preview or production, including whether Cloudflare adds a COOP header of its own: after the next deployment the owner authorizes. Production still sends the header until then.
 - WebKit job monitoring over later CI runs (supporting evidence only; any recurrence of the same-signature timeout reopens the issue, `docs/validation/wa6/webkit-goto-2026-12-08/`).
 - NEL: a separate matter (PRs #38 to #40), unchanged here.
