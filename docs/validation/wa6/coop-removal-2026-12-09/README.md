@@ -15,7 +15,7 @@ Four files: `web/apps/web/public/_headers` (one line out; the test server applie
 
 ## Local header comparison (not the plan's preview parity)
 
-The same build served twice with `serve-dist.mjs`, once with the `_headers` from `main` and once with the new one, compared on 7 paths (page, `index.html`, a script, a font, `favicon.svg`, `methodology.html`, a 404): status, every header except `date`, and body bytes. On every path the only difference is the removed COOP header; every other header and every body is identical. The test server and the Deploy check now state the same policy. **Not done:** parity against a deployed preview or production (needs the owner's deployment); whether Cloudflare adds a COOP header of its own once `_headers` omits it can only be seen there.
+The same build served twice with `serve-dist.mjs`, once with the `_headers` from `main` and once with the new one, compared on 7 paths (page, `index.html`, a script, a font, `favicon.svg`, `methodology.html`, a 404): status, every header except `date`, and body bytes. On every path the only difference is the removed COOP header; every other header and every body is identical. The test server and the Deploy check now state the same policy. The per-path output of the first run was not kept; the comparison was re-run on the same build and is saved as `parity.out` (script `parity.sh.txt`): 7 paths, 7 COOP-only differences, 0 unexpected. **Not done:** parity against a deployed preview or production (needs the owner's deployment); whether Cloudflare adds a COOP header of its own once `_headers` omits it can only be seen there.
 
 ## CI
 
@@ -25,9 +25,9 @@ Run 48221902064 on `1a3aecd` (the code commit): all 10 checks pass, including th
 
 The recorded harness (`m5.mjs`, `m5-revs.mjs`; hashes as in the earlier validation notes), Chromium 159.0.8154.6, the same Mac, caffeinate on. The "before" and "after" builds are the **same bytes** served with the old and the new `_headers`, interleaved. Peak MB per phase, range over sessions (run-to-run variance is visible in the table itself):
 
-| Phase | Before (header served) | After (header removed) |
+| Phase | Before (header served), n=2 sessions (revolutions rows n=3) | After (header removed), n=3 sessions (revolutions rows n=3) |
 |---|---|---|
-| Ordinary: 40 new runs (before n=2, after n=3) | 86 | 86 to 87 |
+| Ordinary: 40 new runs | 86 | 86 to 87 |
 | Ordinary: revisit the first 10 | 87 to 91 | 86 to 87 |
 | Ordinary: revisit the last 10 | 83 | 83 to 84 |
 | Large: CSV export at the step cap | 162 to 163 | 161 to 167 |
@@ -38,13 +38,19 @@ The recorded harness (`m5.mjs`, `m5-revs.mjs`; hashes as in the earlier validati
 | Large: inputs during CSV exports (held), 5 exports | 183 to 185 | 175 to 191 |
 | Large: playing in Analyze, 20 runs | 181 to 184 | 172 to 181 |
 | Large: superseded inputs (every 80 ms) ×40 | 169 to 175 | 167 to 170 |
-| 10,800 revolutions: 20 runs (n=3 each) | 217 to 231 | 222 to 223 |
+| 10,800 revolutions: 20 runs | 217 to 231 | 222 to 223 |
 | 10,800 revolutions: inputs during CSV exports (held), 5 exports | 200 to 202 | 204 to 219 |
 | 10,800 revolutions: new input every 80 ms ×40 | 221 to 230 | 222 to 227 |
 
-Highest peak: 231 MB before, 227 MB after. Every session is under 250 MB; no session had a page error. The after build is within the earlier recorded ranges: ordinary 83 to 87 and large phases 150 to 218 (plan §8, `docs/validation/wa6/coop-assessment-2026-12-08/`), and 10,800 revolutions 199 to 240 (`docs/validation/wa6/csv-chunk-2026-12-06/`). CSV output is unchanged: the ordinary-run hash (`8489fb38ac449778`) and the impact-run hash (`20859cdc…db29`) are identical before and after; download-click latency 32 ms at the step cap and 32 to 48 ms for the ordinary run, both before and after.
+Highest peak: 231 MB before, 227 MB after. Every session is under 250 MB; no session had a page error. The after build is within the earlier recorded ranges: ordinary 83 to 87 and large phases 150 to 218 (plan §8, `docs/validation/wa6/coop-assessment-2026-12-08/`), and 10,800 revolutions 199 to 240 (`docs/validation/wa6/csv-chunk-2026-12-06/`). CSV output is unchanged: the ordinary-run hash (`8489fb38ac449778`) and the impact-run hash (`20859cdc…db29`) are identical before and after; download-click latency at the step cap 32 ms, both before and after; for the ordinary run 48 ms before and 32 to 48 ms after.
 
 Limits: one machine, Chromium only, 2 to 3 sessions per cell; the Mac's GPU path (`--use-angle=metal`) differs from CI's software rendering. **No consistent difference was detected** and every peak is under 250 MB; two rows do not overlap, in opposite directions (ordinary "revisit the first 10": 87 to 91 before, 86 to 87 after; 10,800 revolutions "inputs during CSV exports": 200 to 202 before, 204 to 219 after), which is what 2 to 3 sessions per cell can be expected to show. It says nothing about Safari, Firefox, phones or slower devices.
+
+Raw data, kept here: `mem-results.jsonl`, `mem-revs-results.jsonl`, `mem.out`, `mem-revs.out`, empty error logs, and the scripts as `mem.sh.txt`, `mem-revs.sh.txt` (local paths replaced by `<home>`, `<scratch>`). Before/after are alternating sessions of the same file order in the scripts.
+
+## Isolation-dependent features search
+
+The plan's repeat repository search (SharedArrayBuffer, Atomics, `crossOriginIsolated`, window.open/opener) over `web/apps/web/src` and `web/packages/engine/src`: no matches. The deferred append to `docs/validation/wa6/webkit-goto-2026-12-08/README.md` (assessment §7 item 5) waits for the monitoring period.
 
 ## Independent review
 
