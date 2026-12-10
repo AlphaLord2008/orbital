@@ -1,6 +1,6 @@
 # WA-7 usability test protocol (draft for the owner's approval)
 
-**Status:** draft, 2026-12-06; updated 2026-12-09 for the owner's NEL and host decisions (§2, §9, §11 items 7 and 8). Nothing here has run. Derived from `docs/roadmap-web-alpha.md` (WA-7, G3) and `docs/requirements-web-alpha.md` §9 (J1–J5). The owner's existing proposal (§15, held in the Claude Desktop project) was **not available to this draft**; the items marked **[reconcile]** are the ones to check against it, **but the whole protocol (session length, moderator rules, probes, severity definitions) is this draft's own and is subject to reconciliation**. The report is `docs/validation/usability-alpha.md`, written after the sessions.
+**Status:** draft, 2026-12-06; updated 2026-12-09 for the owner's NEL and host decisions and for the owner's answers to the eight decisions (§11); **not yet reconciled with proposal §15, which the owner requires before this PR merges**. Nothing here has run. Derived from `docs/roadmap-web-alpha.md` (WA-7, G3) and `docs/requirements-web-alpha.md` §9 (J1–J5). The owner's existing proposal (§15, held in the Claude Desktop project) was **not available to this draft**; the items marked **[reconcile]** are the ones to check against it, **but the whole protocol (session length, moderator rules, probes, severity definitions) is this draft's own and is subject to reconciliation**. The report is `docs/validation/usability-alpha.md`, written after the sessions.
 
 ## 1. Purpose and gate
 
@@ -9,14 +9,14 @@ Find out whether people from the intended audience can complete the first-use jo
 ## 2. What is tested
 
 - The **frozen release candidate** (one commit SHA, recorded in the report), served from a host that **does not serve Network Error Logging**: the owner's custom domain once it is operational and its served headers show no `nel` and no `report-to` (owner decision, 2026-12-09: no third-party participant is exposed to a NEL-serving host; `../wa6/nel-preview-test-2026-12-09/`, `../wa6/nel-hosts-2026-12-09/`). **Not** a `workers.dev` host or a Version URL: those may serve NEL (observed on the production `workers.dev` host and on one preview host, and not established for the others) and the interim deviation for them covers owner-operated WA-6 validation only (`../wa6/device-validation.md` §7, EX-11). **[owner decision]** How the frozen candidate gets onto the custom domain (for example as the live deployment, unannounced) needs the owner's explicit authorization; this draft does not assume it, and the earlier wording "production is not touched" no longer holds if that is the route (decision 7 below).
-- Desktop browser on a laptop, class A or better. **[reconcile]** Phone sessions (J7) are not in the roadmap's J1–J5 task set; they stay in physical-device validation (`../wa6/device-validation.md`) unless the owner adds one phone session.
+- Desktop browser on a laptop, class A or better. **Decided (owner, 2026-12-09): no separate phone usability session**; mobile testing stays in physical-device validation (`../wa6/device-validation.md`). Subject to §15.
 - No code changes between sessions. Findings are fixed after the fifth session, then re-checked.
 
 ## 3. Participants
 
-About five, recruited by the owner. **[reconcile]** Suggested mix, each of whom has not used ORBITAL: two students or self-taught learners of orbital mechanics; one educator or tutor (J5); one general technical user with no orbital-mechanics background; one who uses assistive technology or keyboard only, if one can be found (not a substitute for the VoiceOver and NVDA checks).
+**Five** participants, recruited by the owner (decided 2026-12-09). **[reconcile with §15]** Suggested mix, each of whom has not used ORBITAL: two students or self-taught learners of orbital mechanics; one educator or tutor (J5); one general technical user with no orbital-mechanics background; one who uses assistive technology or keyboard only, if one can be found (not a substitute for the VoiceOver and NVDA checks).
 
-Recorded per person: an anonymous ID (P1–P5), role, device and browser. **No names, emails or other identifying details enter the repository**; consent is verbal at the start and noted by ID. Recordings, if any are made with consent, stay outside the repository.
+Recorded per person: an anonymous ID (P1–P5), role, device and browser. **No names, emails or other identifying details enter the repository**; consent is verbal at the start and noted by ID. **No audio or video recording of participants** (owner decision, 2026-12-09): the moderator and note-taker write anonymized notes by participant ID.
 
 ## 4. Session (about 45 minutes, one moderator, one note-taker if available)
 
@@ -41,7 +41,7 @@ Prompts are read aloud and never name controls. "Done when" is what the note-tak
 | **T4** Break it | J3, J6 | "Make the orbit slightly more oval. Then try to make the satellite hit the ground. Then try to make it leave Earth for good. Then try to type something that doesn't make sense." | Reaches an impact and an escape result; makes an invalid entry; reports what the app said and that the previous orbit stayed. |
 | **T5** Share | J5 | "You're teaching a class. Send a colleague exactly what you have on screen, and get ready to show it to a room." | Copies the link; finds presentation mode; (moderator opens the link) the colleague's view matches. |
 
-J6 (invalid input) is added to T4 although the roadmap names J1–J5; **[reconcile]**.
+J6 (invalid input) is added to T4 although the roadmap names J1–J5. **Decided (owner, 2026-12-09): retained.** Subject to §15.
 
 ## 6. What is recorded
 
@@ -66,11 +66,11 @@ A wrong answer to a probe is a finding even if the task was completed.
 | **Medium** | Causes hesitation or a wrong turn; recovered unaided. | |
 | **Low** | Cosmetic, or a preference. | |
 
-Rated by the moderator, then confirmed by the owner. **G3:** every critical and high finding is fixed and re-checked (a re-test of that task with at least one new participant, or the owner's check), or the owner accepts it in writing in the report. Medium and low go to `BACKLOG.md`. **[reconcile]** the owner may prefer a different threshold.
+Rated by the moderator, then confirmed by the owner. **G3:** every critical and high finding is fixed and re-checked as **approved by the owner on 2026-12-09**: the owner's check of the fixed task on the rebuilt candidate, plus **one new participant** for any fix to a critical finding or to a finding about how people read an evidence label; or the owner accepts it in writing in the report. Medium and low go to `BACKLOG.md`. Subject to §15.
 
 ## 9. Entry and exit
 
-**Entry:** WA-6 acceptance recorded (or its remaining exceptions explicitly approved by the owner); release candidate frozen and served, with the owner's explicit authorization, on the custom domain; **the served headers captured on that host and showing no `nel` and no `report-to`, on the day of each session** (a header capture, not an assumption; the capture file is kept outside the repository unless reviewed for sensitive content); participants recruited; a dry run of the session script with the owner as participant, on the same host. If the host serves NEL, no session with a participant takes place there.
+**Entry:** WA-6 acceptance recorded (or its remaining exceptions explicitly approved by the owner); release candidate frozen and served, with the owner's explicit authorization, on the custom domain; **the served headers captured on that host before each session and showing no `nel` and no `report-to`** (a header capture, not an assumption; the capture file is kept outside the repository unless reviewed for sensitive content); participants recruited; a dry run of the session script with the owner as participant, on the same host. If the capture fails (NEL present), **the session is postponed** (owner decision, 2026-12-09); no session with a participant takes place on a host that serves NEL. The actual deployment of the candidate to the custom domain needs the owner's separate authorization after the candidate is frozen and CI passes.
 
 **Exit:** five sessions done; the report written from the template below; findings rated; G3 decided by the owner. Release stays after G3 and the owner's explicit approval.
 
@@ -78,13 +78,17 @@ Rated by the moderator, then confirmed by the owner. **G3:** every critical and 
 
 Release-candidate SHA, the host and the date; **per session: the date and time of the header capture and its result (`nel` absent, `report-to` absent)**; participants (ID, role, device); task outcomes (table: task × participant); probe results; findings (ID, rating, task, evidence, quote, proposed fix, status); changes made and re-check results; owner decision on G3. Facts only: what was observed, not inferred.
 
-## 11. Decisions for the owner
+## 11. Owner's decisions (2026-12-09)
 
-1. Approve the participant mix and number (five), and who recruits.
-2. Add a phone session (J7), or keep phones to physical-device validation.
-3. The G3 re-check rule (one new participant or the owner's check).
-4. Whether sessions are recorded (consent needed; kept outside the repository).
-5. Keep J6 in T4, or move it out.
-6. Reconcile this draft with proposal §15 and say which of the two governs.
-7. How the frozen release candidate is served on the custom domain before WA-7 (authorization to deploy it there, unannounced, or another route you name), given that previews and `workers.dev` hosts may serve NEL (observed on the hosts tested) and the production `workers.dev` address is to be disabled after the custom domain is verified. No Worker script and no extra infrastructure are assumed.
-8. Whether a failed header capture on the day (NEL present) postpones the session, as drafted in §9.
+| # | Decision | Answer |
+|---|---|---|
+| 1 | Participants | Five, recruited by the owner |
+| 2 | Phone session | None; mobile testing stays in WA-6 |
+| 3 | G3 re-check rule | Approved as proposed (§8) |
+| 4 | Recording | No audio or video; anonymized participant-ID notes |
+| 5 | J6 in T4 | Retained |
+| 6 | Which document governs | Proposal §15 governs where it differs; **reconciliation must be completed before this PR merges** |
+| 7 | Serving the candidate on the custom domain | Approved in principle: an unannounced pre-release deployment; the actual deployment needs the owner's separate authorization after the candidate is frozen and CI passes |
+| 8 | Failed header capture | Postpone the session; verify the headers before each session |
+
+**Open:** the reconciliation with §15 (this repository does not hold it): participant mix and recruiting detail, task wording, session length (45 min) and moderator rules (60 s nudge, 3 min limit), probes, severity definitions, report template. The owner provides §15; I then record each difference and its resolution here before the PR is merged.

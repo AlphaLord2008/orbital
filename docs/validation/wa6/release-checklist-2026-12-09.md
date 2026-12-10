@@ -44,10 +44,10 @@ Each is needed before the public release, on the owner's own criteria (WA-6 acce
 
 **B3. WA-7 usability test (`../wa7/usability-protocol.md`, PR #28)**
 
-1. Owner approves the protocol (PR #28; decisions in §11, items 1 to 8) and reconciles it with proposal §15, which this repository does not hold.
-2. The frozen release candidate is served on the custom domain with NEL verified off **on the day of each session** (owner authorization needed for how it gets there; see §11 item 7 of the protocol).
-3. Five participants recruited by the owner; dry run with the owner as participant; five sessions; findings rated; the report `docs/validation/usability-alpha.md` written from the template.
-4. **G3:** every critical and high finding fixed and re-checked, or accepted by the owner in writing.
+1. The owner has answered the eight protocol decisions (2026-12-09; protocol §11). **Proposal §15 governs where it differs, and the reconciliation must be completed before PR #28 merges**; §15 is not in this repository, so the owner provides it and the differences are recorded in the protocol.
+2. The frozen release candidate is deployed, unannounced, to the custom domain (approved in principle; **the deployment itself needs the owner's separate authorization once the candidate is frozen and CI passes**), with the headers captured and NEL absent **before each session**; a failed capture postpones that session.
+3. Five participants recruited by the owner; no audio or video recording (anonymized participant-ID notes); no separate phone session; dry run with the owner as participant; five sessions; findings rated; the report `docs/validation/usability-alpha.md` written from the template.
+4. **G3:** every critical and high finding fixed and re-checked (the owner's check on the rebuilt candidate, plus one new participant for any critical finding or evidence-label comprehension finding), or accepted by the owner in writing.
 5. **A fix after the sessions produces a new build.** The final build to be released needs, at minimum, the Safari 50-load check on it (B2.4: it is "against the build to be released") and header parity (B1.4), plus CI green on that exact commit; whether anything else from B2 must be repeated is an **owner decision**, recorded before the tag.
 
 **B4. Release (WA-8) quality steps the owner needs before authorizing the tag**
@@ -71,10 +71,24 @@ Each is needed before the public release, on the owner's own criteria (WA-6 acce
 | Playwright upgrade past 1.65.1 | Stable version retained by the owner's decision |
 | 60 s demo recording and PROJECT_INDEX update (WA-8) | Owner's ruling 2026-12-09: the demo video is required **before the LinkedIn announcement**, not before the tag; PROJECT_INDEX can follow the release |
 
-## D. Suggested order (shortest responsible path)
+## D. Final execution sequence (shortest responsible path; updated 2026-12-09 after the owner's WA-7 decisions)
 
-1. Owner: merge PR #42 (CI must be green); decide the custom-domain name and, when ready, purchase and configure it (owner's action). In parallel, owner reviews PR #28 and this checklist.
-2. Claude, once the name is known: the ADR-0006 revision and the Deploy workflow and docs PR for the custom domain (B1.3), and the header-capture command for B1.2 and B1.4.
-3. Owner-operated B2 device runs on the existing RC preview host under EX-11, and the exception decisions (B2.3, B2.6, B2.8). **WA-6 acceptance, or the owner's explicit approval of its remaining exceptions, is the entry condition for WA-7 sessions** (protocol §9); the two overlap only if the owner decides so and amends the protocol.
-4. Owner: authorize the RC on the custom domain; capture headers (B1.2, B1.4); then run the B3 sessions.
-5. G3, then any rebuild (B3.5), then B4 and the owner's release authorization. EX-11 expires at that release.
+Deployment stays disabled until the owner authorizes it, step by step. "Me" is Claude; everything outside a draft PR or a note is the owner's.
+
+| # | Who | Step | Gate or output |
+|---|---|---|---|
+| 1 | Owner | Provide proposal §15 | Unblocks the reconciliation |
+| 2 | Me | Record each difference between §15 and the protocol, and its resolution, in PR #28 | Reconciliation complete; **then** the owner reviews and merges #28 |
+| 3 | Owner | Choose the name; buy the domain; make it an Active Cloudflare zone; turn NEL off on the zone; attach it to `orbital-web`; verify with `curl` (`../../custom-domain-setup.md`) | `curl` output with no `nel`, no `report-to`; send it to me |
+| 4 | Me | From the verified hostname: the ADR-0006 revision (custom domain, production host, `workers.dev` disabled) and one draft PR re-pointing the Deploy workflow and docs and declaring the route. Both are for the owner's approval | Owner approves and merges |
+| 5 | Owner | Merge the approved WA-6 pull requests; freeze the release candidate (commit on `main`, CI green on exactly it; record the hash) | RC hash |
+| 6 | Owner | **Authorize** the deployment of the frozen candidate to the custom domain (separate, explicit) | Live, unannounced |
+| 7 | Owner (me: evidence) | Capture headers on the custom domain: COOP absent, the other ADR-0006 headers present, NEL absent, no cookies | Dated note |
+| 8 | Owner | Run B2 on that host: class A automated runs, classes B to D (or exceptions), stock Safari macOS and iPhone (the 50-load check), Firefox, Chrome, Edge, screen readers, layout and touch. NEL is off there, so EX-11 is not needed and no further `workers.dev` upload is expected | Results under `docs/validation/wa6/devices/` |
+| 9 | Owner | Decide the exceptions; record WA-6 acceptance (or approve the remaining exceptions in writing) | **Entry condition for WA-7** |
+| 10 | Owner | Five WA-7 sessions: headers verified before each; a failed capture postpones the session | `usability-alpha.md` |
+| 11 | Owner + me | G3: fix, rebuild, redeploy (each production deployment authorized separately); re-run the Safari 50-load check and the header capture on the final build; CI green on that exact commit | G3 decision |
+| 12 | Me, then owner | `/orbital-release-check` Go/No-Go; owner decides; release notes name every exception and the unmeasured items; `workers_dev: false` taking effect with the final deployment; owner authorizes the tag and release | `web-v0.1.0` |
+| 13 | Owner | The 60 s demo video, **before the LinkedIn announcement** (not a tag blocker); PROJECT_INDEX after the release | |
+
+If step 8 cannot run on the custom domain, the fallback is EX-11 on a `workers.dev` host for owner-operated runs only; it expires at the public release and never covers a participant.
