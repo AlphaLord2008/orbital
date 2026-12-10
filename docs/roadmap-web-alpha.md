@@ -26,7 +26,7 @@
 | High-fidelity desktop and mobile designs | ORBITAL Web Alpha designs artifact (desktop D1–D9, mobile M1–M5), revision 2 | Approved at G1 |
 | Realistic visualization concept | Concept board + `docs/design/renders/rev2/` + `scripts/design/` | Approved at G1 |
 | Roadmap and acceptance criteria | this file | Delivered |
-| Domain name | your decision | **Deferred:** a temporary deployment domain is used from WA-1; the custom domain is chosen before WA-8 |
+| Domain name | your decision | **Deferred:** a temporary deployment domain is used from WA-1; the custom domain is chosen before WA-8 (superseded 2026-12-10, A2: not pursued for Web Alpha) |
 | Reference devices (named physical devices per class A–D) | your decision | **Carried to WA-4**, where the performance budgets are first measured |
 | Time log started | `docs/time-log.md` | Template delivered |
 
@@ -39,7 +39,7 @@
 1. pnpm workspace `web/` with `packages/engine` (empty, boundary rules) and `apps/web` (strict TS shell rendering only "ORBITAL", no product UI).
 2. CI (GitHub Actions): Python 3.11/3.12 suite; typecheck; lint; Vitest; build; size-limit baseline; Playwright smoke in Chromium, Firefox, WebKit.
 3. Engine boundary check: `@orbital/engine` fails CI if it imports DOM, React, three or app code.
-4. Hosting: the D7 verification checklist (ADR-0006 §3); preview deploy per PR; `_headers` with the CSP. Deploys use a temporary provider domain until the custom domain is chosen.
+4. Hosting: the D7 verification checklist (ADR-0006 §3); preview deploy per PR; `_headers` with the CSP. Deploys use a temporary provider domain until the custom domain is chosen. (Superseded 2026-12-10, A2: no custom domain; production stays on `workers.dev`.)
 5. Lighthouse CI baseline on the preview.
 6. Choose Radix vs React Aria by the accessibility of slider and number field (ADR-0007).
 
@@ -118,6 +118,8 @@ Remaining for acceptance: §7 of `docs/validation/wa6/README.md` (classes B–D,
 **Update (2026-12-05, later).** Web Alpha scope freeze (owner): only what completes WA-6, the release candidate, device validation and WA-7. #18 and #19 merged. Approved: #24's header design; the phone sheet and 44 px target corrections (#25); making accessibility scans wait for page transitions; a final heap investigation, whose findings await a decision (`docs/validation/wa6/heap-investigation-2026-12-05/`). The 250 MB budget is unchanged and not yet met; no exception.
 
 **Update (2026-12-08).** A reproduction with no ORBITAL application code stalls only with `Cross-Origin-Opener-Policy` `same-origin` or `same-origin-allow-popups`; the recurring WebKit navigation timeouts in CI match its signature, and that link is monitored (`docs/validation/wa6/webkit-goto-2026-12-08/`). The owner approved ADR-0006 amendment 4a: remove it from production and the test server together, with the implementation and validation conditions recorded in the ADR. Implementation and validation are pending; stock Safari on macOS and iPhone is required before public release. WA-6 is not accepted.
+
+**Update (2026-12-10, Amendment A2).** The owner decided against a custom domain and approved Amendment A2 (`requirements-web-alpha.md` §6.5): a named, disclosed exception for Cloudflare-managed NEL on `workers.dev`; the 2026-12-09 route in the note below ("Update (2026-12-09, NEL and hosts)") (custom domain, NEL off, EX-11) is superseded, text kept. WA-6 and WA-7 run on Version URLs of the frozen release candidate; the Methodology page carries the disclosure. Plans: `docs/validation/wa6/nel-amendment-2026-12-10.md` §4. WA-6 is not accepted.
 
 **Update (2026-12-09).** ADR-0006 amendment 4a is implemented in PR #41 (header removed from `_headers` and the test server; the smoke assertion and the Deploy check updated). Validation results are in `docs/validation/wa6/coop-removal-2026-12-09/`. The live site still sends the header until the next production deployment, which the owner authorizes; stock Safari on macOS and iPhone, and the preview-host header parity, are not run. WA-6 is not accepted.
 

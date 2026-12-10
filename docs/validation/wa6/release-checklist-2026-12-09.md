@@ -6,6 +6,8 @@ Constraints that hold throughout: no production deployment, merge, domain purcha
 
 **Owner's confirmations (2026-12-09, after this checklist was prepared):** EX-11's wording, scope, exclusions and expiry are confirmed; the blocker and deferrable classifications below are approved; the 60-second demonstration video must be completed **before the LinkedIn announcement** but does **not** block the release tag; updating PROJECT_INDEX **can follow the release**; the outdated references to PR #25 are corrected in the next relevant documentation update (done in this PR, `device-validation.md` L6 and L7). Custom-domain setup: `docs/custom-domain-setup.md`. **Correction (2026-12-09, later):** the eight WA-7 protocol decisions are answered (protocol §11); the §15 reconciliation is still required before PR #28 merges; PR #42 is merged (the "pending" wording in section A below is out of date).
 
+**Superseded 2026-12-10 by Amendment A2 (owner-approved; no custom domain).** Items B1.1 to B1.3, B3.2, the "Interim NEL deviation for B2" paragraph (EX-11 is superseded; its borrowed-device precaution is kept), the §C row "Not needed once NEL is off on the public domain" (reporting-pipeline checks stay out of scope: no further NEL investigation) and §D below are replaced in effect by `nel-amendment-2026-12-10.md` §4 (hosting on `workers.dev`; the release candidate frozen after the A2 PR merges; Version URL for WA-6 and WA-7; per-capture checks of the observed `nel` value, cookies, injected scripts and unexpected third-party requests, with the Cloudflare collector excepted; B3.5 conditions carried; release with production capture). The original text below is kept unchanged.
+
 ## A. Done (engineering state on `main`)
 
 | Item | State | Evidence |
@@ -39,6 +41,7 @@ Each is needed before the public release, on the owner's own criteria (WA-6 acce
 | B2.6 | Screen readers (WA-A10): VoiceOver with Safari on macOS and iOS; NVDA with Firefox and with Chrome on Windows. EX-4 (no Windows machine) is an owner decision; borrowing a machine is preferable | not run |
 | B2.7 | Layout and touch (L1–L8 on the devices each row names; L1 is desktop), M8 memory on each device, J7 (≥ 30 fps on class C) | not run |
 | B2.8 | Exceptions decided and recorded: EX-1 to EX-6, EX-8, EX-10, and EX-9's remaining device measurement (an exception is never "passed"; named in the release notes and "Known limits") | open |
+| B2.9 | (added 2026-12-10, owner-approved) Manual accessibility check of the Methodology page (`/methodology.html`) in stock Firefox on the RC: Developer Tools → Accessibility → "Check for issues: All issues" reports none (or each is recorded); Tab reaches every link in order with visible focus; headings and the "Privacy and hosting" section are listed in the accessibility tree. Needed because axe crashes Playwright's Firefox on this page (`../wa5-firefox-axe-crash.md`) | not run |
 
 **Interim NEL deviation for B2 (owner-approved 2026-12-09; EX-11 in `device-validation.md` §7):** owner-operated WA-6 device and browser validation only, on `workers.dev` or Version URL hosts that still serve NEL; **expires at the public release**; no third-party participant on such a host; record the host on every run; not compliance, only a bounded deviation.
 
