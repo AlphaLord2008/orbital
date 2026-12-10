@@ -22,7 +22,7 @@ Recorded per person: an anonymous ID (P1–P5), role, device and browser. **No n
 
 | Minute | Step |
 |---|---|
-| 0–5 | Welcome and consent. "We are testing the software, not you." Think aloud. Moderator will not explain the interface. **Disclosure (A2), said in one sentence:** the site is hosted on Cloudflare's free service, which may make Chrome or Edge send a short technical report to Cloudflare if a request fails (it can include the page address and your network address); ORBITAL sets no cookies and has no analytics or tracking. A participant who prefers may use Firefox or Safari, which to our knowledge do not send these reports. |
+| 0–5 | Welcome and consent. "We are testing the software, not you." Think aloud. Moderator will not explain the interface. **Disclosure (A2), said in one sentence:** the site is hosted on Cloudflare's free service, which may make Chrome or Edge send a short technical report to Cloudflare if a request fails (it can include the address requested, which can contain your scenario settings, and it reveals your network address); ORBITAL sets no cookies and has no analytics or tracking. A participant who prefers may use Firefox or Safari, which to our knowledge do not send these reports. |
 | 5–8 | Background questions (orbital-mechanics familiarity; whether they have used simulators). |
 | 8–38 | Tasks T1–T5, in order, think-aloud. |
 | 38–45 | Debrief: three questions (§7), then thanks. |
