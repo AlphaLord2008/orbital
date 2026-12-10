@@ -533,12 +533,11 @@ export function Methodology() {
               the pages it serves. In browsers that act on it (Chrome and Edge), if a request to
               this site fails, the browser may send a short technical report of the failure to a
               Cloudflare reporting address. Like any request, it reveals your network address to the
-              receiver. It can include the address that was requested and the address of the page
-              that requested it; that page address contains the scenario settings you chose. ORBITAL
-              does not receive, read or control these reports. We found no documented way to turn
-              them off on this free hosting. To our knowledge Firefox and Safari on iPhone do not
-              send them; other browsers are not established. A browser keeps the policy for up to
-              seven days.
+              receiver. It can include the address that was requested, which for the page itself
+              contains the scenario settings you chose. ORBITAL does not receive, read or control
+              these reports. We found no documented way to turn them off on this free hosting. To
+              our knowledge Firefox and Safari on iPhone do not send them; other browsers are not
+              established. A browser keeps the policy for up to seven days.
             </p>
           </Section>
 

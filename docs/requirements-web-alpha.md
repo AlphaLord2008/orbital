@@ -160,6 +160,16 @@ Measured in CI-equivalent software rendering (SwiftShader), local, for the recor
 
 So a browser without GPU acceleration currently misses the INP target.
 
+### 6.5 Amendment A2 (2026-12-10, approved by the owner): Cloudflare-managed Network Error Logging
+
+**Why.** Cloudflare adds a `nel` policy and a `report-to` group to every response on `workers.dev` (production, 2026-12-08; one preview host, 2026-12-09). The application does not set or control them; `_headers` detach did not remove them on the one preview host tested; no documented way to turn them off on `workers.dev` was found; the owner decided against a custom domain and against further investigation. Evidence and proposal: `docs/validation/wa6/nel-amendment-2026-12-10.md`; `docs/validation/wa6/nel-preview-test-2026-12-09/`. The owner's Interpretation B of WA-N5 and WA-E7 (runtime requests from the user's browser, including hosting-provider telemetry) stands; A2 is a named exception, not a change to the base rule.
+
+- **Scope.** Only the NEL failure reports, only on the production `workers.dev` host and its Version URLs, only while the observed `nel` policy holds (`success_fraction` 0.0, Cloudflare collector). A different `success_fraction`, collector, new header, injected script or other provider-added behaviour is **not** covered: the exception ends for that case and the release check is repeated. Every header capture (release candidate, each usability session, production) checks the `nel` value.
+- **Stays prohibited.** Cookies of any kind; accounts; analytics, including Cloudflare Web Analytics or any injected beacon; tracking; advertising; any request from the application's own code to another origin; any `Reporting-Endpoints`, `report-to` or NEL configuration set by the application; third-party fonts, scripts or images.
+- **Disclosure.** The Methodology page, section "Privacy and hosting".
+- **Not established.** Whether the CSP governs the browser's NEL reports; the amendment does not depend on it. The ADR-0006 §4a reinstatement trigger tied to WA-E7 is unaffected: A2 permits no third-party script or content.
+- **Duration.** Web Alpha on `workers.dev`. A later custom domain could disable NEL through the documented zone setting, and the exception would not be needed there.
+
 ## 7. Accessibility
 
 | ID | Requirement |
@@ -212,16 +222,6 @@ AI tutoring, lessons, payments, accounts, server-side saved scenarios, mission p
 Until the WA-2 conformance report exists and passes, every surface (methodology, evidence cards, README, release notes) shows browser-engine conformance as **Pending**, never as completed (G1-5).
 
 C1–C6 are the six presets; C7 the F4/F5 endpoint cases; C8 invalid inputs. Positions and velocities agree within 10⁻¹¹ relative; derived scalars within 10⁻¹²; statuses, step counts, classifications and error codes exactly. If one browser engine exceeds a bound, the cause is found first; bounds are never loosened to pass.
-
-### 6.5 Amendment A2 (2026-12-10, approved by the owner): Cloudflare-managed Network Error Logging
-
-**Why.** Cloudflare adds a `nel` policy and a `report-to` group to every response on `workers.dev` (production, 2026-12-08; one preview host, 2026-12-09). The application does not set or control them; `_headers` detach did not remove them on the one preview host tested; no documented way to turn them off on `workers.dev` was found; the owner decided against a custom domain and against further investigation. Evidence and proposal: `docs/validation/wa6/nel-amendment-2026-12-10.md`; `docs/validation/wa6/nel-preview-test-2026-12-09/`. The owner's Interpretation B of WA-N5 and WA-E7 (runtime requests from the user's browser, including hosting-provider telemetry) stands; A2 is a named exception, not a change to the base rule.
-
-- **Scope.** Only the NEL failure reports, only on the production `workers.dev` host and its Version URLs, only while the observed `nel` policy holds (`success_fraction` 0.0, Cloudflare collector). A different `success_fraction`, collector, new header, injected script or other provider-added behaviour is **not** covered: the exception ends for that case and the release check is repeated. Every header capture (release candidate, each usability session, production) checks the `nel` value.
-- **Stays prohibited.** Cookies of any kind; accounts; analytics, including Cloudflare Web Analytics or any injected beacon; tracking; advertising; any request from the application's own code to another origin; any `Reporting-Endpoints`, `report-to` or NEL configuration set by the application; third-party fonts, scripts or images.
-- **Disclosure.** The Methodology page, section "Privacy and hosting".
-- **Not established.** Whether the CSP governs the browser's NEL reports; the amendment does not depend on it. The ADR-0006 §4a reinstatement trigger tied to WA-E7 is unaffected: A2 permits no third-party script or content.
-- **Duration.** Web Alpha on `workers.dev`. A later custom domain could disable NEL through the documented zone setting, and the exception would not be needed there.
 
 ## Revision history
 
