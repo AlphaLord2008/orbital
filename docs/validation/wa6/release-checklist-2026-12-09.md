@@ -76,6 +76,8 @@ Each is needed before the public release, on the owner's own criteria (WA-6 acce
 
 ## D. Final execution sequence (shortest responsible path; updated 2026-12-09 after the owner's WA-7 decisions)
 
+**Superseded 2026-12-10 by Amendment A2: the table and the fallback paragraph below describe the custom-domain route, which is not pursued (kept as history).** The current order, from `nel-amendment-2026-12-10.md` §4: (1) owner provides proposal §15; differences are recorded in PR #28; owner reviews and merges it; (2) freeze the release candidate (commit on `main`, CI green on exactly it, hash recorded); (3) owner **authorizes** and runs the Version URL upload (`docs/deploy.md`, "Release-candidate preview"); (4) header and body capture on that URL (COOP absent, other ADR-0006 §4 headers present, observed `nel` value, no cookie, no injected script, no unexpected third-party request); (5) B2 on that URL, including B2.9; (6) exceptions decided and WA-6 acceptance recorded; (7) WA-7 dry run and five sessions, capture before each (protocol §9); (8) G3: fixes, re-freeze and re-upload with a new authorization, protocol §8 re-check, Safari 50-load check and capture on the final build, B3.5 decision recorded; (9) `/orbital-release-check`; owner decides and authorizes the production deployment, then a production capture, the tag, the demo video before LinkedIn, PROJECT_INDEX after.
+
 Deployment stays disabled until the owner authorizes it, step by step. "Me" is Claude; everything outside a draft PR or a note is the owner's.
 
 | # | Who | Step | Gate or output |
