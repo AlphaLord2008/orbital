@@ -20,3 +20,5 @@
 - The Analyze panels, dialogs and tab panel use the same pattern and received the same change. Whether each one alone crashed was not measured.
 - The underlying defect is in Firefox (Playwright build 1.65.1); this is a workaround.
 - The methodology page keeps `aria-labelledby`: in round 3 it never crashed (0/8).
+
+**Dated note (2026-12-10, WA-6, PR #45).** The new axe test on the methodology page (Amendment A2) crashed Firefox in CI (`Page crashed`, run 48622596437), on a page that had not crashed in round 3 (0/8, before the Privacy and hosting section existed). One crash, cause not bisected. The methodology sections were switched to `aria-label` with the heading's exact text, the documented workaround above; accessible names are unchanged and the axe test and its coverage are unchanged. Whether this removes the crash is shown by Firefox CI on the PR, not assumed.
