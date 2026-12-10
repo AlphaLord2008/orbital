@@ -28,6 +28,7 @@ const SECTIONS = [
   ['browser', 'Browser engine'],
   ['limits', 'Known limits'],
   ['drawn', 'What is computed, what is illustrative'],
+  ['privacy', 'Privacy and hosting'],
   ['credits', 'Credits'],
 ] as const;
 
@@ -522,6 +523,23 @@ export function Methodology() {
                 ))}
               </tbody>
             </table>
+          </Section>
+
+          <Section id="privacy">
+            <p>
+              ORBITAL sets no cookies and has no accounts, analytics, tracking or advertising. Its
+              code makes no requests to other sites. It is hosted on Cloudflare&apos;s free{' '}
+              <code>workers.dev</code> service. Cloudflare adds a Network Error Logging policy to
+              the pages it serves. In browsers that act on it (Chrome and Edge), if a request to
+              this site fails, the browser may send a short technical report of the failure to a
+              Cloudflare reporting address. Like any request, it reveals your network address to the
+              receiver. It can include the address that was requested and the address of the page
+              that requested it; that page address contains the scenario settings you chose. ORBITAL
+              does not receive, read or control these reports. We found no documented way to turn
+              them off on this free hosting. To our knowledge Firefox and Safari on iPhone do not
+              send them; other browsers are not established. A browser keeps the policy for up to
+              seven days.
+            </p>
           </Section>
 
           <Section id="credits">

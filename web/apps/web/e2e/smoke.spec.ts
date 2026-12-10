@@ -187,3 +187,15 @@ test('near-escape inputs compute, and a failed input never passes the old run of
   await expect(page.getByText('These inputs were not run')).toBeVisible();
   await expect(page.getByText(/last valid run \(k = 1\.000, 400 km\), dimmed/)).toBeVisible();
 });
+
+test('methodology page discloses hosting-provider reporting and passes axe (Amendment A2)', async ({
+  page,
+}) => {
+  await page.goto('/methodology.html');
+  const section = page.getByRole('region', { name: 'Privacy and hosting' });
+  await expect(section).toContainText('Network Error Logging');
+  await expect(section).toContainText('no documented way to turn them off');
+  await expect(section).toContainText('sets no cookies');
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});

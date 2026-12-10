@@ -1,6 +1,6 @@
 # ORBITAL Web Alpha — Requirements
 
-**Revision:** 4 (G1, 2026-11-25)
+**Revision:** 5 (A2, 2026-12-10)
 **Status:** Approved scope. Decisions D1–D14 of the Web Alpha proposal, rev 2, are approved; D7 is provisional until the WA-1 hosting verification. Designs approved at G1 (2026-11-25); see `docs/design/README.md`.
 **Related:** ADR-0003 … ADR-0008; `requirements-0.1.1.md` (pre-registered validation of the presets); `roadmap-web-alpha.md` (milestones and acceptance).
 
@@ -83,7 +83,7 @@ WA-F14 was added in rev 2. The WA-0 close-up render showed that on the V0 refere
 | WA-N2 | Performance: every budget in §6 for each scenario size and device class. |
 | WA-N3 | Accessibility: WCAG 2.2 AA; a complete keyboard path; text equivalent of the 3D view (§7). |
 | WA-N4 | Compatibility: last two major versions of Chrome, Edge, Firefox, Safari on macOS and iOS. WebGL 2 required; 2D fallback if unavailable (SHOULD). |
-| WA-N5 | Privacy: no cookies, accounts, telemetry, or third-party requests at runtime. |
+| WA-N5 | Privacy: no cookies, accounts, telemetry, or third-party requests at runtime. **Amendment A2 (§6.5):** the one exception is the Network Error Logging failure reports that a browser may send to the Cloudflare collector named in Cloudflare's own `report-to` response header, on the production `workers.dev` host and its Version URLs, while that header's `nel` policy is as observed (`success_fraction` 0.0, Cloudflare collector). The Methodology page discloses it. |
 | WA-N6 | Security: CSP and headers per ADR-0006; schema validation of URL and worker inputs (§8). |
 | WA-N7 | Maintainability: TypeScript strict; no `any` in `@orbital/engine`; ESLint clean; engine line coverage ≥ 95%. |
 | WA-N8 | Reproducibility: every result records engine implementation, version, git commit and conformance reference. |
@@ -187,7 +187,7 @@ So a browser without GPU acceleration currently misses the INP target.
 | WA-E4 | Worker crash or a hang over 5 s: one automatic restart, then a banner. |
 | WA-E5 | WebGL context loss: 2D fallback or message; restore on `webglcontextrestored`. |
 | WA-E6 | URL: ≤ 512 characters, strict decimal grammar, `v=1` schema version, out-of-range values rejected with a message (never clamped), unknown keys ignored. |
-| WA-E7 | No `dangerouslySetInnerHTML` (ESLint rule). No runtime third-party requests. |
+| WA-E7 | No `dangerouslySetInnerHTML` (ESLint rule). No runtime third-party requests, except the Network Error Logging reports of Amendment A2 (WA-N5, §6.5). |
 | WA-E8 | "Copy diagnostic report" button: scenario, engine version, browser, error text. Shared only by the user. |
 
 ## 9. User journeys (become Playwright tests in WA-6; usability tasks in WA-7)
@@ -213,11 +213,22 @@ Until the WA-2 conformance report exists and passes, every surface (methodology,
 
 C1–C6 are the six presets; C7 the F4/F5 endpoint cases; C8 invalid inputs. Positions and velocities agree within 10⁻¹¹ relative; derived scalars within 10⁻¹²; statuses, step counts, classifications and error codes exactly. If one browser engine exceeds a bound, the cause is found first; bounds are never loosened to pass.
 
+### 6.5 Amendment A2 (2026-12-10, approved by the owner): Cloudflare-managed Network Error Logging
+
+**Why.** Cloudflare adds a `nel` policy and a `report-to` group to every response on `workers.dev` (production, 2026-12-08; one preview host, 2026-12-09). The application does not set or control them; `_headers` detach did not remove them on the one preview host tested; no documented way to turn them off on `workers.dev` was found; the owner decided against a custom domain and against further investigation. Evidence and proposal: `docs/validation/wa6/nel-amendment-2026-12-10.md`; `docs/validation/wa6/nel-preview-test-2026-12-09/`. The owner's Interpretation B of WA-N5 and WA-E7 (runtime requests from the user's browser, including hosting-provider telemetry) stands; A2 is a named exception, not a change to the base rule.
+
+- **Scope.** Only the NEL failure reports, only on the production `workers.dev` host and its Version URLs, only while the observed `nel` policy holds (`success_fraction` 0.0, Cloudflare collector). A different `success_fraction`, collector, new header, injected script or other provider-added behaviour is **not** covered: the exception ends for that case and the release check is repeated. Every header capture (release candidate, each usability session, production) checks the `nel` value.
+- **Stays prohibited.** Cookies of any kind; accounts; analytics, including Cloudflare Web Analytics or any injected beacon; tracking; advertising; any request from the application's own code to another origin; any `Reporting-Endpoints`, `report-to` or NEL configuration set by the application; third-party fonts, scripts or images.
+- **Disclosure.** The Methodology page, section "Privacy and hosting".
+- **Not established.** Whether the CSP governs the browser's NEL reports; the amendment does not depend on it. The ADR-0006 §4a reinstatement trigger tied to WA-E7 is unaffected: A2 permits no third-party script or content.
+- **Duration.** Web Alpha on `workers.dev`. A later custom domain could disable NEL through the documented zone setting, and the exception would not be needed there.
+
 ## Revision history
 
 | Rev | Date | Change |
 |---|---|---|
 | 1 | 2026-11-23 | Proposal rev 1 requirements (in the proposal document). |
 | 2 | 2026-11-23 | Finalized in WA-0: evidence tiers by exact match; v0.1.1 dependency; performance by size × device class; usability milestone; WA-F14 analytic overlay with ghost marker (from WA-0 render finding); WA-D4 past/future revolution rule; X1 uses dt = 1 s. |
+| 5 | 2026-12-10 | Amendment A2 (§6.5), approved by the owner: WA-N5 and WA-E7 gain the named Cloudflare-managed NEL exception, conditional on the observed policy; Methodology disclosure. |
 | 4 | 2026-11-25 | G1 approval and its non-blocking considerations: WA-A12 mobile robustness; WA-D5 behind-Earth exception; WA-D10 event-preserving simplification; WA-F13 computed vs illustrative; §11 conformance shown Pending until WA-2. |
 | 3 | 2026-11-24 | WA-0 design review: WA-F18 Explore/Analyze modes; WA-F19 velocity direction; WA-F7 diagnostics hierarchy with exact secondary elements; WA-F8 run values and the osculating-element rule; WA-F9 pending status; WA-F10 numerical impact vs analytical crossing with detail inset; WA-F5 marker ring and label; WA-A11 type minimums; J8. |

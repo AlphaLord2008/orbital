@@ -6,6 +6,8 @@ Constraints that hold throughout: no production deployment, merge, domain purcha
 
 **Owner's confirmations (2026-12-09, after this checklist was prepared):** EX-11's wording, scope, exclusions and expiry are confirmed; the blocker and deferrable classifications below are approved; the 60-second demonstration video must be completed **before the LinkedIn announcement** but does **not** block the release tag; updating PROJECT_INDEX **can follow the release**; the outdated references to PR #25 are corrected in the next relevant documentation update (done in this PR, `device-validation.md` L6 and L7). Custom-domain setup: `docs/custom-domain-setup.md`. The protocol decisions for WA-7 are with the owner (PR #28, §11).
 
+**Superseded 2026-12-10 by Amendment A2 (owner-approved; no custom domain).** Items B1.1 to B1.3, B3.2, the "Interim NEL deviation for B2" paragraph (EX-11 is superseded; its borrowed-device precaution is kept), the §C row "Not needed once NEL is off on the public domain" (reporting-pipeline checks stay out of scope: no further NEL investigation) and §D below are replaced in effect by `nel-amendment-2026-12-10.md` §4 (hosting on `workers.dev`; the release candidate frozen after the A2 PR merges; Version URL for WA-6 and WA-7; per-capture checks of the observed `nel` value, cookies, injected scripts and unexpected third-party requests, with the Cloudflare collector excepted; B3.5 conditions carried; release with production capture). The original text below is kept unchanged.
+
 ## A. Done (engineering state on `main`)
 
 | Item | State | Evidence |
