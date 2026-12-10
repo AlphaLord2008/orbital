@@ -61,7 +61,7 @@ function Section(p: { id: (typeof SECTIONS)[number][0]; children: React.ReactNod
   const i = SECTIONS.findIndex(([id]) => id === p.id);
   const title = SECTIONS[i]?.[1] ?? '';
   return (
-    <section id={p.id} className="m-section" aria-label={title}>
+    <section id={p.id} className="m-section" aria-labelledby={`${p.id}-h`}>
       <span className="m-section__n">{String(i + 1).padStart(2, '0')}</span>
       <h2 id={`${p.id}-h`}>{title}</h2>
       {p.children}

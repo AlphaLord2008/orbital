@@ -41,6 +41,7 @@ Each is needed before the public release, on the owner's own criteria (WA-6 acce
 | B2.6 | Screen readers (WA-A10): VoiceOver with Safari on macOS and iOS; NVDA with Firefox and with Chrome on Windows. EX-4 (no Windows machine) is an owner decision; borrowing a machine is preferable | not run |
 | B2.7 | Layout and touch (L1–L8 on the devices each row names; L1 is desktop), M8 memory on each device, J7 (≥ 30 fps on class C) | not run |
 | B2.8 | Exceptions decided and recorded: EX-1 to EX-6, EX-8, EX-10, and EX-9's remaining device measurement (an exception is never "passed"; named in the release notes and "Known limits") | open |
+| B2.9 | (added 2026-12-10, owner-approved) Manual accessibility check of the Methodology page (`/methodology.html`) in stock Firefox on the RC: Developer Tools → Accessibility → "Check for issues: All issues" reports none (or each is recorded); Tab reaches every link in order with visible focus; headings and the "Privacy and hosting" section are listed in the accessibility tree. Needed because axe crashes Playwright's Firefox on this page (`../wa5-firefox-axe-crash.md`) | not run |
 
 **Interim NEL deviation for B2 (owner-approved 2026-12-09; EX-11 in `device-validation.md` §7):** owner-operated WA-6 device and browser validation only, on `workers.dev` or Version URL hosts that still serve NEL; **expires at the public release**; no third-party participant on such a host; record the host on every run; not compliance, only a bounded deviation.
 
