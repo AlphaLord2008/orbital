@@ -91,4 +91,4 @@ Deployment stays disabled until the owner authorizes it, step by step. "Me" is C
 | 12 | Me, then owner | `/orbital-release-check` Go/No-Go; owner decides; release notes name every exception and the unmeasured items; `workers_dev: false` is already in the frozen build (step 4); owner authorizes the tag and release | `web-v0.1.0` |
 | 13 | Owner | The 60 s demo video, **before the LinkedIn announcement** (not a tag blocker); PROJECT_INDEX after the release | |
 
-If step 8 cannot run on the custom domain, the fallback is EX-11 on a `workers.dev` host for owner-operated runs only; it expires at the public release and never covers a participant.
+**No `workers.dev` fallback exists after the step-4 PR merges** (`workers_dev: false` is in the frozen candidate). If the owner wants EX-11's `workers.dev` fallback for owner-operated runs (it expires at the public release and never covers a participant), that must be decided **before** step 4 merges, by leaving `workers_dev: false` out of the candidate and making it a later, separately authorized commit with the B3.5 re-checks.
