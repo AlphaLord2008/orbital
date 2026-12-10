@@ -83,3 +83,9 @@ Each superseded item is marked "superseded by A2 (date)" with its original text 
 2. Approve the disclosure placement and text direction in §3 (Methodology page), or choose another place.
 3. Approve the revised plans in §4, including serving WA-7 from a Version URL of the frozen candidate.
 4. Confirm that `docs/custom-domain-setup.md` stays as an optional guide, not pursued.
+
+## 8. Status update (appended 2026-12-10)
+
+**Approved by the owner on 2026-12-10: all four decisions in §7** (the narrowly scoped NEL exception with Interpretation B and the privacy prohibitions kept; the Methodology disclosure under "Privacy and hosting", subject to factual verification; the revised WA-6 and WA-7 plans on `workers.dev` with Version URLs; the custom-domain guide retained as optional and not pursued). Implemented in the A2 pull request: requirements revision 5 §6.5, ADR-0006 revision 6, the Methodology section, supersession notes.
+
+**Dated note to §3 (a), 2026-12-10.** Checked through one search over the W3C editor's draft and MDN (search summary; the specification not read in full; Cloudflare's documentation not read): a report carries the request URL (path and query removed for DNS and connection failures, fragment removed), `type`, `phase`, `elapsed_time`, `server_ip`, `protocol` and, for other phases, `referrer`, `method` and `status_code`. Because the site sends `Referrer-Policy: no-referrer` (`public/_headers`), the `referrer` field is probably empty in Chromium (reasoning, not checked). The scenario settings reach a report mainly through the requested URL when the page request itself fails. The Methodology sentence was therefore changed from "it may include the address of the page" to "It can include the address that was requested, which for the page itself contains the scenario settings you chose."

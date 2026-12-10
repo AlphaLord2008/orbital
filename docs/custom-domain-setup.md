@@ -1,5 +1,7 @@
 # Custom domain for Web Alpha: setup instructions (owner-run; draft 2026-12-09)
 
+> **Optional guide, not pursued for Web Alpha (owner decision 2026-12-10, Amendment A2).** Kept for a possible later move; the free `workers.dev` hosting is retained and NEL is disclosed instead. Nothing here is scheduled.
+
 For the owner. **Nothing here has been done.** I do not buy domains, change DNS, touch the Cloudflare dashboard, upload or deploy; every step marked *owner* is yours. Context: ADR-0006 (hosting), the owner's decisions of 2026-12-09 (custom domain brought forward so WA-7 runs with NEL off; production `workers.dev` disabled after the custom domain is verified; no Worker script, no extra backend), `docs/validation/wa6/release-checklist-2026-12-09.md` §B1. Cloudflare facts below are from Cloudflare's Custom Domains and Network Error Logging pages as read on 2026-12-09; where a page was silent, this says **not stated**.
 
 ## 1. Decide the name (owner)
