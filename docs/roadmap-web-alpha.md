@@ -123,6 +123,8 @@ Remaining for acceptance: §7 of `docs/validation/wa6/README.md` (classes B–D,
 
 **Update (2026-12-09, heap investigation).** The 2026-12-05 heap investigation (#27) is historical: its proposed correction (CSV chunks of 1,000 rows) was approved and merged in #30, and the budget was then met on class A Chromium (`docs/validation/wa6/csv-chunk-2026-12-06/`, and again after the COOP removal, `docs/validation/wa6/coop-removal-2026-12-09/`). Class D hardware, Safari and Firefox are not measured.
 
+**Update (2026-12-09, NEL and hosts).** Owner's decisions: the NEL detach investigation is closed (`_headers` detach does not remove NEL on the one preview host tested); the custom domain is brought forward so WA-7 can run with NEL disabled; a temporary deviation (EX-11 in `docs/validation/wa6/device-validation.md`) covers owner-operated WA-6 device and browser validation only and expires at the public release; no third-party participant is exposed to a NEL-serving host; the production `workers.dev` address is disabled after the custom domain is operational and verified (preview URLs are not assumed to keep working); no further experimental uploads unless essential; no Worker script or extra backend infrastructure. The remaining WA-6 and WA-7 work, split into release blockers and work that can follow Web Alpha, is in `docs/validation/wa6/release-checklist-2026-12-09.md`. WA-6 is not accepted.
+
 ### WA-7 — Usability test (8–12 h)
 
 About five moderated think-aloud sessions on the release candidate (protocol in the proposal §15), with tasks from J1–J5. Report in `docs/validation/usability-alpha.md`.
