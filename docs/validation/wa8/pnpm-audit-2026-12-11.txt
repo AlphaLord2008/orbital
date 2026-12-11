@@ -1,0 +1,10 @@
+pnpm audit, 2026-12-11, branch wa8/pre-freeze (cross-spawn pinned to 7.1.1 by an override in pnpm-workspace.yaml)
+pnpm 12.23.0
+low | GHSA-3924-r96c-gp9w | minimatch >=11.0.6 <=11.0.9 patched >=11.0.10 | installed ["11.0.9"] | minimatch: Proto Key Bypasses Cache-Key Weighting in minimatch's Shared Matcher Cache
+moderate | GHSA-c6wh-w8c3-cv3g | glob <=14.0.5 patched >=14.0.6 | installed ["7.2.3"] | Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces
+{"info":0,"low":1,"moderate":1,"high":0,"critical":0}
+--- pnpm audit --prod
+No known vulnerabilities found
+--- cross-spawn in the lockfile
+1213:  cross-spawn@7.1.1:
+3633:  cross-spawn@7.1.1:
