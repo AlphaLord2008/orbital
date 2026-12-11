@@ -2,9 +2,12 @@
 # - Pull request from this repository: upload a new Worker version (not live) and post its
 #   Version URL https://pr-<n>-orbital-web.<subdomain>.workers.dev, then check its headers
 #   and run Lighthouse against it.
-# - Push to main: deploy to the temporary production domain https://orbital-web.<subdomain>.workers.dev
-# - Manual run, action "deploy": deploy the chosen ref to production (also creates the Worker
-#   the first time; `versions upload` cannot create it).
+# - Nothing deploys production automatically: a merge or push to main does not run this workflow.
+# - Manual run, action "deploy" (owner only): deploy exactly the commit given in commit_sha to the
+#   temporary production domain https://orbital-web.<subdomain>.workers.dev (also creates the Worker the
+#   first time; `versions upload` cannot create it). The run must be started from main, commit_sha must
+#   be a full 40-character hash that is already on main, the build is made from that commit alone, and
+#   the served files are compared byte for byte with the build. Fixed by WA-8 (ADR-0006 rev 6).
 # - Manual run, action "rollback" with a version ID: roll production back to that version.
 # Needs repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Without them every
 # job is skipped with a notice, so CI stays green before the Cloudflare account exists.
@@ -12,8 +15,6 @@ name: Deploy
 
 on:
   pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
       action:
@@ -21,6 +22,9 @@ on:
         type: choice
         options: [deploy, rollback]
         default: deploy
+      commit_sha:
+        description: 'For deploy: the full 40-character hash of the validated commit on main (never a branch name)'
+        required: false
       version_id:
         description: 'For rollback: Worker version ID (Cloudflare dashboard: Workers, orbital-web, Deployments)'
         required: false
@@ -56,6 +60,15 @@ jobs:
       run:
         working-directory: web
     steps:
+      - if: github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'
+        name: Check the deployment authorization
+        working-directory: .
+        env:
+          COMMIT_SHA: ${{ inputs.commit_sha }}
+        run: |
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::Run this workflow from main; production deploys only a commit that is on main"; exit 1; }
+          [[ "$COMMIT_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::commit_sha must be the full 40-character lowercase commit hash"; exit 1; }
+
       - name: Check Cloudflare credentials
         id: creds
         working-directory: .
@@ -67,8 +80,25 @@ jobs:
             echo "::notice title=Deploy skipped::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not set (see docs/deploy.md)."
           fi
 
-      - if: steps.creds.outputs.ok == 'true'
+      - if: steps.creds.outputs.ok == 'true' && !(github.event_name == 'workflow_dispatch' && inputs.action == 'deploy')
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Production deploy: exactly the authorized commit, with full history to prove it is on main.
+      - if: steps.creds.outputs.ok == 'true' && github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit_sha }}
+          fetch-depth: 0
+      - if: steps.creds.outputs.ok == 'true' && github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'
+        name: Check that the checkout is the authorized commit, on main
+        working-directory: .
+        env:
+          COMMIT_SHA: ${{ inputs.commit_sha }}
+        run: |
+          [ "$(git rev-parse HEAD)" = "$COMMIT_SHA" ] || { echo "::error::The checkout is not the authorized commit"; exit 1; }
+          git rev-parse --verify --quiet refs/remotes/origin/main > /dev/null || { echo "::error::origin/main is missing from the checkout"; exit 1; }
+          git merge-base --is-ancestor "$COMMIT_SHA" refs/remotes/origin/main || { echo "::error::The authorized commit is not on main"; exit 1; }
+          echo "Deploying ${COMMIT_SHA::7}, which is on main."
 
       - if: steps.creds.outputs.ok == 'true' && inputs.action == 'rollback'
         name: Roll back production
@@ -94,7 +124,15 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
       - if: steps.creds.outputs.ok == 'true' && inputs.action != 'rollback'
-        run: pnpm install --frozen-lockfile && pnpm build
+        run: |
+          pnpm install --frozen-lockfile
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            # The page shows the commit it was built from. GITHUB_SHA would be the tip of main, not the authorized
+            # commit, so the build takes it from git HEAD, which the checkout above proved is the authorized commit.
+            env -u GITHUB_SHA pnpm build
+          else
+            pnpm build
+          fi
 
       - if: steps.creds.outputs.ok == 'true' && github.event_name == 'pull_request'
         name: Upload preview version
@@ -109,12 +147,14 @@ jobs:
           [ -n "$url" ] || { echo "::error::No Version URL in wrangler output"; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
-      - if: steps.creds.outputs.ok == 'true' && github.event_name != 'pull_request' && inputs.action != 'rollback'
+      - if: steps.creds.outputs.ok == 'true' && github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'
         name: Deploy production
         id: prod
         working-directory: web/apps/web
+        env:
+          COMMIT_SHA: ${{ inputs.commit_sha }}
         run: |
-          npx --yes "wrangler@${WRANGLER_VERSION}" deploy --message "${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}" 2>&1 | ../../scripts/redact-log.sh | tee deploy.log
+          npx --yes "wrangler@${WRANGLER_VERSION}" deploy --message "deploy ${COMMIT_SHA::7}" 2>&1 | ../../scripts/redact-log.sh | tee deploy.log
           url=$(grep -Eo 'https://orbital-web\.[a-z0-9-]+\.workers\.dev' deploy.log | head -1)
           [ -n "$url" ] || { echo "::error::No workers.dev URL in wrangler output"; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
@@ -146,6 +186,30 @@ jobs:
           echo "Entry bundle: ${asset:-<none found>}"; cat asset-headers.txt 2>/dev/null || true
           [ -n "$ok" ] || { echo "::error::Entry bundle missing or not served immutable"; exit 1; }
           echo "Headers OK on $URL"
+
+      - if: steps.creds.outputs.ok == 'true' && github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'
+        name: Check that the served build is the authorized commit
+        working-directory: web/apps/web
+        env:
+          URL: ${{ steps.prod.outputs.url }}
+          COMMIT_SHA: ${{ inputs.commit_sha }}
+        run: |
+          # The build stamp is the short hash; it must be in the files that were uploaded.
+          grep -rqF "${COMMIT_SHA::7}" dist/assets || { echo "::error::The built files do not carry the authorized commit ${COMMIT_SHA::7}"; exit 1; }
+          # Every built file is then compared byte for byte with what production serves, so the live site is that build.
+          ok=
+          for i in 1 2 3 4 5 6; do
+            bad=
+            curl -sSfL "$URL/" | cmp -s - dist/index.html || bad="index.html"
+            curl -sSfL "$URL/methodology.html" | cmp -s - dist/methodology.html || bad="$bad methodology.html"
+            for f in dist/assets/*.js; do
+              curl -sSf "$URL/assets/${f##*/}" | cmp -s - "$f" || bad="$bad ${f##*/}"
+            done
+            if [ -z "$bad" ]; then ok=1; break; fi
+            sleep 5
+          done
+          [ -n "$ok" ] || { echo "::error::Production does not serve the authorized build; differing files:$bad"; exit 1; }
+          echo "Production serves exactly the build of ${COMMIT_SHA::7}."
 
       - if: steps.creds.outputs.ok == 'true' && inputs.action != 'rollback'
         name: E2E smoke against the deployed version (CSP violations, headers, axe)
