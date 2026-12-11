@@ -8,3 +8,8 @@ saveExact: true
 # Supply-chain guard: never install a version published less than 7 days ago
 # (direct or transitive). Versions are chosen to satisfy this; no exclusions.
 minimumReleaseAge: 10080
+
+# Security: cross-spawn 7.0.6 (dev lint tooling, via eslint) has GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and
+# GHSA-w3gc-668g-rf8f; 7.1.1 is the first release that fixes all three. Remove when eslint's own range covers it.
+overrides:
+  cross-spawn: 7.1.1
