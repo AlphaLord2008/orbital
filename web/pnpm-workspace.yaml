@@ -10,6 +10,6 @@ saveExact: true
 minimumReleaseAge: 10080
 
 # Security: cross-spawn 7.0.6 (dev lint tooling, via eslint) has GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and
-# GHSA-w3gc-668g-rf8f; 7.1.1 is the first release that fixes all three. Remove when eslint's own range covers it.
+# GHSA-w3gc-668g-rf8f; 7.1.1 is the first release that fixes all three. eslint's own range (^7.0.6) admits 7.1.1, so the override only forces the resolution; remove it when eslint's minimum is 7.1.1 or later.
 overrides:
   cross-spawn: 7.1.1

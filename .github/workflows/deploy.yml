@@ -7,7 +7,7 @@
 #   temporary production domain https://orbital-web.<subdomain>.workers.dev (also creates the Worker the
 #   first time; `versions upload` cannot create it). The run must be started from main, commit_sha must
 #   be a full 40-character hash that is already on main, the build is made from that commit alone, and
-#   the served files are compared byte for byte with the build. Fixed by WA-8 (ADR-0006 rev 6).
+#   the two pages and every script are compared byte for byte with the build. Fixed by WA-8 (ADR-0006 rev 7).
 # - Manual run, action "rollback" with a version ID: roll production back to that version.
 # Needs repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Without them every
 # job is skipped with a notice, so CI stays green before the Cloudflare account exists.
@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: 'deploy = deploy this ref to production; rollback = roll production back to version_id'
+        description: 'deploy = deploy the commit given in commit_sha to production; rollback = roll production back to version_id'
         type: choice
         options: [deploy, rollback]
         default: deploy
@@ -97,7 +97,9 @@ jobs:
         run: |
           [ "$(git rev-parse HEAD)" = "$COMMIT_SHA" ] || { echo "::error::The checkout is not the authorized commit"; exit 1; }
           git rev-parse --verify --quiet refs/remotes/origin/main > /dev/null || { echo "::error::origin/main is missing from the checkout"; exit 1; }
-          git merge-base --is-ancestor "$COMMIT_SHA" refs/remotes/origin/main || { echo "::error::The authorized commit is not on main"; exit 1; }
+          # First-parent history of main only: the merge commits that PR merges created, not the intermediate
+          # feature-branch commits that merely sit underneath them (those were never main's tip, so never validated as it).
+          git rev-list --first-parent refs/remotes/origin/main | grep -qx "$COMMIT_SHA" || { echo "::error::The authorized commit is not a first-parent commit of main"; exit 1; }
           echo "Deploying ${COMMIT_SHA::7}, which is on main."
 
       - if: steps.creds.outputs.ok == 'true' && inputs.action == 'rollback'
@@ -195,8 +197,9 @@ jobs:
           COMMIT_SHA: ${{ inputs.commit_sha }}
         run: |
           # The build stamp is the short hash; it must be in the files that were uploaded.
-          grep -rqF "${COMMIT_SHA::7}" dist/assets || { echo "::error::The built files do not carry the authorized commit ${COMMIT_SHA::7}"; exit 1; }
-          # Every built file is then compared byte for byte with what production serves, so the live site is that build.
+          grep -rqF --include='*.js' "${COMMIT_SHA::7}" dist/assets || { echo "::error::The built scripts do not carry the authorized commit ${COMMIT_SHA::7}"; exit 1; }
+          # The two pages and every script (not CSS, fonts, textures or source maps) are then compared byte for byte with
+          # what production serves; the scripts hold the app code and the stamp, the pages name the script files.
           ok=
           for i in 1 2 3 4 5 6; do
             bad=

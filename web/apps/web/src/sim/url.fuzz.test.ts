@@ -184,6 +184,13 @@ describe('share link v1: deterministic fuzzing (WA-E6)', () => {
       const v = s.duration.kind === 'orbits' ? s.duration.n : s.duration.s;
       expect(v, where).toBeGreaterThanOrEqual(f.min);
       expect(v, where).toBeLessThanOrEqual(f.max);
+      // Exact: each decoded value is the number written in the link, not a clamped or rounded one.
+      // (A repeated key reads its first value, as URLSearchParams.get does.)
+      const p = new URLSearchParams(q);
+      expect(s.altitudeM, where).toBe(Number(p.get('h')));
+      expect(s.k, where).toBe(Number(p.get('k')));
+      expect(s.dtS, where).toBe(Number(p.get('dt')));
+      expect(v, where).toBe(Number((p.get('d') ?? '').slice(0, -1)));
       const again = decodeScenario(encodeScenario(s, d.mode ?? 'explore'));
       expect(again.ok, where).toBe(true);
       if (again.ok === true) expect(again.scenario, where).toEqual(s);
