@@ -1,0 +1,13 @@
+pnpm audit, 2026-12-10, branch wa7/usability-protocol
+pnpm 12.23.0
+critical | GHSA-ghv9-86vm-4v8m | cross-spawn >=7.0.0 <7.1.0 patched >=7.1.0 | installed ['7.0.6'] | .>eslint-plugin-react-hooks>eslint>cross-spawn | cross-spawn: Command injection on Windows when spawning batch files
+high | GHSA-m6qr-m48x-3xhh | cross-spawn >=7.0.4 <7.1.0 patched >=7.1.0 | installed ['7.0.6'] | .>eslint-plugin-react-hooks>eslint>cross-spawn | cross-spawn: Argument injection on Windows via backslashes before a double quote
+high | GHSA-w3gc-668g-rf8f | cross-spawn >=7.0.0 <7.1.1 patched >=7.1.1 | installed ['7.0.6'] | .>eslint-plugin-react-hooks>eslint>cross-spawn | cross-spawn: Command injection on Windows when the command is not a plain program name or path
+low | GHSA-3924-r96c-gp9w | minimatch >=11.0.6 <=11.0.9 patched >=11.0.10 | installed ['11.0.9'] | apps__web>@lhci/cli>lighthouse>@sentry/node>@sentry/bundler-plugins>glob>minimatch | minimatch: Proto Key Bypasses Cache-Key Weighting in minimatch's Shared Matcher Cache
+moderate | GHSA-c6wh-w8c3-cv3g | glob <=14.0.5 patched >=14.0.6 | installed ['7.2.3'] | apps__web>@lhci/cli>chrome-launcher>rimraf>glob | Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces
+{'info': 0, 'low': 1, 'moderate': 1, 'high': 2, 'critical': 1}
+--- pnpm audit --prod
+No known vulnerabilities found
+--- lockfile
+1210:  cross-spawn@7.0.6:
+3630:  cross-spawn@7.0.6:
