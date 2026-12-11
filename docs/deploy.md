@@ -24,7 +24,8 @@ Never commit the token. It belongs only in GitHub secrets.
 | Event | Result |
 |---|---|
 | Pull request from this repository | A new Worker *version* is uploaded but not made live. The PR gets a comment with `https://pr-<n>-orbital-web.<subdomain>.workers.dev`. The job checks the served CSP and caching headers with `curl` and runs Lighthouse against that URL. |
-| Push to `main` (a merged PR) | `wrangler deploy` makes that build live at `https://orbital-web.<subdomain>.workers.dev`, then checks headers and runs Lighthouse. |
+| Push to `main` (a merged PR) | **Nothing is deployed.** Production changes only by a manual run (next row). |
+| **Actions → Deploy → Run workflow**, action `deploy`, with `commit_sha` (owner only) | `wrangler deploy` makes exactly that commit live at `https://orbital-web.<subdomain>.workers.dev`. The run must start from `main`, and `commit_sha` is the full 40-character hash of a commit that is on `main`'s first-parent history (a merge commit on `main`, not a commit underneath one). **"Validated" is your own check:** the workflow does not look up CI results, so confirm that CI passed on exactly that commit before you run it. The workflow checks out that commit, confirms the above, builds it alone, deploys, checks headers, compares the two pages and every script byte for byte with the build (not CSS, fonts, textures or source maps), then runs the E2E smoke tests and Lighthouse. |
 | **Actions → Deploy → Run workflow** with a version ID | Production rolls back to that version (`wrangler rollback`). |
 
 Without the secrets, the Deploy workflow runs but every job is skipped with a notice. CI is unaffected.
@@ -63,7 +64,7 @@ Record `$SHA`, the version ID and the URL, then open the URL and check the build
 
 ## Rolling back
 
-Use **Actions → Deploy → Run workflow**, choose action `rollback` and paste a version ID (from **Workers & Pages → orbital-web → Deployments**, or `npx wrangler versions list` on your own machine, never in CI); the run prints which bundle production serves afterwards. To deploy any ref to production by hand (also how the Worker was first created), run it with action `deploy` on that ref. Rehearsed 2026-11-25 (ADR-0006 §3).
+Use **Actions → Deploy → Run workflow**, choose action `rollback` and paste a version ID (from **Workers & Pages → orbital-web → Deployments**, or `npx wrangler versions list` on your own machine, never in CI); the run prints which bundle production serves afterwards. To put a build into production (also how the Worker was first created), run it from `main` with action `deploy` and the full hash of the validated release-candidate commit in `commit_sha`; a branch name, a short hash or a commit that is not on `main` is refused. The workflow stays disabled until you enable it for that run; disable it again afterwards, because while it is enabled every pull request also uploads a preview version. Rehearsed 2026-11-25 (ADR-0006 §3).
 
 ## Public-log privacy
 

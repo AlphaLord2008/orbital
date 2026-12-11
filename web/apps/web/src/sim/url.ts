@@ -38,7 +38,7 @@ export function decodeScenario(search: string): Decoded {
   if (q.get('v') !== '1')
     return {
       ok: false,
-      message: `This link uses schema version ${String(q.get('v'))}; this site reads version 1.`,
+      message: `This link uses schema version ${String(q.get('v')).slice(0, 24)}; this site reads version 1.`,
     };
   const h = num(q, 'h', 'altitude');
   const k = num(q, 'k', 'speed factor');

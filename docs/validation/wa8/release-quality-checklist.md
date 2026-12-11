@@ -12,6 +12,8 @@ Changes to the repository that the release needs, so they must merge before the 
 4. `THIRD_PARTY_NOTICES.md`: missing.
 5. README: no live link, screenshot, web architecture summary or conformance explanation.
 
+**Update 2026-12-11 (the pre-freeze pull request; the list above is the state before it, and nothing below is on `main` until it merges).** All five are addressed there: (1) `cross-spawn` pinned to 7.1.1, so the critical and high advisories are gone, one low and one moderate remain in dev tooling, and `--prod` is clean ([`pnpm-audit-2026-12-11.txt`](pnpm-audit-2026-12-11.txt)); (2) deterministic fuzz test `url.fuzz.test.ts` (fixed seed, 4000 queries); (3) the workflow no longer deploys on push to `main`, a manual run needs an exact commit on `main`, and the workflow itself has not been run (it is disabled), so its behaviour is checked by review, by CI's privacy guard and by local runs of its comparison logic only; (4) `THIRD_PARTY_NOTICES.md`; (5) README status, screenshot, architecture and conformance, with no live link because nothing is released. The "fails today" and "no such test" rows below stay as written until the merge and a green CI run on the release commit.
+
 ## Correctness
 
 | §18 item | Applied changes | Evidence needed / state |
