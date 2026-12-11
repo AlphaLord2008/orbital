@@ -1,12 +1,12 @@
 # WA-8 release-quality checklist
 
-Proposal §18, with later approved amendments and exceptions applied. "WA-8 is done when every box is ticked with linked evidence: a CI run, a report or a recording. The v0.1 rule applies: a box ticked on a test that was not run is a defect." (§18). Item text is §18's, verbatim; the second column applies the changes. **No box is ticked yet: none has been evidenced on a release candidate.** State as of 2026-12-10.
+Proposal §18 (transcribed from the owner's paste of 2026-12-10; §18 is not otherwise in this repository), with later approved amendments and exceptions applied. "WA-8 is done when every box is ticked with linked evidence: a CI run, a report or a recording. The v0.1 rule applies: a box ticked on a test that was not run is a defect." (§18). Item text is §18's, verbatim; the second column applies the changes. **No box is ticked yet: none has been evidenced on a release candidate.** State as of 2026-12-10.
 
 ## Before the freeze
 
 Changes to the repository that the release needs, so they must merge before the release candidate is frozen (or be waived by the owner in writing):
 
-1. `pnpm audit`: one critical and two high advisories, all `cross-spawn`, reached through the lint tooling; `pnpm audit --prod` reports none.
+1. `pnpm audit`: one critical and two high advisories, all `cross-spawn` 7.0.6 reached through the lint tooling, titled as Windows command or argument injection; `pnpm audit --prod` reports none. Output with advisory IDs: [`pnpm-audit-2026-12-10.txt`](pnpm-audit-2026-12-10.txt).
 2. Malformed-URL fuzz test: only example-based rejection tests exist (`web/apps/web/src/sim/url.test.ts`).
 3. Production deployment only by explicit authorization (the workflow still deploys on push to `main`; the workflow is disabled).
 4. `THIRD_PARTY_NOTICES.md`: missing.

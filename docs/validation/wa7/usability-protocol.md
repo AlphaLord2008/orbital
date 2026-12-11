@@ -100,7 +100,7 @@ Each finding is recorded with the observation behind it. Rated by the moderator,
 - Five participants and the pilot arranged; pilot done on the same URL.
 - **Before each session**, the header, body and network check of [`../wa6/device-guide.md`](../wa6/device-guide.md) §2 passes. If it cannot be made or any item fails, **the session is postponed**.
 
-**Exit:** five sessions done; report written; findings rated; G3 decided by the owner.
+**Exit:** five sessions done; report written; findings rated; G3 decided by the owner. Release stays after G3 and the owner's explicit approval.
 
 ## 10. Report template (`docs/validation/usability-alpha.md`)
 
@@ -117,6 +117,13 @@ Release-candidate SHA, URL and version ID; per session: date, in person or video
 > - **Output:** findings rated critical, high, medium or low, with the observation behind each. Critical and high findings are fixed and re-checked with at least one participant; the rest go to BACKLOG.md.
 
 Accepted when (§15, WA-7 row): five sessions done; every finding rated by severity; every critical or high finding fixed and re-checked, or explicitly accepted (**G3**).
+
+**Owner's statements of 2026-12-01** (given in the owner's claude.ai chat; quoted from the owner's paste of 2026-12-10):
+
+> 2. Sessions: Allow both remote and in-person participants.
+> 3. Recording: Notes only by default. Any recording requires separate, explicit consent.
+> 4. Research purpose: Internal product usability and development for now. Do not represent this as academic research or assume that future academic publication is automatically permitted.
+> 5. Retain five participants plus one pilot.
 
 ### 11.2 Differences from the 2026-12-06 draft and §15, and their resolution
 

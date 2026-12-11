@@ -48,7 +48,7 @@ grep -o '<script[^>]*>' body-$STAMP.html
 
 It passes only if all of these hold:
 
-- Present: `content-security-policy` (starts `default-src 'self'; script-src 'self';`, no `unsafe-inline`), `x-content-type-options: nosniff`, `referrer-policy: no-referrer`, `permissions-policy: camera=(), microphone=(), geolocation=()`, `strict-transport-security: max-age=31536000; includeSubDomains`.
+- Present: `content-security-policy` equal in full to `default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`, `x-content-type-options: nosniff`, `referrer-policy: no-referrer`, `permissions-policy: camera=(), microphone=(), geolocation=()`, `strict-transport-security: max-age=31536000; includeSubDomains`.
 - Absent: `cross-origin-opener-policy`, `set-cookie`, `reporting-endpoints`.
 - `nel` has `"success_fraction":0.0`, and `report-to` names only a Cloudflare collector (`a.nel.cloudflare.com`). These two are Cloudflare's. **Any other value: stop and decide.**
 - The only `<script>` is the app's own, from `/assets/`.
@@ -62,9 +62,9 @@ Keep the capture files outside the repository until you have looked at them.
 |---|---|---|---|
 | A | Your Mac | §4, §5, §6 (macOS), §7, §8, §9 | required |
 | B | Windows laptop | §4, §5, NVDA in §7, §6 | EX-1 (device), EX-4 (NVDA) |
-| C | Mid-range phone | §5, §8 | EX-2 (not recommended) |
-| D | Budget Android | §5, §8 | EX-3 |
-| iPhone | Safari | §6, §7, §8 | EX-5 (not recommended). The Safari 50-load check on iPhone has **no** exception |
+| C | Mid-range phone | §5, §6 (including the phone steps), §8 | EX-2 (not recommended) |
+| D | Budget Android | §5, §6 (including the phone steps), §8 | EX-3 |
+| iPhone | Safari | §5 (every device; it may also be your class C phone), §6, §7, §8 | EX-5 (not recommended). The Safari 50-load check on iPhone has **no** exception |
 
 Note for each device: class, maker and model, year, CPU/GPU, RAM, OS, browser versions, display resolution and scaling, mains or battery. Battery saver and Low Power Mode off.
 
@@ -96,10 +96,10 @@ Paste the whole of [`device-measure.js`](device-measure.js) into the console of 
 | M3 | Open the scenario controls | `await orbital.runs()` |
 | M4 | Open `RC/?v=1&h=400000&k=1&dt=1&d=999000s&m=e`, paste the file again, open the controls | `await orbital.runs()` |
 | M5 | During one large run, scrub and turn the view | by eye: stays usable, progress shown |
-| M6 | Pause, play, scrub, change rate and preset, zoom fully in, wait 5 s | `orbital.state()` |
+| M6 | Pause, play, scrub, change rate and preset, zoom fully in, wait 5 s | `orbital.state()` (`jsHeapMB` is the main-thread heap only and does **not** answer the memory budget) |
 | M7 | A and D only: screen-record a reload | seconds until the orbit is visible |
 
-Save each printed line in one text file per device.
+Save each printed line in one text file per device. An attached inspector adds some overhead: if a figure narrowly fails, note it and repeat; keep both. M1's `transferKB` leaves out the 4K and 8K textures (listed as `largerTextureKB`) and is an upper bound on the transfer budget. Where a browser reports no long tasks or interaction times (Safari, partly Firefox), write "not run".
 
 | Limit | A | B | C | D |
 |---|---|---|---|---|
@@ -113,7 +113,7 @@ Save each printed line in one text file per device.
 
 All classes: INP ≤ 200 ms; playback blocking ≤ 5 % (400 ms in 8 s); no task over 50 ms from receiving or drawing a result; `transferKB` ≤ 1200 and fonts within the EX-7 ceilings.
 
-**M8, memory (Chromium only; ≤ 250 MB).** Close DevTools. Start a temporary browser: macOS `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 --user-data-dir="$(mktemp -d)"` (Windows and Android commands: `device-validation.md` M8). Open `RC/?v=1&h=400000&k=1&dt=1&d=1000000s&m=e`, run `node memory-measure.mjs wa6-rc` from `docs/validation/wa6/`. Then: 20 new altitudes one at a time; about 20 quick changes; Analyze playing 30 s; five times: Data view, download CSV, close while "Preparing CSV", change altitude. Press Ctrl+C and record `peak.totalMB` and `safePeakMB`. Repeat on `RC/?v=1&h=400000&k=1&dt=60&d=60000000s&m=e` (20 altitudes). Pass: `peak.totalMB` ≤ 250. Fail: `safePeakMB` > 250. Between: repeat. Close that browser afterwards. Safari and Firefox: memory "not run".
+**M8, memory (Chromium only; ≤ 250 MB).** While the temporary browser below runs, any program on the computer can control it through the port: use it only for this. Close DevTools. Start a temporary browser: macOS `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=9222 --user-data-dir="$(mktemp -d)"` (Windows and Android commands: `device-validation.md` M8). Open `RC/?v=1&h=400000&k=1&dt=1&d=1000000s&m=e`, run `node memory-measure.mjs wa6-rc` from `docs/validation/wa6/`. Then: 20 new altitudes one at a time; about 20 quick changes; Analyze playing 30 s; five times: Data view, download CSV, close the sheet while "Preparing CSV", change the altitude a few times; check that the notice says the change is waiting and that the last altitude typed is what appears afterwards. Press Ctrl+C and record `peak.totalMB` and `safePeakMB`. Then open `RC/?v=1&h=400000&k=1&dt=60&d=60000000s&m=e` and repeat the 20 new altitudes, running the script again so the two URLs' peaks are recorded separately. `samplesIncludingWorker` must be above zero. Pass: `peak.totalMB` ≤ 250. Fail: `safePeakMB` > 250. In between: repeat and record both. Close that browser afterwards. Safari and Firefox: memory "not run".
 
 ## 6. Stock browsers
 
@@ -122,18 +122,19 @@ Safari (macOS and iPhone), Firefox, Chrome, Edge, as installed. Record versions.
 | # | Journey | Passes when |
 |---|---|---|
 | J1 | Open `RC/` | Orbit already playing; one-line explanation; methodology one click away; no console errors |
-| J2 | Drag altitude; then the GEO preset | Every drag value gives a run; GEO takes one sidereal day (about 23 h 56 min); Earth turns once per orbit |
-| J3 | E1 preset, set speed factor 1.11, then I1, then X1 | E1 is "tested"; 1.11 is "Unvalidated"; I1 ends in impact; X1 in escape |
+| J2 | Drag altitude; then the GEO preset | Every drag value gives a run; GEO period equals one sidereal day, 2π/ω_E within 10⁻⁵ (about 86,164 s); Earth turns once per orbit |
+| J3 | E1 preset, set speed factor 1.11, then I1, then X1 | E1 is "tested"; 1.11 is "Unvalidated"; I1 ends in impact, at a step boundary; X1 in escape |
 | J4 | ISS preset, then Coarse step | Coarse step shows its measured error; drift plots grow |
 | J5 | Copy the link, open it; presentation mode | Same inputs and evidence label |
 | J6 | Type an invalid value | No crash or NaN; error announced; previous orbit dimmed |
-| J8 | Switch Explore → Analyze → Explore while playing; reload the link | Same run, moment and camera; mode restored |
+| J8 | Switch Explore → Analyze → Explore while playing; reload the link | Same run, sample and camera after each switch; no recompute; the link restores the mode |
 | CSV | Download on a normal and a long run | The file arrives; the page stays usable; a change made while preparing runs afterwards; "Discard change" works once |
 | View | Zoom the view; resize or rotate | Nothing breaks |
+| Phones | Open the Data view from the header, scroll the table, download the CSV and close it | All work |
 
 **Safari 50-load check** (macOS **and** iPhone; no exception). On the Mac: `mkdir -p ~/orbital-link && echo "<a href=\"$RC/\">RC</a>" > ~/orbital-link/index.html && cd ~/orbital-link && python3 -m http.server 8000`. Open `http://localhost:8000` (Mac) or `http://<Mac's Wi-Fi address>:8000` (iPhone). Load RC 25 times from the address bar or a bookmark and 25 times from that link. Pass: 50 of 50 load with no blank page and no reload. Record versions. It is a compatibility check, not statistical proof.
 
-**Keyboard only** (one desktop): do J2 to J6 without the pointer. Pass: every control reachable and operable, focus visible, no trap. Record it.
+**Keyboard only** (one desktop; proposal §18, "Keyboard-only run of J2–J6 recorded"): do J2 to J6 without the pointer. Pass: every control reachable and operable, focus visible, no trap. Record it.
 
 ## 7. Screen readers
 
@@ -169,7 +170,11 @@ Stock Firefox, `RC/methodology.html`. DevTools → Accessibility → "Check for 
 
 ## 10. Record and decide
 
-Put results under `docs/validation/wa6/devices/` (one file per device), or send them to Claude to file. Then decide each exception by ID, in writing:
+Send back, per device: the details from §3, the log files, the JSON lines, the M5 and M7 notes, the M8 line, the S, J and L results, and screenshots of anything wrong. **Remove e-mail addresses and personal names first: the repository is public.** Results are recorded under `docs/validation/wa6/devices/` and each criterion reported as met, missed or not run.
+
+A finding **blocks** WA-6 if it misses a budget or requirement without an approved exception, gives a wrong or unreadable result, or stops a journey. Cosmetic findings are logged and deferred.
+
+Then decide each exception by ID, in writing:
 
 | ID | Meaning | State |
 |---|---|---|
