@@ -17,6 +17,7 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await page.goto('/methodology.html');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready); // the Plex fonts change line breaks and widths
     const m = await page.evaluate(() => ({
       scroll: document.documentElement.scrollWidth,
       client: document.documentElement.clientWidth,
@@ -40,11 +41,16 @@ test('presentation mode at 1200 x 655: no orbit or Earth pixel under the readout
     !hasWebGL2,
     'No WebGL 2 in this browser: the 3D view is not rendered, so this is NOT verified here.',
   );
+  // A finished run and a loaded Earth texture: without them the canvas is blank and the check would pass for nothing.
+  await expect(page.locator('main')).toHaveAttribute('data-run-seq', /\d+/, { timeout: 15_000 });
+  await expect(page.locator('[data-earth-texture]')).toHaveAttribute('data-earth-texture', /.+/, {
+    timeout: 15_000,
+  });
   await expect(page.getByRole('region', { name: 'Readouts' })).toBeVisible();
   await page.keyboard.press('p');
   const readouts = page.locator('section.pres-readouts');
   await expect(readouts).toBeVisible();
-  // The view eases to its new frame over about a second; wait for the earth texture and the glide.
+  // The view eases to its new frame over about a second; there is no signal for the glide, so a settle wait.
   await page.waitForTimeout(3500);
   // The text blocks themselves (badge, headline, the three readouts), not the empty width around them.
   const boxes = await page
@@ -78,7 +84,7 @@ test('presentation mode at 1200 x 655: no orbit or Earth pixel under the readout
       c.width = img.width;
       c.height = img.height;
       const ctx = c.getContext('2d');
-      if (!ctx) return -1;
+      if (!ctx) return { n: -1, total: -1 };
       ctx.drawImage(img, 0, 0);
       let n = 0;
       for (const b of boxes) {
@@ -92,9 +98,18 @@ test('presentation mode at 1200 x 655: no orbit or Earth pixel under the readout
         for (let i = 0; i < d.length; i += 4)
           if ((d[i] ?? 0) + (d[i + 1] ?? 0) + (d[i + 2] ?? 0) > 90) n++;
       }
-      return n;
+      // Positive control: the whole frame must hold a drawn Earth (tens of thousands of bright pixels).
+      const all = ctx.getImageData(0, 0, c.width, c.height).data;
+      let total = 0;
+      for (let i = 0; i < all.length; i += 4)
+        if ((all[i] ?? 0) + (all[i + 1] ?? 0) + (all[i + 2] ?? 0) > 90) total++;
+      return { n, total };
     },
     { png: shot, boxes },
   );
-  expect(lit, 'bright scene pixels under the readout text').toBe(0);
+  expect(
+    lit.total,
+    'bright pixels in the whole frame: the Earth must have been drawn',
+  ).toBeGreaterThan(20_000);
+  expect(lit.n, 'bright scene pixels under the readout text').toBe(0);
 });

@@ -1962,13 +1962,21 @@ select.orb-select {
   }
 }
 
-/* Presentation on a short window (1200 × 655 and the like): the scene reframes the orbit only when the
-   readouts leave at least 40 % of the height free (Scene.tsx measureFree). Below that it keeps the
-   full frame and the readouts sit on the Earth, so they are made compact enough to leave the room. */
+/* Presentation on a short window (1200 × 655 and the like): the scene reframes the orbit above the readouts
+   only when they leave at least 40 % of the height free (Scene.tsx measureFree); below that it keeps the
+   full frame and the readouts sit on the Earth. A shorter header and 14 px less above the capsule give back the room that was missing at
+   655 px with the readouts unchanged (30 px headline, 56 px numbers, classification line kept). */
 @media (max-height: 700px) {
   .hud-header--pres {
-    height: 64px;
+    height: 56px;
   }
+  .pres-readouts {
+    bottom: 106px;
+  }
+}
+/* Windows under about 620 px tall (the 40 % rule asks for more as the window shrinks): compact readouts,
+   with the classification line kept. */
+@media (max-height: 620px) {
   .pres-readouts {
     bottom: 104px;
   }
@@ -1977,7 +1985,8 @@ select.orb-select {
     line-height: 30px;
   }
   .pres-readouts .readouts__kind {
-    display: none;
+    font-size: 15px;
+    line-height: 20px;
   }
   .pres-readouts .orb-primary__item dt {
     font-size: 15px;
