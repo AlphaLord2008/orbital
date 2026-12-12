@@ -38,6 +38,7 @@ body {
 .m-hero {
   grid-area: hero;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
 .m-hero h1 {
@@ -136,10 +137,14 @@ body {
 .m-body {
   grid-area: body;
   display: grid;
+  /* A bare grid has one auto column, which grows to the widest table or equation and pushes the page wide. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 48px;
 }
 .m-section {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 14px;
   scroll-margin-top: 84px;
 }
@@ -246,6 +251,9 @@ body {
 .m-dd-text {
   font-family: var(--font-sans) !important;
   text-align: left !important;
+  /* .orb-kv dd is nowrap for short numbers; these cells hold sentences, which must wrap. */
+  white-space: normal !important;
+  min-width: 0;
   color: var(--text-secondary);
 }
 .m-case {
@@ -254,6 +262,8 @@ body {
 }
 code {
   font-family: var(--font-mono);
+  /* Long identifiers and header values must wrap, not widen the page. */
+  overflow-wrap: anywhere;
 }
 @media (max-width: 860px) {
   .m-main {
@@ -285,5 +295,20 @@ code {
   .m-table {
     display: block;
     overflow-x: auto;
+  }
+}
+/* Small phones: two key results per row (with their status chips) do not fit a 320 to 360 px screen. */
+@media (max-width: 400px) {
+  .m-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .m-stat,
+  .m-stat + .m-stat,
+  .m-stat:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .m-stat + .m-stat {
+    border-top: 1px solid var(--line-hairline);
   }
 }

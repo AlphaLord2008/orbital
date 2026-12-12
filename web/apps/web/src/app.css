@@ -1961,3 +1961,35 @@ select.orb-select {
     gap: 12px;
   }
 }
+
+/* Presentation on a short window (1200 × 655 and the like): the scene reframes the orbit only when the
+   readouts leave at least 40 % of the height free (Scene.tsx measureFree). Below that it keeps the
+   full frame and the readouts sit on the Earth, so they are made compact enough to leave the room. */
+@media (max-height: 700px) {
+  .hud-header--pres {
+    height: 64px;
+  }
+  .pres-readouts {
+    bottom: 104px;
+  }
+  .pres-readouts .readouts__title {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .pres-readouts .readouts__kind {
+    display: none;
+  }
+  .pres-readouts .orb-primary__item dt {
+    font-size: 15px;
+  }
+  .pres-readouts .orb-primary__item dd {
+    font-size: 44px;
+    line-height: 50px;
+  }
+  .pres-readouts .orb-primary__item .unit {
+    font-size: 16px;
+  }
+  .pres-readouts .readouts__body {
+    gap: 8px;
+  }
+}
